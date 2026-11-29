@@ -5,7 +5,7 @@ const CHANGELOG = [
   { v: 5, date: "試作", items: [
     "【試作版】星雲を一度でも出すと、星屑ショップの自動購入がLv5（星雲も自動で買う）まで上げられるようになる",
     "【試作版】説明を整理。画面には一言だけ置いて、詳しい説明は「？」から。新しい仕組みが初めて出たときは解説カードが1回出る。設定タブの「宇宙の手引き」で全部読める",
-    "【試作版】ブラックホール周期の節目を追加。周期の星屑が条件の1/64で流れ星2倍、1/16で5つ目の物質「星雲」、1/4で彗星（つかまえると次の超新星の星屑×2）。ブラックホールで消える",
+    "【試作版】ブラックホール周期の節目を追加。周期の星屑が条件の1/64で流れ星2倍、1/16で5つ目の物質「星雲」、1/4で彗星（流れ星の20%。つかまえると次の5回の超新星の星屑×2）。ブラックホールで消える",
     "【試作版】部品にそれぞれ損を付けた。加速の軸は1周の効果も半分、共鳴の石は付けた円盤が止まる（直列のとき、その円盤の力だけ ×5）",
     "【試作版】部品は加速の軸・重り・共鳴の石の3つから。外側の円盤などを手に入れると順番に出てくる。質量でLv3まで強化できる（強くなるだけで、周期は変わらない）",
     "【試作版】ブラックホールを5回起こすと、上級の部品「はみ出し歯車」が出てくる。付ける場所によって直列が崩れる",
@@ -44,12 +44,14 @@ const TIERS = [
   { name: "星雲", makes: "銀河", base: 2e6,  r: 1.35, prod: 0.05 },
 ];
 // ===== ブラックホール周期の節目 =====
+const COMET_CHANCE = 0.2; // 節目のあと、流れ星が彗星になる確率
+const COMET_NOVAS = 5;    // 彗星の効果（星屑 ×2）が続く超新星の回数
 // その周期で集めた星屑が、ブラックホールの条件の何割かを超えると、周期の間だけ何かが出てくる
 // 星屑は周期の後半に一気に増えるので、割合は 1/64・1/16・1/4 と離しておく（時間で見るとだいたい等間隔になる）
 const CYCLE_MS = [
   { id: "stars2", frac: 1 / 64, name: "流れ星が2倍", desc: "流れ星が2倍の頻度で来る" },
   { id: "nebula", frac: 1 / 16, name: "星雲",       desc: "5つ目の物質「星雲」が買えるようになる（銀河を生む）" },
-  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "流れ星が彗星になる。つかまえると次の超新星の星屑 ×2" },
+  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "ときどき流れ星の代わりに彗星が来る。つかまえると次の5回の超新星の星屑 ×2" },
 ];
 // 倍率UPの節目：最初は10個。そこから間隔が25, 50, 75…と広がる（10, 35, 85, 160, 260…）
 const FIRST_MILESTONE = 10;
@@ -305,7 +307,7 @@ function freshState() {
     amt: [1, 0, 0, 0, 0],
     bought: [1, 0, 0, 0, 0],
     cycleMsSeen: 0,     // この周期で知らせた節目の数
-    cometBoost: false,  // 彗星をつかまえた：次の超新星の星屑 ×2
+    cometBoost: 0,      // 彗星の効果が残っている超新星の回数（星屑 ×2）
     nebulaSeen: false,  // 星雲を一度でも出したか（自動購入のLv5が解放される。ずっと残る）
     helpSeen: null,     // もう出した解説カード（null＝まだ決めていない）
     stardust: 0,        // 手持ちの星屑（ショップで使う）
@@ -511,7 +513,7 @@ function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); r
 function supernova(silent, auto) {
   if (snGain() <= 0) return;
   let g = rollGain();
-  if (S.cometBoost && g > 0) { g *= 2; S.cometBoost = false; }
+  if (S.cometBoost > 0 && g > 0) { g *= 2; S.cometBoost--; }
   // 残光の長さは、終わった周回の長さで決まる（周回が短いほど、残光も短い）
   const glowLen = Math.min(AFTERGLOW_TIME, S.runTime * AFTERGLOW_RATIO);
   const sg = safeNum(g);
@@ -528,7 +530,7 @@ function supernova(silent, auto) {
     : `超新星！ 星屑 +${fmt(g)}`);
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
-    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
+    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
   });
   S = Object.assign(freshState(), keep);
   S.afterglow = glowLen;
@@ -914,6 +916,7 @@ function applySave(d) {
       if (!Array.isArray(d.rings)) S.rings = [0, 0, 0];
       if (!Array.isArray(d.equip)) S.equip = [null, null, null];
       if (!d.helpSeen) markKnownHelp();
+      if (typeof S.cometBoost !== "number") S.cometBoost = S.cometBoost ? 1 : 0;
       while (S.amt.length < TIERS.length) S.amt.push(0);
       while (S.bought.length < TIERS.length) S.bought.push(0);
       if (!Array.isArray(d.ringPause)) S.ringPause = [0, 0, 0];
@@ -1190,6 +1193,9 @@ function showAlignBanner() {
   b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
 }
 function renderAlignChip() {
+  const cc = $("cometChip");
+  cc.hidden = !(S.cometBoost > 0);
+  if (!cc.hidden) cc.textContent = `彗星 ×2 あと${S.cometBoost}回`;
   const chip = $("alignChip");
   chip.hidden = !aligned();
   if (aligned()) chip.textContent = `直列中 ×${alignMult()}`;
@@ -1586,7 +1592,7 @@ const HELP = [
     body: `
 <p>遊んでいる間だけ、ときどき宇宙を流れ星が横切る。タップすると、どれか1つが起きる。</p>
 <p>・追い風：${WIND_TIME}秒間、塵の生産 ×${WIND_MULT}<br>・塵の雨：60秒分の塵がもらえる<br>・軌道の加速：降着円盤がそれぞれ3周進む（ブラックホールのあと）</p>
-<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、彗星になったりする。</p>` },
+<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、ときどき彗星が来るようになったりする。</p>` },
   { id: "bh", title: "ブラックホールと質量",
     unlock: () => S.bhSeen || S.blackholes > 0,
     trigger: () => S.blackholes > 0 || S.crunches > 0 || massGainFor(S.cycleStardust) > 0,
@@ -1630,7 +1636,7 @@ const HELP = [
     card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを起こすと消えて、次の周期でまた順番に出てくる。",
     body: `
 <p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
-<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）。一度でも出すと、自動購入がLv5まで上げられるようになって、星雲も自動で買える<br>・1/4：流れ星が彗星になる。つかまえると次の超新星の星屑 ×2</p>
+<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）。一度でも出すと、自動購入がLv5まで上げられるようになって、星雲も自動で買える<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると次の${COMET_NOVAS}回の超新星の星屑 ×2</p>
 <p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
   { id: "crunch", title: "ビッグクランチ",
     unlock: () => S.crunchSeen,
@@ -2375,7 +2381,7 @@ function updateStar(now) {
   if (!star) {
     if (now < starNextAt || document.hidden) return;
     const ltr = Math.random() < 0.5;
-    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") };
+    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") && Math.random() < COMET_CHANCE };
     el.classList.toggle("rtl", !ltr);
     el.classList.toggle("comet", star.comet);
     el.classList.toggle("labeled", (S.starsCaught || 0) < STAR_LABEL_UNTIL);
@@ -2400,8 +2406,8 @@ function catchStar() {
   scheduleStar(performance.now());
   S.starsCaught = (S.starsCaught || 0) + 1;
   if (wasComet) {
-    S.cometBoost = true;
-    toast("彗星をつかまえた！ 次の超新星で手に入る星屑 ×2");
+    S.cometBoost = COMET_NOVAS;
+    toast(`彗星をつかまえた！ 次の${COMET_NOVAS}回の超新星で手に入る星屑 ×2`);
     render();
     return;
   }
