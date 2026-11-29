@@ -82,7 +82,7 @@ const massGainFor = sd => {
 };
 const massNextAt = g => massBase() * Math.pow(2, g + 1 - lawMassBonus()); // 質量が g+1 になる星屑の量
 // 円盤の周期は「刻（こく）」で数える。1刻の長さは法則カードで短くなる
-const KOKU_SEC = 5;                                   // 1刻の秒数（法則カードなし）
+const KOKU_SEC = 8;                                   // 1刻の秒数（法則カードなし）。8秒で本編と同じくらいの長さになる（ロボットの計算で1回目のビッグクランチまで約12時間）
 const ALIGN_KOKU = 6;                                 // 直列が続く刻数
 const RINGS = [
   { name: "内側の円盤", koku: 2,  per: 0.1,  target: "塵の生産" },
