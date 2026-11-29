@@ -1765,16 +1765,20 @@ function openStats() {
   const st = S.stats, tot = st.total || {}, best = st.best || {};
   const row = (k, v) => `<tr><th>${k}</th><td class="num">${v}</td></tr>`;
   const firstText = f => !f ? "まだ" : f.old ? "記録なし" : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">うち開いていた ${fmtDur(f.play)}</span>`;
+  // まだ出てきていないものは名前も数字も「？？？」（ネタバレしない）
+  const seen = { bh: S.bhSeen || S.blackholes > 0 || S.crunches > 0, crunch: S.crunchSeen || S.crunches > 0,
+    align: (tot.aligns || 0) > 0 || S.crunches > 0, gacha: S.crunches > 0 };
+  const srow = (ok, k, v) => ok ? row(k, v) : row("？？？", "？？？");
   $("helpBody").innerHTML = `
 <h3 class="stat-h">遊んだ時間</h3>
 <table class="stat-t">${row("開いていた時間", fmtDur(st.play))}${row("閉じていた時間（留守中）", fmtDur(st.away))}${row("合計", fmtDur(st.play + st.away))}</table>
 <h3 class="stat-h">回数</h3>
-<table class="stat-t">${row("超新星", fmt(S.supernovas))}${row("ブラックホール", fmt(tot.bh || 0))}${row("ビッグクランチ", fmt(S.crunches || 0))}${row("直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${row("ガチャ", fmt(tot.pulls || 0))}</table>
+<table class="stat-t">${row("超新星", fmt(S.supernovas))}${srow(seen.bh, "ブラックホール", fmt(tot.bh || 0))}${srow(seen.crunch, "ビッグクランチ", fmt(S.crunches || 0))}${srow(seen.align, "直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${srow(seen.gacha, "ガチャ", fmt(tot.pulls || 0))}</table>
 <h3 class="stat-h">初めて届いたとき<span class="stat-sub">（遊び始めてから）</span></h3>
-<table class="stat-t">${row("超新星", firstText(st.first.nova))}${row("ブラックホール", firstText(st.first.bh))}${row("ビッグクランチ", firstText(st.first.crunch))}</table>
+<table class="stat-t">${row("超新星", firstText(st.first.nova))}${srow(seen.bh, "ブラックホール", firstText(st.first.bh))}${srow(seen.crunch, "ビッグクランチ", firstText(st.first.crunch))}</table>
 <h3 class="stat-h">一番の記録</h3>
-<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${row("一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
-<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、ブラックホール・直列・ガチャの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。</p>`;
+<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${srow(seen.bh, "一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
+<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、そのほかの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。「？？？」はまだ出てきていないもの。</p>`;
   $("helpModal").hidden = false;
 }
 

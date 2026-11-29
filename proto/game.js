@@ -1355,7 +1355,7 @@ let pullAnimAt = 0;
 function renderCrunch() {
   if (S.blackholes >= 3 || S.crunches > 0) S.crunchSeen = true;
   const tab = $("crunchTab");
-  tab.textContent = "ビッグクランチ";
+  tab.textContent = S.crunchSeen ? "ビッグクランチ" : "？？？";
   tab.classList.toggle("locked", !S.crunchSeen);
   const ready = crunchReady();
   if (ready && !S.crunchNotified) {
@@ -1508,7 +1508,7 @@ function lawCardBody(l, lv, label) {
 function renderBH() {
   if (S.cycleStardust >= bhReq() / 2 || S.blackholes > 0) S.bhSeen = true;
   const tab = $("bhTab");
-  tab.textContent = "ブラックホール";
+  tab.textContent = S.bhSeen ? "ブラックホール" : "？？？";
   tab.classList.toggle("locked", !S.bhSeen);
   // ブラックホールを作れるようになったら知らせる（周期ごとに1回）。起こせる間はタブに印を付ける
   const ready = massGainFor(S.cycleStardust) > 0;
@@ -1765,16 +1765,20 @@ function openStats() {
   const st = S.stats, tot = st.total || {}, best = st.best || {};
   const row = (k, v) => `<tr><th>${k}</th><td class="num">${v}</td></tr>`;
   const firstText = f => !f ? "まだ" : f.old ? "記録なし" : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">うち開いていた ${fmtDur(f.play)}</span>`;
+  // まだ出てきていないものは名前も数字も「？？？」（ネタバレしない）
+  const seen = { bh: S.bhSeen || S.blackholes > 0 || S.crunches > 0, crunch: S.crunchSeen || S.crunches > 0,
+    align: (tot.aligns || 0) > 0 || S.crunches > 0, gacha: S.crunches > 0 };
+  const srow = (ok, k, v) => ok ? row(k, v) : row("？？？", "？？？");
   $("helpBody").innerHTML = `
 <h3 class="stat-h">遊んだ時間</h3>
 <table class="stat-t">${row("開いていた時間", fmtDur(st.play))}${row("閉じていた時間（留守中）", fmtDur(st.away))}${row("合計", fmtDur(st.play + st.away))}</table>
 <h3 class="stat-h">回数</h3>
-<table class="stat-t">${row("超新星", fmt(S.supernovas))}${row("ブラックホール", fmt(tot.bh || 0))}${row("ビッグクランチ", fmt(S.crunches || 0))}${row("直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${row("ガチャ", fmt(tot.pulls || 0))}</table>
+<table class="stat-t">${row("超新星", fmt(S.supernovas))}${srow(seen.bh, "ブラックホール", fmt(tot.bh || 0))}${srow(seen.crunch, "ビッグクランチ", fmt(S.crunches || 0))}${srow(seen.align, "直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${srow(seen.gacha, "ガチャ", fmt(tot.pulls || 0))}</table>
 <h3 class="stat-h">初めて届いたとき<span class="stat-sub">（遊び始めてから）</span></h3>
-<table class="stat-t">${row("超新星", firstText(st.first.nova))}${row("ブラックホール", firstText(st.first.bh))}${row("ビッグクランチ", firstText(st.first.crunch))}</table>
+<table class="stat-t">${row("超新星", firstText(st.first.nova))}${srow(seen.bh, "ブラックホール", firstText(st.first.bh))}${srow(seen.crunch, "ビッグクランチ", firstText(st.first.crunch))}</table>
 <h3 class="stat-h">一番の記録</h3>
-<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${row("一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
-<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、ブラックホール・直列・ガチャの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。</p>`;
+<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${srow(seen.bh, "一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
+<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、そのほかの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。「？？？」はまだ出てきていないもの。</p>`;
   $("helpModal").hidden = false;
 }
 
@@ -1926,7 +1930,7 @@ function render() {
   // 超新星タブ：恒星を初めて買うか、一度でも超新星爆発を起こしたら解放
   if (S.bought[2] > 0 || S.supernovas > 0) S.novaSeen = true;
   const novaTab = $("novaTab");
-  novaTab.textContent = "超新星";
+  novaTab.textContent = S.novaSeen ? "超新星" : "？？？";
   novaTab.classList.toggle("locked", !S.novaSeen);
   // 最初の1回だけ：起こせるようになったら知らせて、タブに印を付ける
   const firstReady = S.supernovas === 0 && snGain() > 0;
@@ -1990,9 +1994,10 @@ function render() {
 
 // まだ開いていないタブを押したときの一言
 function lockedTabText(k) {
-  if (k === "nova") return "超新星：恒星を1つ形成すると開く。恒星を500集めると、超新星爆発を起こせる";
-  if (k === "bh") return `ブラックホール：この周期で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く。${fmt(bhReq())}集めると作れる`;
-  if (k === "crunch") return "ビッグクランチ：ブラックホールを3回作ると開く";
+  // 名前は出さず、開き方だけ（何が出てくるかは開いてからのお楽しみ）
+  if (k === "nova") return "？？？：恒星を1つ形成すると開く";
+  if (k === "bh") return `？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`;
+  if (k === "crunch") return S.bhSeen ? "？？？：ブラックホールを3回作ると開く" : "？？？：まだずっと先";
   return "";
 }
 // タブ切り替え
@@ -2259,6 +2264,9 @@ const remnantShown = () => S.supernovas > 0 || S.blackholes > 0;
 const remnantProgress = () => Math.min(1, S.cycleStardust / bhReq());
 function drawRemnant(t, R) {
   if (!remnantShown()) return;
+  // 物質の絵のズームや弾みとは関係なく、いつも同じ場所・同じ大きさに描く
+  ctx.save();
+  ctx.translate(W / 2, H / 2 - 10);
   const p = remnantProgress();
   const x = REMNANT_POS.x * R, y = REMNANT_POS.y * R;
   const ready = p >= 1;
@@ -2283,6 +2291,7 @@ function drawRemnant(t, R) {
   ctx.globalAlpha = 0.55 + 0.45 * p;
   ctx.fillStyle = colors["--hole"] || "#05030a";
   ctx.beginPath(); ctx.arc(x, y, core, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 // 名残をタップしたら、あとどれだけで作れるかを教える
@@ -2435,9 +2444,6 @@ function drawUniverse(now) {
     glow(0, 0, R * (0.04 + 0.006 * Math.min(8, msN(3))), R * (0.22 + 0.03 * Math.min(8, msN(2))), t);
   }
 
-  // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
-  drawRemnant(t, R);
-
   // 節目を越えたときの波紋
   if (!reduceMotion) {
     const p = (now - msPulseAt) / 800;
@@ -2450,6 +2456,8 @@ function drawUniverse(now) {
     }
   }
   ctx.restore();
+  // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
+  drawRemnant(t, Math.min(W, H) * 0.46);
 }
 
 // 惑星の輪（奥側と手前側に分けて描く）
