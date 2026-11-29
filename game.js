@@ -1,6 +1,6 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 4;
+const GAME_VERSION = 4; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
 const CHANGELOG = [
   { v: 4, date: "11/28", items: [
     "超新星・ブラックホール・ビッグクランチのタブに「最近の〜」の履歴を追加。タップで開くと、かかった時間ともらえた量が見られる（この版から記録を始める）",
