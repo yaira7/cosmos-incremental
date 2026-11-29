@@ -1636,7 +1636,7 @@ const HELP = [
     card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを起こすと消えて、次の周期でまた順番に出てくる。",
     body: `
 <p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
-<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）。一度でも出すと、自動購入がLv5まで上げられるようになって、星雲も自動で買える<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると次の${COMET_NOVAS}回の超新星の星屑 ×2</p>
+<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）。一度でも出すと、自動購入がLv5まで上げられるようになって、星雲も自動で買える<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると次の${COMET_NOVAS}回の超新星の星屑 ×2（残っていれば足される）</p>
 <p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
   { id: "crunch", title: "ビッグクランチ",
     unlock: () => S.crunchSeen,
@@ -2406,8 +2406,8 @@ function catchStar() {
   scheduleStar(performance.now());
   S.starsCaught = (S.starsCaught || 0) + 1;
   if (wasComet) {
-    S.cometBoost = COMET_NOVAS;
-    toast(`彗星をつかまえた！ 次の${COMET_NOVAS}回の超新星で手に入る星屑 ×2`);
+    S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
+    toast(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`);
     render();
     return;
   }
