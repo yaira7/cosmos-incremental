@@ -184,6 +184,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ss-ring { animation: none; opacity: 0.7; }
 }
+.ms-bar { position: relative; overflow: visible; }
+.ms-marks { position: absolute; inset: 0; pointer-events: none; }
+.ms-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); opacity: 0.45; border-radius: 1px; }
+.ms-mark.on { opacity: 1; }
+.ms-mark.on { background: var(--accent); }
+#bhMsText b { color: var(--accent); }
+/* 彗星：周期の節目（条件の1/2）から。青白く大きく、尾も長い */
+.shooting-star.comet::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; background: #e8f6ff; box-shadow: 0 0 18px 8px #7fc8ff; }
+.shooting-star.comet::after { width: 130px; height: 4px; margin-top: -2px; background: linear-gradient(to left, #9fd8ff, transparent); }
+.shooting-star.comet.rtl::after { background: linear-gradient(to right, #9fd8ff, transparent); }
 .shooting-star:focus-visible { outline: 2px solid var(--accent); border-radius: 50%; }
 #universe { width: 100%; height: 100%; display: block; }
 .goal {
@@ -387,6 +397,41 @@ button.nova.bh { background: var(--ink); color: var(--bg); }
   border-bottom: 1px solid var(--line);
 }
 .ring-row:last-child { border-bottom: none; }
+.part-tag { font-size: 12px; color: var(--muted); }
+.align-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 8px; }
+.align-box.on { border-color: var(--accent); }
+.align-text { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.align-box.on .align-text b { color: var(--accent); }
+.align-bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.align-bar span { display: block; height: 100%; width: 0; background: var(--accent); }
+.sub-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.sub-btn:disabled { opacity: 0.5; cursor: default; }
+.sub-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.part-editor { border: 1px solid var(--accent); border-radius: 10px; padding: 12px; margin: 10px 0 0; }
+.pe-row { margin: 0 0 10px; }
+.pe-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.pe-per { font-weight: 400; color: var(--muted); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.chip.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.pe-cmp { font-size: 14px; margin: 12px 0 8px; }
+.pe-what { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.6; }
+.pe-what b { color: var(--ink); }
+.pe-list { margin: 0 0 12px; font-size: 13px; }
+.pe-list summary { cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+.pe-help { margin: 8px 0 0; }
+.pe-list ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.pe-cmp b { color: var(--accent); }
+.pe-sub { font-size: 12px; color: var(--muted); }
+.pe-grid { display: grid; gap: 2px; align-items: center; }
+.pe-gl { font-size: 11px; color: var(--muted); }
+.pe-c { height: 12px; border-radius: 2px; background: var(--surface-2); }
+.pe-c.hit { background: #7F77DD; }
+.pe-c.al { background: #D4537E; }
+.pe-n { font-size: 10px; color: var(--muted); text-align: center; }
+.pe-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.pe-actions { display: flex; gap: 8px; }
+.pe-actions .sub-btn { flex: 1; }
 .ring-row .up-effect b { color: var(--accent); }
 .ring-row .laps { font-size: 13px; color: var(--muted); text-align: right; align-self: center; grid-row: 1 / span 2; grid-column: 2; }
 .ring-row.locked { opacity: 0.5; }
@@ -434,6 +479,20 @@ button.nova:disabled { background: var(--surface); color: var(--muted); border: 
 button.law-btn { min-width: 84px; text-align: center; }
 .pull-result { grid-template-columns: 1fr; margin-top: 12px; }
 .pull-result.pop { animation: pop 0.6s ease-out; }
+.align-chip.comet-chip { background: #3d8fd1; animation: none; }
+.align-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; vertical-align: middle; animation: align-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes align-pulse { from { opacity: 0.75; } to { opacity: 1; } }
+.align-banner { position: fixed; left: 50%; top: 28%; transform: translate(-50%, -50%) scale(0.6); z-index: 60; pointer-events: none; opacity: 0; text-align: center; }
+.align-banner .ab-main { display: block; font-size: 56px; font-weight: 800; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--accent); text-shadow: 0 0 18px var(--bg), 0 0 4px var(--bg); }
+.align-banner .ab-sub { display: block; font-size: 15px; font-weight: 700; color: var(--ink); text-shadow: 0 0 8px var(--bg); }
+.align-banner.show { animation: align-in 1.8s ease-out forwards; }
+@keyframes align-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  25% { transform: translate(-50%, -50%) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
 @keyframes pop {
   0% { transform: scale(0.7); opacity: 0; }
   60% { transform: scale(1.05); opacity: 1; }
@@ -539,6 +598,19 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
   padding: 18px 18px 14px;
 }
 .update-box button.nova { margin-top: 14px; }
+.help-q { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; vertical-align: middle; cursor: pointer; position: relative; }
+.help-q::after { content: ""; position: absolute; inset: -11px; } /* 押しやすいように当たり判定を広げる */
+.help-card { font-size: 15px; line-height: 1.7; margin: 0 0 8px; }
+.help-body { font-size: 14px; line-height: 1.7; max-height: 55vh; overflow-y: auto; }
+.help-body p { margin: 0 0 10px; }
+.help-body b { color: var(--accent); }
+.help-more { display: block; margin: 4px 0 0; }
+.row-actions .help-q-row { margin: 0 auto 0 0; align-self: center; }
+.part-open-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.part-open-row .sub-btn { margin: 0; flex: 1; }
+.guide-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.guide-item { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 8px; }
+.guide-item.locked { color: var(--muted); cursor: default; }
 .notice-ver { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--accent); }
 .notice-reset { margin: 8px 0 4px; font-size: 14px; font-weight: 700; color: var(--nova); }
 .notice-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 14px; }
@@ -651,6 +723,16 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   </div>
 </div>
 
+<div class="update-notice help-modal" id="helpModal" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="helpTitle">
+    <h2 class="chooser-title" id="helpTitle"></h2>
+    <p class="help-card" id="helpCard" hidden></p>
+    <div class="help-body" id="helpBody"></div>
+    <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
+    <button class="nova" id="helpOk">OK</button>
+  </div>
+</div>
+
 <div class="chooser" id="chooser" hidden>
   <div class="chooser-box">
     <p class="chooser-eyebrow">ビッグクランチ</p>
@@ -679,6 +761,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <header class="top">
   <div>
     <span class="dust-amount num" id="dust">10</span><span class="dust-unit">塵</span>
+    <span class="align-chip num" id="alignChip" hidden></span>
+    <span class="align-chip comet-chip num" id="cometChip" hidden></span>
   </div>
   <div class="dust-rate">
     <div class="num" id="rate">毎秒 0</div>
@@ -711,6 +795,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <section class="panel" id="panel-matter">
   <div class="row-actions">
+    <button class="help-q help-q-row" data-help="matter" aria-label="物質と節目の説明">？</button>
     <button class="action" id="autoBtn" hidden>自動購入 ON</button>
     <button class="action" id="buyMax">買えるだけ買う</button>
   </div>
@@ -719,7 +804,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <section class="panel" id="panel-nova" hidden>
   <div class="sn-big num" id="snStardust">0 星屑</div>
-  <p class="sn-text">恒星を集めた状態で超新星を起こすと、物質がすべてリセットされる代わりに星屑が手に入る。星屑は下のショップで強化に使える。ショップの強化は超新星でリセットされない。</p>
+  <p class="sn-text">恒星を集めて起こすと、物質がリセットされて星屑が手に入る。星屑で強化を買おう。<button class="help-q" data-help="nova" aria-label="超新星の説明">？</button></p>
   <div class="first-nova" id="firstNova" hidden>
     <p class="first-nova-title">超新星を起こすといいこと</p>
     <ul class="first-nova-list" id="firstNovaList"></ul>
@@ -748,21 +833,30 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <section class="panel" id="panel-bh" hidden>
   <div class="bh-wrap"><canvas id="bhCanvas" aria-label="ブラックホールと降着円盤"></canvas></div>
   <div class="sn-big num mass-big" id="bhMass">0 質量</div>
-  <p class="sn-text">星屑を集めた状態でブラックホールを起こすと、物質・星屑・星屑ショップの強化がすべてリセットされる代わりに「質量」が手に入る。質量は「この周期で手に入れた星屑の合計」で決まるので、星屑ショップで使った星屑もちゃんと数に入る。ブラックホールのまわりには降着円盤ができて、1周するたびに倍率が上がっていく。円盤の周回数は超新星では消えず、ブラックホールで0に戻る。</p>
-  <div class="sn-bar"><span id="bhBar"></span></div>
+  <p class="sn-text">星屑を集めて起こすと、星屑ショップまでリセットされて質量が手に入る。<button class="help-q" data-help="bh" aria-label="ブラックホールの説明">？</button></p>
+  <div class="sn-bar ms-bar"><span id="bhBar"></span><div class="ms-marks" id="bhMsMarks"></div></div>
+  <div class="tier-info"><span id="bhMsText"></span> <button class="help-q" data-help="cycle" aria-label="周期の節目の説明">？</button></div>
   <div class="tier-info num" id="bhProgress"></div>
   <button class="nova bh" id="bhBtn" disabled>ブラックホールを起こす</button>
   <details class="hist" id="bhHist"><summary>最近のブラックホール</summary><div class="hist-body" id="bhHistBody"></div></details>
-  <h2 class="shop-title">降着円盤</h2>
+  <h2 class="shop-title">降着円盤 <button class="help-q" data-help="disks" aria-label="降着円盤の説明">？</button></h2>
+  <div class="align-box" id="alignBox" hidden>
+    <div class="align-text"><span id="alignText"></span> <button class="help-q" data-help="align" aria-label="直列の説明">？</button></div>
+    <div class="align-bar"><span id="alignBar"></span></div>
+  </div>
   <div id="rings"></div>
+  <div class="part-open-row"><button class="sub-btn" id="partOpen">部品を付け替える</button><button class="help-q" data-help="parts" aria-label="部品の説明">？</button></div>
+  <div class="part-editor" id="partEditor" hidden>
+    <div id="peBody"></div>
+    <div class="pe-actions"><button class="sub-btn" id="partCancel">やめる</button><button class="sub-btn primary" id="partApply">これに付け替える</button></div>
+  </div>
   <h2 class="shop-title">質量ショップ</h2>
   <div id="mshop"></div>
 </section>
 
 <section class="panel" id="panel-crunch" hidden>
   <div class="sn-big num crunch-big" id="crSeeds">0 宇宙の種</div>
-  <p class="sn-text">1回の周回で塵を大量に貯めると、宇宙を一点に潰して作り直せる。物質・星屑・質量・ショップ・円盤がすべてリセットされる代わりに「宇宙の種」が手に入る。種でガチャを引くと法則カードが出て、カードを組み合わせて次の宇宙のルールを作れる。</p>
-  <p class="sn-text">条件は2つ。1つは「1回の周回」で塵を大量に貯めること。自動超新星を止めて、1回の周回をじっくり育てる必要がある。もう1つは、質量を使わずに持っておくこと。質量ショップで使うと減るので、どこかで「貯める側」に切り替えよう。</p>
+  <p class="sn-text">1回の周回で塵を大量に貯めて、質量を持っていると起こせる。全部リセットされて、宇宙の種が手に入る。<button class="help-q" data-help="crunch" aria-label="ビッグクランチの説明">？</button></p>
   <div class="sn-bar crunch-bar"><span id="crBar"></span></div>
   <div class="tier-info num" id="crProgress"></div>
   <div class="sn-bar crunch-bar"><span id="crMassBar"></span></div>
@@ -780,7 +874,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <div id="pullResult" hidden></div>
 
     <h2 class="shop-title" id="lawSlots">法則</h2>
-    <p class="sn-text">カードを選ぶと「次の宇宙の法則」の下書きになる。使うには、その法則で宇宙を作り直す必要がある（ビッグクランチと同じように全部リセット）。いいことと悪いことがセットのカードもある。ガチャで今の法則のカードのレベルが上がったときは、すぐ反映される。</p>
+    <p class="sn-text">カードを選ぶと次の宇宙の下書きになる。<button class="help-q" data-help="laws" aria-label="法則カードの説明">？</button></p>
     <div class="rebuild" id="rebuildBox" hidden>
       <p class="rebuild-diff num" id="rebuildDiff"></p>
       <p class="sn-text" id="rebuildLoss"></p>
@@ -792,6 +886,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </section>
 
 <section class="panel" id="panel-settings" hidden>
+  <h2 class="shop-title">宇宙の手引き</h2>
+  <div class="guide-list" id="guideList"></div>
   <div class="setting">
     <div><p>数字の表記</p><p class="desc">略記は K / M / B…、指数は 1.23e45</p></div>
     <div class="seg" id="notationSeg">
@@ -847,7 +943,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="flash"></div>
 <div class="toast" id="toast"></div>
+<div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
