@@ -209,7 +209,25 @@ body {
 .v-telescope .p3 { left: 16px; top: 1px; width: 12px; height: 7px; background: #3d5fa8; box-shadow: 0 23px 0 #3d5fa8; }
 .v-telescope .p4 { left: 21px; top: 7px; width: 2px; height: 18px; background: #b9bcc8; }
 .obs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.obs-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.obs-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; background: none; font-family: inherit; text-align: left; line-height: 1.5; }
+button.obs-item { cursor: pointer; }
+button.obs-item:active { background: var(--bg); }
+/* 図鑑の絵のポップアップ */
+.obs-modal { z-index: 19; }
+.obs-box { max-width: 360px; text-align: center; }
+.obs-modal.pop .obs-box { animation: obs-pop 0.32s cubic-bezier(.2,1.4,.4,1); }
+@keyframes obs-pop { from { transform: scale(0.82); opacity: 0; } to { transform: none; opacity: 1; } }
+.obs-eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; }
+.obs-art { position: relative; height: 190px; margin: 0 0 12px; border-radius: 12px; background: var(--bg); overflow: hidden; }
+.obs-art canvas { width: 100%; height: 100%; display: block; }
+.obs-name { margin: 0 0 6px; }
+.obs-line { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-style: italic; }
+.obs-desc { margin: 0 0 6px; font-size: 15px; line-height: 1.7; }
+.obs-count { margin: 0; font-size: 12px; color: var(--muted); }
+.obs-visitor { left: 50%; top: 50%; margin: -16px 0 0 -22px; transform: scale(2.6); animation: obs-float 3s ease-in-out infinite; pointer-events: none; }
+@keyframes obs-float { 0%, 100% { transform: scale(2.6) translateY(-2px) rotate(-3deg); } 50% { transform: scale(2.6) translateY(2px) rotate(3deg); } }
+.obs-star { margin: -22px 0 0 -22px; transform: scale(1.4); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .obs-modal.pop .obs-box, .obs-visitor { animation: none; } }
 .obs-item b { font-size: 14px; color: var(--ink); }
 .obs-item.locked b { color: var(--muted); }
 .shower-star { transition: opacity 0.25s; }
@@ -751,7 +769,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p10（本編とセーブは別）</div>
+<div class="proto-bar">試作版・p11（本編とセーブは別）</div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -776,6 +794,18 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
     <button class="action help-more" id="helpBack" hidden>手引きにもどる</button>
     <button class="nova" id="helpOk">OK</button>
+  </div>
+</div>
+
+<div class="update-notice obs-modal" id="obsModal" hidden>
+  <div class="update-box obs-box" role="dialog" aria-labelledby="obsName">
+    <p class="obs-eyebrow" id="obsEyebrow"></p>
+    <div class="obs-art" id="obsArt"><canvas id="obsCanvas"></canvas></div>
+    <h2 class="chooser-title obs-name" id="obsName"></h2>
+    <p class="obs-line" id="obsLine" hidden></p>
+    <p class="obs-desc" id="obsDesc"></p>
+    <p class="obs-count num" id="obsCount"></p>
+    <button class="nova" id="obsOk">OK</button>
   </div>
 </div>
 
@@ -997,6 +1027,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p10"></script>
+<script src="game.js?v=p11"></script>
 </body>
 </html>

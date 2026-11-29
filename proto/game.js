@@ -2355,7 +2355,7 @@ function flash(dark) {
 
 // ===== 宇宙のビジュアル =====
 const cv = $("universe");
-const ctx = cv.getContext("2d");
+let ctx = cv.getContext("2d"); // 図鑑の絵を描くときだけ、一時的に別のキャンバスに差し替える
 let W = 0, H = 0;
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2410,45 +2410,51 @@ function hideNebula() { if (nebShown) { nebCv.style.opacity = "0"; nebShown = fa
 function drawNebula(t, R, zoom, now) {
   if (now - nebDrawnAt < 100 && nebShown) return;
   nebDrawnAt = now;
-  const b = S.bought[4];
-  const colorsN = Math.min(NEB_COLORS.length, 1 + msN(4));          // 節目ごとに色が1つ増える
-  const count = Math.min(nebBlobs.length, 3 + Math.floor(b / 4));    // 増やすほど雲が増える
-  const grow = Math.min(1.35, 0.7 + Math.log10(b + 1) * 0.35);       // 増やすほど大きく
-  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  // 重なっても白く飛ばないように、濃さに上限をつける（暗い画面は光を足す、明るい画面は普通に重ねる）
-  const alpha = Math.min(dark ? 0.2 : 0.26, 0.08 + Math.log10(b + 1) * 0.07);
+  const dark = isDark();
   const lw = Math.ceil(W / NEB_SCALE), lh = Math.ceil(H / NEB_SCALE);
   if (nebCv.width !== lw || nebCv.height !== lh) { nebCv.width = lw; nebCv.height = lh; }
   nctx.setTransform(1, 0, 0, 1, 0, 0);
   nctx.clearRect(0, 0, lw, lh);
   // 本体の絵と同じ位置・同じ拡大になるように、1/4の大きさで座標を合わせる
   nctx.setTransform(zoom / NEB_SCALE, 0, 0, zoom / NEB_SCALE, (W / 2) / NEB_SCALE, (H / 2 - 10) / NEB_SCALE);
-  nctx.globalCompositeOperation = dark ? "lighter" : "source-over";
-  nctx.globalAlpha = alpha;
+  paintNebula(nctx, t, R, S.bought[4], msN(4), dark);
+  nebCv.style.mixBlendMode = dark ? "screen" : "normal";
+  if (!nebShown) { nebCv.style.opacity = "1"; nebShown = true; }
+}
+const isDark = () => document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+// 星雲の雲を描く（c は真ん中を原点にしたキャンバス。宇宙の絵と図鑑の絵で共通）
+function paintNebula(c, t, R, b, ms, dark) {
+  const colorsN = Math.min(NEB_COLORS.length, 1 + ms);               // 節目ごとに色が1つ増える
+  const count = Math.min(nebBlobs.length, 3 + Math.floor(b / 4));    // 増やすほど雲が増える
+  const grow = Math.min(1.35, 0.7 + Math.log10(b + 1) * 0.35);       // 増やすほど大きく
+  // 重なっても白く飛ばないように、濃さに上限をつける（暗い画面は光を足す、明るい画面は普通に重ねる）
+  const alpha = Math.min(dark ? 0.2 : 0.26, 0.08 + Math.log10(b + 1) * 0.07);
+  c.save();
+  c.globalCompositeOperation = dark ? "lighter" : "source-over";
+  c.globalAlpha = alpha;
   for (let k = 0; k < count; k++) {
     const p = nebBlobs[k];
     const a = p.a + Math.sin(t * 0.05 + p.ph) * 0.25;                 // ゆっくり漂う
     const x = Math.cos(a) * p.r * R, y = Math.sin(a) * p.r * R * 0.6;
     const rr = R * p.s * grow * (1 + 0.08 * Math.sin(t * 0.3 + p.ph)); // ゆっくり形を変える
-    nctx.save();
-    nctx.translate(x, y); nctx.rotate(p.a); nctx.scale(1, 0.65);
-    nctx.drawImage(nebSprites[p.c % colorsN], -rr, -rr, rr * 2, rr * 2);
-    nctx.restore();
+    c.save();
+    c.translate(x, y); c.rotate(p.a); c.scale(1, 0.65);
+    c.drawImage(nebSprites[p.c % colorsN], -rr, -rr, rr * 2, rr * 2);
+    c.restore();
   }
-  nebCv.style.mixBlendMode = dark ? "screen" : "normal";
-  if (!nebShown) { nebCv.style.opacity = "1"; nebShown = true; }
+  c.restore();
 }
 // 名残の場所（宇宙の真ん中は物質の絵があるので、右上に置く）
 const REMNANT_POS = { x: 0.66, y: -0.34 };
 const remnantShown = () => S.supernovas > 0 || S.blackholes > 0;
 const remnantProgress = () => Math.min(1, S.cycleStardust / bhReq());
-function drawRemnant(t, R) {
+function drawRemnant(t, R, pos = REMNANT_POS) {
   if (!remnantShown()) return;
   // 物質の絵のズームや弾みとは関係なく、いつも同じ場所・同じ大きさに描く
   ctx.save();
   ctx.translate(W / 2, H / 2 - 10);
   const p = remnantProgress();
-  const x = REMNANT_POS.x * R, y = REMNANT_POS.y * R;
+  const x = pos.x * R, y = pos.y * R;
   const ready = p >= 1;
   const beat = ready ? 1 + 0.12 * Math.max(0, Math.sin(t * 3)) : 1;    // 作れるようになったら脈打つ
   const core = R * (0.012 + 0.05 * Math.sqrt(p)) * beat;               // 集めるほど大きく
@@ -2527,7 +2533,7 @@ $("universe").addEventListener("click", e => {
   obsTap = { x: px, y: py, at: performance.now(), hit: !!pick };
   if (pick) {
     obsRecord(pick.id);
-    toast(`観測した！ 「${pick.name}」を図鑑に記録（${obsCount()} / ${OBS.length}）`);
+    queueObs(pick.id);
     save();
     return;
   }
@@ -2659,8 +2665,7 @@ function catchVisitor() {
   const fresh = obsRecord(id);
   const lines = VISITORS[id].lines;
   const line = lines[Math.floor(Math.random() * lines.length)];
-  const sep = /[？！]$/.test(line) ? "　" : "。"; // 「？」で終わる文のあとに「。」を重ねない
-  toast(fresh ? `${line}${sep}「${OBS.find(o => o.id === id).name}」を図鑑に記録（${obsCount()} / ${OBS.length}）` : line);
+  if (fresh) queueObs(id, line); else toast(line);
   save();
 }
 $("visitor").addEventListener("pointerdown", e => { e.preventDefault(); catchVisitor(); });
@@ -2672,13 +2677,133 @@ function openObsBook() {
   const bonus = `<p class="stat-note" style="margin-top:0"><b>記録するごとに塵の産出 +${Math.round(OBS_BONUS * 100)}%</b>（今は +${Math.round(OBS_BONUS * 100 * obsCount())}%）</p>`;
   $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
   $("helpBody").hidden = false;
-  $("helpBody").innerHTML = bonus + `<p class="stat-note" style="margin-top:0">宇宙の絵で照準が出ている天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。</p>
+  $("helpBody").innerHTML = bonus + `<p class="stat-note" style="margin-top:0">宇宙の絵で照準が出ている天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。記録した天体を押すと、絵が見られる。</p>
 <div class="obs-list">${OBS.map(o => obsHas(o.id)
-    ? `<div class="obs-item"><b>${o.name}</b><span>${o.desc}</span></div>`
+    ? `<button class="obs-item" data-obs="${o.id}"><b>${o.name}</b><span>${o.desc}</span></button>`
     : `<div class="obs-item locked"><b>？？？</b></div>`).join("")}</div>`;
   $("helpModal").hidden = false;
 }
 $("obsBtn").addEventListener("click", openObsBook);
+$("helpBody").addEventListener("click", e => {
+  const b = e.target.closest("[data-obs]");
+  if (b) showObs(b.dataset.obs, { fresh: false });
+});
+
+// ===== 図鑑の絵（記録したときと、図鑑で項目を押したときに、真ん中に出す） =====
+// 物質の天体は、宇宙の絵と同じ描き方で「その天体がいちばん映える数」にして描く（z は寄り具合）。
+// 流れ星やUFOなどは、宇宙の絵と同じ部品を大きくして置く
+const boughtFor = n => { let b = 0; while (msInfo(b).n < n && b < 100000) b++; return b; };
+const OBS_ART = {
+  rock:     { st: 1, z: 1.3, b: [6, 0, 0, 0, 0] },
+  bigrock:  { st: 1, z: 1.15, b: () => [boughtFor(4), 0, 0, 0, 0] },
+  planet:   { st: 2, z: 1.8, b: [10, 1, 0, 0, 0] },
+  moon:     { st: 2, z: 1.6, b: () => [10, boughtFor(1), 0, 0, 0] },
+  ring:     { st: 2, z: 1.5, b: () => [10, boughtFor(2), 0, 0, 0] },
+  moons4:   { st: 2, z: 1.25, b: () => [10, boughtFor(4), 0, 0, 0] },
+  star:     { st: 3, z: 1.7, b: [0, 5, 1, 0, 0] },
+  orbits3:  { st: 3, z: 1.35, b: [0, 20, 1, 0, 0] },
+  orbits6:  { st: 3, z: 1.05, b: () => [0, 50, boughtFor(1), 0, 0] },
+  galaxy:   { st: 4, z: 1.1, b: [0, 0, 1, 1, 0] },
+  arms4:    { st: 4, z: 1.1, b: () => [0, 0, 1, boughtFor(2), 0] },
+  sparkle:  { st: 4, z: 1.1, b: () => [0, 0, boughtFor(6), 1, 0] },
+  nebula:   { st: 4, z: 1.1, b: [0, 0, 1, 2, 6], neb: true },
+  nebula5:  { st: 4, z: 1.0, b: () => [0, 0, 1, 2, boughtFor(4)], neb: true },
+  remnant:  { rem: 0.45 },
+  remnant2: { rem: 1 },
+};
+let obsArtId = null, obsArtRaf = 0;
+const obsQueue = [];
+// 記録した天体を順番に出す（流星群の最中は、終わってから）
+function queueObs(id, line) { obsQueue.push({ id, line }); flushObs(); }
+function flushObs() {
+  if (!$("obsModal").hidden || shower || !obsQueue.length) return;
+  const q = obsQueue.shift();
+  showObs(q.id, { fresh: true, line: q.line });
+}
+function showObs(id, { fresh, line }) {
+  const o = OBS.find(x => x.id === id);
+  if (!o) return;
+  $("obsEyebrow").textContent = fresh ? "図鑑に記録した！" : "宇宙の図鑑";
+  $("obsName").textContent = o.name;
+  $("obsDesc").textContent = o.desc;
+  $("obsLine").hidden = !line;
+  $("obsLine").textContent = line || "";
+  $("obsCount").textContent = fresh
+    ? `${obsCount()} / ${OBS.length}　塵の産出 +${Math.round(OBS_BONUS * 100 * obsCount())}%`
+    : `${OBS.findIndex(x => x.id === id) + 1} / ${OBS.length}`;
+  // 部品で作る絵（流れ星・UFOなど）
+  const art = $("obsArt");
+  art.querySelectorAll(".obs-dom").forEach(e => e.remove());
+  const cvArt = $("obsCanvas");
+  const dom = obsDomArt(id);
+  cvArt.hidden = !!dom;
+  if (dom) dom.forEach(e => art.appendChild(e));
+  $("obsModal").hidden = false;
+  $("obsModal").classList.remove("pop"); void $("obsModal").offsetWidth; $("obsModal").classList.add("pop");
+  obsArtId = dom ? null : id;
+  cancelAnimationFrame(obsArtRaf);
+  if (obsArtId) obsArtRaf = requestAnimationFrame(drawObsArtLoop);
+}
+function closeObs() {
+  $("obsModal").hidden = true;
+  obsArtId = null;
+  cancelAnimationFrame(obsArtRaf);
+  flushObs();
+}
+function obsDomArt(id) {
+  const mk = (cls, style) => { const e = document.createElement("div"); e.className = "obs-dom " + cls; Object.assign(e.style, style || {}); return e; };
+  if (VISITORS[id]) {
+    const e = mk("visitor obs-visitor v-" + id);
+    e.innerHTML = '<span class="p1"></span><span class="p2"></span><span class="p3"></span><span class="p4"></span>';
+    return [e];
+  }
+  const star = (cls, dx, dy, ang) => { const e = mk("shooting-star obs-star " + cls, { left: `calc(50% + ${dx}px)`, top: `calc(50% + ${dy}px)` }); e.style.setProperty("--ang", ang + "deg"); return e; };
+  if (id === "shooting") return [star("", -10, 14, 155)];
+  if (id === "comet") return [star("comet", -30, 18, 165)];
+  if (id === "shower") return [star("shower-star", -60, 30, 150), star("shower-star", 20, -10, 150), star("shower-star", 70, 40, 150), star("shower-star", -20, 60, 150), star("shower-star", 90, -30, 150)];
+  return null;
+}
+function drawObsArtLoop(now) {
+  if (!obsArtId) return;
+  const c = $("obsCanvas");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth, h = c.clientHeight;
+  if (w && h) {
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    drawObsArt(g, obsArtId, now, w, h);
+  }
+  obsArtRaf = requestAnimationFrame(drawObsArtLoop);
+}
+// 宇宙の絵の描き方を、一時的に図鑑の絵のキャンバスと見本の数に差し替えて使う
+function drawObsArt(g, id, now, w, h) {
+  const spec = OBS_ART[id];
+  if (!spec) return;
+  const t = now / 1000;
+  const keep = { ctx, W, H, S };
+  try {
+    ctx = g; W = w; H = h + 20; // 宇宙の絵は少し上に寄せて描くので、そのぶん高さを足して真ん中にそろえる
+    if (spec.rem !== undefined) {
+      S = Object.assign({}, S, { supernovas: Math.max(1, S.supernovas) });
+      S.cycleStardust = bhReq() * spec.rem;
+      drawRemnant(t, Math.min(w, h) * 2.4, { x: 0, y: 0 });
+      return;
+    }
+    const b = typeof spec.b === "function" ? spec.b() : spec.b;
+    S = Object.assign({}, S, { bought: b.slice(), amt: b.slice(), dust: 1e12 });
+    const R = Math.min(w, h + 20) * 0.46;
+    if (spec.neb) {
+      g.save(); g.translate(w / 2, h / 2); paintNebula(g, t, R, b[4], msN(4), isDark()); g.restore();
+    }
+    drawScene(t, spec.st, spec.z || 1, R, now, false);
+  } finally {
+    ctx = keep.ctx; W = keep.W; H = keep.H; S = keep.S;
+  }
+}
+$("obsOk").addEventListener("click", closeObs);
+$("obsModal").addEventListener("click", e => { if (e.target === $("obsModal")) closeObs(); });
 
 let shownStage = 0, zoomStart = 0;
 // まだ図鑑にない天体が絵に出ているときは、物質が先に進んでも、絵だけ少しの間そのままにする（観測できるように）。
@@ -2723,6 +2848,14 @@ function drawUniverse(now) {
   const R = Math.min(W, H) * 0.46;
   // 星雲：銀河の奥に色つきのガスの雲。星雲を増やすほど大きく濃く、節目ごとに色が増える
   if (stage === 4 && S.bought[4] > 0) drawNebula(t, R, zoom, now); else hideNebula();
+  drawScene(t, stage, zoom, R, now, true);
+  // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
+  drawRemnant(t, Math.min(W, H) * 0.46);
+  drawObsMarks(t);
+  drawObsTap(now);
+}
+// 物質の絵（岩・惑星・恒星系・銀河）。宇宙の絵と図鑑の絵で共通。S の数（買った数・節目）に合わせて描く
+function drawScene(t, stage, zoom, R, now, ripple) {
   ctx.save();
   ctx.translate(W / 2, H / 2 - 10);
   ctx.scale(zoom, zoom);
@@ -2836,7 +2969,7 @@ function drawUniverse(now) {
   }
 
   // 節目を越えたときの波紋
-  if (!reduceMotion) {
+  if (ripple && !reduceMotion) {
     const p = (now - msPulseAt) / 800;
     if (p >= 0 && p < 1) {
       ctx.strokeStyle = colors["--accent"];
@@ -2847,10 +2980,6 @@ function drawUniverse(now) {
     }
   }
   ctx.restore();
-  // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
-  drawRemnant(t, Math.min(W, H) * 0.46);
-  drawObsMarks(t);
-  drawObsTap(now);
 }
 
 // 惑星の輪（奥側と手前側に分けて描く）
@@ -3025,12 +3154,14 @@ function catchStar() {
   const newShooting = obsRecord("shooting");
   if (wasComet) {
     const newComet = obsRecord("comet");
-    if (newComet) setTimeout(() => toast(`「彗星」を図鑑に記録（${obsCount()} / ${OBS.length}）`), 2600);
     // 彗星は2つのうちどちらか：星屑×2か、流星群（本物の流星群も、彗星が残したちりから生まれる）
     if (Math.random() < 0.5) {
       S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
       toast(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`);
     } else startShower();
+    // 図鑑の絵は、流星群が始まったら終わってから出す（流れ星をつかまえるじゃまにならないように）
+    if (newShooting) queueObs("shooting");
+    if (newComet) queueObs("comet");
     render();
     return;
   }
@@ -3043,7 +3174,8 @@ function catchStar() {
     return "軌道の加速！ 降着円盤がそれぞれ3回転進んだ";
   });
   const msg = rewards[Math.floor(Math.random() * rewards.length)]();
-  toast(`流れ星をつかまえた！ ${msg}${newShooting ? `。「流れ星」を図鑑に記録（${obsCount()} / ${OBS.length}）` : ""}`);
+  toast(`流れ星をつかまえた！ ${msg}`);
+  if (newShooting) queueObs("shooting");
   render();
 }
 
@@ -3082,6 +3214,7 @@ function updateShower(now) {
   if (now >= shower.until && !shower.items.length) {
     toast(shower.caught ? `流星群が終わった！ ${shower.caught}個つかまえて、塵 +${fmt(shower.gained)}` : "流星群が終わった");
     shower = null;
+    flushObs();
   }
 }
 function catchShowerStar(it) {
@@ -3092,7 +3225,7 @@ function catchShowerStar(it) {
   const g = dustPerSec() * SHOWER_REWARD;
   S.dust += g;
   shower.caught++; shower.gained += g;
-  if (obsRecord("shower")) toast(`「流星群」を図鑑に記録（${obsCount()} / ${OBS.length}）`);
+  if (obsRecord("shower")) queueObs("shower"); // 流星群が終わってから出す
   S.starsCaught = (S.starsCaught || 0) + 1;
 }
 const showerLeft = () => shower ? Math.max(0, Math.ceil((shower.until - performance.now()) / 1000)) : 0;
