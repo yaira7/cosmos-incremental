@@ -597,6 +597,19 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
   padding: 18px 18px 14px;
 }
 .update-box button.nova { margin-top: 14px; }
+.help-q { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; vertical-align: middle; cursor: pointer; position: relative; }
+.help-q::after { content: ""; position: absolute; inset: -11px; } /* 押しやすいように当たり判定を広げる */
+.help-card { font-size: 15px; line-height: 1.7; margin: 0 0 8px; }
+.help-body { font-size: 14px; line-height: 1.7; max-height: 55vh; overflow-y: auto; }
+.help-body p { margin: 0 0 10px; }
+.help-body b { color: var(--accent); }
+.help-more { display: block; margin: 4px 0 0; }
+.row-actions .help-q-row { margin: 0 auto 0 0; align-self: center; }
+.part-open-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.part-open-row .sub-btn { margin: 0; flex: 1; }
+.guide-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.guide-item { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 8px; }
+.guide-item.locked { color: var(--muted); cursor: default; }
 .notice-ver { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--accent); }
 .notice-reset { margin: 8px 0 4px; font-size: 14px; font-weight: 700; color: var(--nova); }
 .notice-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 14px; }
@@ -710,6 +723,16 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   </div>
 </div>
 
+<div class="update-notice help-modal" id="helpModal" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="helpTitle">
+    <h2 class="chooser-title" id="helpTitle"></h2>
+    <p class="help-card" id="helpCard" hidden></p>
+    <div class="help-body" id="helpBody"></div>
+    <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
+    <button class="nova" id="helpOk">OK</button>
+  </div>
+</div>
+
 <div class="chooser" id="chooser" hidden>
   <div class="chooser-box">
     <p class="chooser-eyebrow">ビッグクランチ</p>
@@ -771,6 +794,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <section class="panel" id="panel-matter">
   <div class="row-actions">
+    <button class="help-q help-q-row" data-help="matter" aria-label="物質と節目の説明">？</button>
     <button class="action" id="autoBtn" hidden>自動購入 ON</button>
     <button class="action" id="buyMax">買えるだけ買う</button>
   </div>
@@ -779,7 +803,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <section class="panel" id="panel-nova" hidden>
   <div class="sn-big num" id="snStardust">0 星屑</div>
-  <p class="sn-text">恒星を集めた状態で超新星を起こすと、物質がすべてリセットされる代わりに星屑が手に入る。星屑は下のショップで強化に使える。ショップの強化は超新星でリセットされない。</p>
+  <p class="sn-text">恒星を集めて起こすと、物質がリセットされて星屑が手に入る。星屑で強化を買おう。<button class="help-q" data-help="nova" aria-label="超新星の説明">？</button></p>
   <div class="first-nova" id="firstNova" hidden>
     <p class="first-nova-title">超新星を起こすといいこと</p>
     <ul class="first-nova-list" id="firstNovaList"></ul>
@@ -808,19 +832,19 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <section class="panel" id="panel-bh" hidden>
   <div class="bh-wrap"><canvas id="bhCanvas" aria-label="ブラックホールと降着円盤"></canvas></div>
   <div class="sn-big num mass-big" id="bhMass">0 質量</div>
-  <p class="sn-text">星屑を集めた状態でブラックホールを起こすと、物質・星屑・星屑ショップの強化がすべてリセットされる代わりに「質量」が手に入る。質量は「この周期で手に入れた星屑の合計」で決まるので、星屑ショップで使った星屑もちゃんと数に入る。ブラックホールのまわりには降着円盤ができて、1周するたびに倍率が上がっていく。円盤の周回数は超新星では消えず、ブラックホールで0に戻る。</p>
+  <p class="sn-text">星屑を集めて起こすと、星屑ショップまでリセットされて質量が手に入る。<button class="help-q" data-help="bh" aria-label="ブラックホールの説明">？</button></p>
   <div class="sn-bar ms-bar"><span id="bhBar"></span><div class="ms-marks" id="bhMsMarks"></div></div>
-  <div class="tier-info" id="bhMsText"></div>
+  <div class="tier-info"><span id="bhMsText"></span> <button class="help-q" data-help="cycle" aria-label="周期の節目の説明">？</button></div>
   <div class="tier-info num" id="bhProgress"></div>
   <button class="nova bh" id="bhBtn" disabled>ブラックホールを起こす</button>
   <details class="hist" id="bhHist"><summary>最近のブラックホール</summary><div class="hist-body" id="bhHistBody"></div></details>
-  <h2 class="shop-title">降着円盤</h2>
+  <h2 class="shop-title">降着円盤 <button class="help-q" data-help="disks" aria-label="降着円盤の説明">？</button></h2>
   <div class="align-box" id="alignBox" hidden>
-    <div class="align-text" id="alignText"></div>
+    <div class="align-text"><span id="alignText"></span> <button class="help-q" data-help="align" aria-label="直列の説明">？</button></div>
     <div class="align-bar"><span id="alignBar"></span></div>
   </div>
   <div id="rings"></div>
-  <button class="sub-btn" id="partOpen">部品を付け替える</button>
+  <div class="part-open-row"><button class="sub-btn" id="partOpen">部品を付け替える</button><button class="help-q" data-help="parts" aria-label="部品の説明">？</button></div>
   <div class="part-editor" id="partEditor" hidden>
     <div id="peBody"></div>
     <div class="pe-actions"><button class="sub-btn" id="partCancel">やめる</button><button class="sub-btn primary" id="partApply">これに付け替える</button></div>
@@ -831,8 +855,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <section class="panel" id="panel-crunch" hidden>
   <div class="sn-big num crunch-big" id="crSeeds">0 宇宙の種</div>
-  <p class="sn-text">1回の周回で塵を大量に貯めると、宇宙を一点に潰して作り直せる。物質・星屑・質量・ショップ・円盤がすべてリセットされる代わりに「宇宙の種」が手に入る。種でガチャを引くと法則カードが出て、カードを組み合わせて次の宇宙のルールを作れる。</p>
-  <p class="sn-text">条件は2つ。1つは「1回の周回」で塵を大量に貯めること。自動超新星を止めて、1回の周回をじっくり育てる必要がある。もう1つは、質量を使わずに持っておくこと。質量ショップで使うと減るので、どこかで「貯める側」に切り替えよう。</p>
+  <p class="sn-text">1回の周回で塵を大量に貯めて、質量を持っていると起こせる。全部リセットされて、宇宙の種が手に入る。<button class="help-q" data-help="crunch" aria-label="ビッグクランチの説明">？</button></p>
   <div class="sn-bar crunch-bar"><span id="crBar"></span></div>
   <div class="tier-info num" id="crProgress"></div>
   <div class="sn-bar crunch-bar"><span id="crMassBar"></span></div>
@@ -850,7 +873,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <div id="pullResult" hidden></div>
 
     <h2 class="shop-title" id="lawSlots">法則</h2>
-    <p class="sn-text">カードを選ぶと「次の宇宙の法則」の下書きになる。使うには、その法則で宇宙を作り直す必要がある（ビッグクランチと同じように全部リセット）。いいことと悪いことがセットのカードもある。ガチャで今の法則のカードのレベルが上がったときは、すぐ反映される。</p>
+    <p class="sn-text">カードを選ぶと次の宇宙の下書きになる。<button class="help-q" data-help="laws" aria-label="法則カードの説明">？</button></p>
     <div class="rebuild" id="rebuildBox" hidden>
       <p class="rebuild-diff num" id="rebuildDiff"></p>
       <p class="sn-text" id="rebuildLoss"></p>
@@ -862,6 +885,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </section>
 
 <section class="panel" id="panel-settings" hidden>
+  <h2 class="shop-title">宇宙の手引き</h2>
+  <div class="guide-list" id="guideList"></div>
   <div class="setting">
     <div><p>数字の表記</p><p class="desc">略記は K / M / B…、指数は 1.23e45</p></div>
     <div class="seg" id="notationSeg">
@@ -931,6 +956,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p1795918162"></script>
+<script src="game.js?v=p1795918810"></script>
 </body>
 </html>

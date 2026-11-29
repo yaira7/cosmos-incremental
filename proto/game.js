@@ -3,6 +3,7 @@
 const GAME_VERSION = 5;
 const CHANGELOG = [
   { v: 5, date: "試作", items: [
+    "【試作版】説明を整理。画面には一言だけ置いて、詳しい説明は「？」から。新しい仕組みが初めて出たときは解説カードが1回出る。設定タブの「宇宙の手引き」で全部読める",
     "【試作版】ブラックホール周期の節目を追加。周期の星屑が条件の1/64で流れ星2倍、1/16で5つ目の物質「星雲」、1/4で彗星（つかまえると次の超新星の星屑×2）。ブラックホールで消える",
     "【試作版】部品にそれぞれ損を付けた。加速の軸は1周の効果も半分、共鳴の石は付けた円盤が止まる（直列のとき、その円盤の力だけ ×5）",
     "【試作版】部品は加速の軸・重り・共鳴の石の3つから。外側の円盤などを手に入れると順番に出てくる。質量でLv3まで強化できる（強くなるだけで、周期は変わらない）",
@@ -298,6 +299,7 @@ function freshState() {
     bought: [1, 0, 0, 0, 0],
     cycleMsSeen: 0,     // この周期で知らせた節目の数
     cometBoost: false,  // 彗星をつかまえた：次の超新星の星屑 ×2
+    helpSeen: null,     // もう出した解説カード（null＝まだ決めていない）
     stardust: 0,        // 手持ちの星屑（ショップで使う）
     stardustTotal: 0,   // これまでに手に入れた星屑の合計（次の層で使う予定）
     supernovas: 0,
@@ -494,7 +496,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
+const META_KEYS = ["helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -561,7 +563,7 @@ function blackhole() {
 }
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
-const CRUNCH_KEYS = ["hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
+const CRUNCH_KEYS = ["helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -706,7 +708,7 @@ let protoStartArmed = 0;
 function protoStart() {
   // 2回押しで確定（今のセーブを上書きするので）
   if (Date.now() - protoStartArmed > 4000) { protoStartArmed = Date.now(); toast("今の進み具合を上書きするよ。もう一度押すと始まる"); return; }
-  const keep = { flashOn: S.flashOn, notation: S.notation, hintOn: S.hintOn, seenVersion: S.seenVersion };
+  const keep = { flashOn: S.flashOn, notation: S.notation, hintOn: S.hintOn, seenVersion: S.seenVersion, helpSeen: S.helpSeen };
   S = Object.assign(freshState(), keep, {
     blackholes: 5, bhSeen: true, novaSeen: true, supernovas: 300, stardustTotal: 5000,
     mass: 12, massTotal: 40, autoOn: true, autoNovaOn: true, autoNovaAt: 1,
@@ -903,6 +905,7 @@ function applySave(d) {
       if (d.runTime === undefined) S.runTime = 0;
       if (!Array.isArray(d.rings)) S.rings = [0, 0, 0];
       if (!Array.isArray(d.equip)) S.equip = [null, null, null];
+      if (!d.helpSeen) markKnownHelp();
       while (S.amt.length < TIERS.length) S.amt.push(0);
       while (S.bought.length < TIERS.length) S.bought.push(0);
       if (!Array.isArray(d.ringPause)) S.ringPause = [0, 0, 0];
@@ -1230,7 +1233,7 @@ function setDraft(i, id) {
 let partEditorKey = "";
 function renderPartEditor(force) {
   const owned = ownedParts();
-  $("partOpen").hidden = !!draftEquip || !S.blackholes;
+  $("partOpen").parentElement.hidden = !!draftEquip || !S.blackholes;
   $("partOpen").disabled = owned.length === 0;
   $("partOpen").textContent = owned.length ? "部品を付け替える" : "部品を付け替える（質量ショップで部品を買うと使える）";
   const ed = $("partEditor");
@@ -1547,6 +1550,146 @@ function goalText() {
   return `超新星を起こすと 星屑 <strong>+${snGainText()}</strong>`;
 }
 
+// ===== 説明（？・手引き・解説カード） =====
+// 画面には一言だけ置いて、詳しい説明は「？」から開く。新しい仕組みが初めて出たときだけ、解説カードを1回出す。
+// unlock：手引きに出てくる条件（まだなら「？？？」）／trigger：解説カードを出す条件（初めて満たしたときに1回だけ）
+const HELP = [
+  { id: "matter", title: "物質と節目",
+    unlock: () => true,
+    trigger: () => S.supernovas === 0 && S.stardustTotal === 0,
+    card: "上の段の物質は、1つ下の段の物質を自動で生む。岩は塵を、惑星は岩を、恒星は惑星を生む。同じ物質を決まった数そろえる（節目）と、その物質の生産が2倍になる。",
+    body: `
+<p><b>上の段が下の段を生む</b><br>岩は塵を、惑星は岩を、恒星は惑星を、銀河は恒星を、毎秒生む。上の段を買うと、下の段が勝手に増えていく。</p>
+<p><b>値段</b><br>同じ物質を1つ買うごとに、次の値段が少し上がる。</p>
+<p><b>節目</b><br>同じ物質を10個、35個、85個…とそろえるたびに、その物質の生産が2倍になる。節目の間隔はだんだん広がる。星屑ショップの「重力」で、節目の倍率を強くできる。</p>
+<p><b>買えるだけ買う</b><br>そのとき一番安いものから順に、買えるだけ買う。</p>` },
+  { id: "nova", title: "超新星と星屑",
+    unlock: () => S.novaSeen,
+    trigger: () => S.supernovas > 0 || snGain() > 0,
+    card: "恒星を500集めると、超新星を起こせる。物質はリセットされるけど、星屑が手に入る。星屑で強化を買うと、次の周回がずっと速くなる。",
+    body: `
+<p><b>起こすと</b><br>塵と物質（岩〜銀河）がリセットされて、星屑が手に入る。星屑と星屑ショップの強化は残る。</p>
+<p><b>もらえる星屑</b><br>恒星500で1つ。そこから恒星が10倍になるごとに+1（5000で2つ、5万で3つ…）。長く粘っても星屑はゆっくりしか増えないので、早めに起こして強化を重ねるほうが速いことが多い。</p>
+<p><b>毎分の星屑</b><br>超新星タブに、今起こしたときの「1分あたりの星屑」が出る。この数字が下がり始めたら起こしどき。</p>
+<p><b>自動超新星</b><br>質量ショップで買える。恒星が決めた段階に届いたら、自動で起こしてくれる。</p>` },
+  { id: "star", title: "流れ星",
+    unlock: () => (S.starsCaught || 0) > 0,
+    body: `
+<p>遊んでいる間だけ、ときどき宇宙を流れ星が横切る。タップすると、どれか1つが起きる。</p>
+<p>・追い風：${WIND_TIME}秒間、塵の生産 ×${WIND_MULT}<br>・塵の雨：60秒分の塵がもらえる<br>・軌道の加速：降着円盤がそれぞれ3周進む（ブラックホールのあと）</p>
+<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、彗星になったりする。</p>` },
+  { id: "bh", title: "ブラックホールと質量",
+    unlock: () => S.bhSeen || S.blackholes > 0,
+    trigger: () => S.blackholes > 0 || S.crunches > 0 || massGainFor(S.cycleStardust) > 0,
+    card: "星屑を集めると、ブラックホールを起こせる。星屑と星屑ショップの強化もリセットされるけど、質量が手に入る。質量は質量ショップで使う。",
+    body: `
+<p><b>起こすと</b><br>物質・星屑・星屑ショップの強化がリセットされて、質量が手に入る。質量と質量ショップは残る。</p>
+<p><b>もらえる質量</b><br>「この周期で手に入れた星屑の合計」で決まる。星屑ショップで使った星屑も数に入る。合計が2倍になるごとに質量が+1。</p>
+<p><b>起こせる条件</b><br>この周期で手に入れた星屑が、決まった量に届くこと。1回目は30で、回数が増えると多くなる。</p>
+<p><b>周期</b><br>ブラックホールから次のブラックホールまでを「周期」と呼ぶ。周期の途中で節目が来ると、その周期の間だけ新しいものが出てくる。</p>` },
+  { id: "disks", title: "降着円盤と刻",
+    unlock: () => S.blackholes > 0 || S.crunches > 0,
+    trigger: () => S.blackholes > 0 || S.crunches > 0,
+    card: "ブラックホールのまわりに降着円盤ができた。円盤は回るたびに強くなる。周回数は超新星では消えず、ブラックホールで0に戻る。",
+    body: `
+<p><b>円盤</b><br>内側の円盤は塵の生産、中間の円盤は惑星・恒星・銀河の生産、外側の円盤は超新星の星屑を強くする。1周するたびに倍率が上がる。中間と外側は質量ショップで手に入る。</p>
+<p><b>刻</b><br>円盤の1周の長さは「刻」で数える。内側は2刻、中間は6刻、外側は24刻で1周する。法則カードによっては、刻そのものが短くなる。</p>
+<p><b>周回数</b><br>超新星では消えない。ブラックホールを起こすと0に戻る。</p>` },
+  { id: "align", title: "直列",
+    unlock: () => S.blackholes > 0 && mlvl("ring1") > 0,
+    trigger: () => (S.alignCount || 0) > 0,
+    card: "直列が起きた！ 回っている円盤が全部、同時に1周し終わると「直列」。しばらくの間、円盤の上乗せ分が3倍になる。",
+    body: `
+<p><b>起きる条件</b><br>回っている円盤が2つ以上あって、全部が同時に1周し終わったとき。たとえば2刻・6刻・24刻なら、24刻ごとにそろう。</p>
+<p><b>効果</b><br>6刻のあいだ、円盤の上乗せ分が3倍になる（内側が ×21 なら ×61）。共鳴の石を付けた円盤は、もっと大きくなる。</p>
+<p><b>長さ</b><br>直列は、直列の間隔の半分より長くは続かない。</p>
+<p><b>次の直列</b><br>ブラックホールタブの「次の直列まで」のゲージで分かる。</p>` },
+  { id: "parts", title: "部品",
+    unlock: () => S.blackholes > 0,
+    trigger: () => PARTS.some(p => mlvl(p.id) > 0),
+    card: "部品を手に入れた！ 円盤に1つずつ付けられて、回り方や強さが変わる。「部品を付け替える」から付けてみよう。",
+    body: `
+<p><b>付け方</b><br>円盤1つに部品1つ。同じ部品は1つしか付けられない。付け替えた円盤は、区切りのいい刻まで止まってから回り直す（回りかけの1周はなくなる）。</p>
+<p><b>加速の軸</b><br>1周が半分になるけど、1周ごとの効果も小さくなる。直列が起きやすくなる。</p>
+<p><b>重り</b><br>1周が2倍になるけど、1周ごとの効果が3倍。円盤がよく育つ。</p>
+<p><b>共鳴の石</b><br>付けた円盤は止まる。直列のとき、この円盤の力が ×5（ほかは ×3）。止まった円盤は直列の判定から外れるので、残りの円盤がそろいやすくなる。</p>
+<p><b>はみ出し歯車（上級）</b><br>1周が1刻長くなるけど、周回数が2倍たまる。付ける場所によっては直列が崩れる。</p>
+<p><b>考え方の目安</b><br>周期の前半は重りや加速で円盤を育てる。後半は、一番育った円盤に共鳴の石を付けて、直列で力を解き放つ。付け替え画面で、直列のときの倍率を見比べられる。</p>` },
+  { id: "cycle", title: "周期の節目",
+    unlock: () => S.blackholes > 0,
+    trigger: () => msCount() > 0,
+    card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを起こすと消えて、次の周期でまた順番に出てくる。",
+    body: `
+<p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
+<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）<br>・1/4：流れ星が彗星になる。つかまえると次の超新星の星屑 ×2</p>
+<p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
+  { id: "crunch", title: "ビッグクランチ",
+    unlock: () => S.crunchSeen,
+    trigger: () => S.crunchSeen,
+    card: "ビッグクランチ：宇宙を一点に潰して作り直す。条件は「1回の周回で塵を大量に貯める」と「質量を持っておく」の2つ。宇宙の種が手に入る。",
+    body: `
+<p><b>起こすと</b><br>物質・星屑・質量・ショップ・円盤がすべてリセットされて、宇宙の種が手に入る。</p>
+<p><b>条件1：1回の周回で塵 1e50</b><br>超新星をはさまない1回の周回で貯める必要がある。自動超新星を止めて、1回の周回をじっくり育てよう。塵がさらに100億倍になるごとに、種が+1。</p>
+<p><b>条件2：質量を${CRUNCH_MASS}持っている</b><br>質量ショップで使うと減る。どこかで「貯める側」に切り替えよう。</p>` },
+  { id: "laws", title: "法則カードとガチャ",
+    unlock: () => S.crunches > 0,
+    trigger: () => S.crunches > 0 && !S.choosing,
+    card: "宇宙の種でガチャを引くと、法則カードが出る。カードを付けると、次の宇宙のルールが変わる。いいことと悪いことがセットのカードもある。",
+    body: `
+<p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
+<p><b>法則の枠</b><br>付けられるカードの数には限りがある。ビッグクランチの回数で増える。</p>
+<p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>` },
+  { id: "offline", title: "留守中",
+    unlock: () => true,
+    body: `
+<p>ページを閉じていた間も、最大24時間分まで進む。自動購入と自動超新星も、留守中に動く。</p>
+<p>流れ星と直列の演出は、遊んでいる間だけ。留守中も円盤は回って、直列の効果は入る。</p>
+<p>セーブはこのブラウザに保存される。別の端末に移すときや控えを取るときは、設定タブの「書き出す」を使おう。</p>` },
+];
+const helpById = id => HELP.find(h => h.id === id);
+let helpQueue = [], helpOpen = null;
+function openHelp(id, asCard) {
+  const h = helpById(id);
+  if (!h) return;
+  helpOpen = id;
+  $("helpTitle").textContent = h.title;
+  $("helpCard").hidden = !asCard;
+  $("helpCard").textContent = asCard ? h.card : "";
+  $("helpBody").innerHTML = h.body;
+  $("helpBody").hidden = !!asCard;
+  $("helpMore").hidden = !asCard;
+  $("helpModal").hidden = false;
+}
+function closeHelp() {
+  $("helpModal").hidden = true;
+  helpOpen = null;
+}
+// 解説カード：初めて条件を満たしたら1回だけ（ほかの画面が出ている間は待つ）
+function checkHelpCards() {
+  if (!S.helpSeen) S.helpSeen = {};
+  for (const h of HELP) {
+    if (!h.trigger || S.helpSeen[h.id]) continue;
+    if (h.trigger()) { S.helpSeen[h.id] = 1; helpQueue.push(h.id); }
+  }
+  if (helpOpen || !helpQueue.length) return;
+  if (S.choosing || !$("updateNotice").hidden) return;
+  openHelp(helpQueue.shift(), true);
+}
+// 前から遊んでいるセーブ：もう知っている仕組みのカードは出さない
+function markKnownHelp() {
+  S.helpSeen = {};
+  for (const h of HELP) if (h.trigger && h.trigger()) S.helpSeen[h.id] = 1;
+}
+// 設定タブの「宇宙の手引き」
+function renderGuide() {
+  const key = HELP.map(h => h.unlock() ? 1 : 0).join("");
+  if (renderGuide.key === key) return;
+  renderGuide.key = key;
+  $("guideList").innerHTML = HELP.map(h => h.unlock()
+    ? `<button class="guide-item" data-help="${h.id}">${h.title}</button>`
+    : `<button class="guide-item locked" disabled>？？？</button>`).join("");
+}
+
 // ===== 履歴の表示 =====
 const fmtDur = sec => {
   sec = Math.max(0, Math.round(sec));
@@ -1621,6 +1764,8 @@ function checkCycleMs() {
 }
 function render() {
   checkCycleMs();
+  checkHelpCards();
+  if (!$("panel-settings").hidden) renderGuide();
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
@@ -1760,6 +1905,13 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
 });
 
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
+document.addEventListener("click", e => {
+  const q = e.target.closest("[data-help]");
+  if (q && !q.disabled) openHelp(q.dataset.help, false);
+});
+$("helpOk").addEventListener("click", closeHelp);
+$("helpMore").addEventListener("click", () => { $("helpBody").hidden = false; $("helpMore").hidden = true; });
+$("helpModal").addEventListener("click", e => { if (e.target.id === "helpModal") closeHelp(); });
 $("protoMassBtn").addEventListener("click", () => { protoMass(); render(); });
 $("protoBHBtn").addEventListener("click", () => { protoBH(); render(); });
 $("protoStartBtn").addEventListener("click", () => protoStart());
