@@ -2598,14 +2598,16 @@ const VISITORS = {
   telescope:  { stage: 4, dur: 20000, lines: ["宇宙望遠鏡が、銀河の写真を1枚撮った", "宇宙望遠鏡が、こちらの宇宙を記録している"] },
 };
 let visitNextAt = performance.now() + (12 + Math.random() * 25) * 60 * 1000; // 最初は12〜37分後
-let visitor = null; // { id, start, dur, ltr, y }
+let visitor = null; // { id, start, dur, ltr, y, pt（UFOの道すじ）, a0（探査機の向き）, dir（回る向き） }
 function spawnVisitor(now, force) {
   // 今の段階に合う探査機（まだ図鑑にないものを優先）か、UFO
   const ids = Object.keys(VISITORS).filter(id => VISITORS[id].stage === 0 || VISITORS[id].stage === shownStage);
   const fresh = ids.filter(id => !obsHas(id));
   const pool = force ? [force] : (fresh.length && Math.random() < 0.7 ? fresh : ids);
   const id = pool[Math.floor(Math.random() * pool.length)];
-  visitor = { id, start: now, dur: VISITORS[id].dur, ltr: Math.random() < 0.5, y: 0.15 + Math.random() * 0.4 };
+  // 来る場所と向きは毎回ばらばら
+  visitor = { id, start: now, dur: VISITORS[id].dur, ltr: Math.random() < 0.5, y: 0.1 + Math.random() * 0.6,
+    pt: crossPath(true), a0: Math.random() * Math.PI * 2, dir: Math.random() < 0.5 ? 1 : -1 };
   const el = $("visitor");
   el.className = "visitor v-" + id;
   el.setAttribute("aria-label", OBS.find(o => o.id === id).name);
@@ -2614,7 +2616,8 @@ function spawnVisitor(now, force) {
 function updateVisitor(now) {
   const el = $("visitor");
   if (!visitor) {
-    if (now >= visitNextAt && !document.hidden && shownStage > 0) spawnVisitor(now);
+    // 流れ星や流星群が出ている間は、それが終わるまで待つ（訪問者はめったに来ないので、来たときは主役に）
+    if (now >= visitNextAt && !document.hidden && shownStage > 0 && !star && !shower) spawnVisitor(now);
     return;
   }
   const p = (now - visitor.start) / visitor.dur;
@@ -2624,20 +2627,22 @@ function updateVisitor(now) {
   let x, y, rot = 0;
   if (visitor.id === "probe_ast") {
     // 岩のまわりをうろうろ（ゆっくり近づいて、ぐるっと回って、離れていく）
-    const a = p * Math.PI * 2.2 + (visitor.ltr ? 0 : Math.PI);
+    const a = visitor.a0 + visitor.dir * p * Math.PI * 2.2;
     const rr = 0.42 - 0.18 * Math.sin(p * Math.PI);
     x = 0.5 + Math.cos(a) * rr; y = 0.45 + Math.sin(a) * rr * 0.6; rot = Math.sin(p * 12) * 6;
   } else if (visitor.id === "probe_deep") {
-    // 恒星のそばから外へ外へ（だんだん小さく）
-    const d = Math.pow(p, 1.3);
-    const dir = visitor.ltr ? 1 : -1;
-    x = 0.5 + dir * (0.08 + d * 0.62); y = 0.45 - d * 0.3; rot = dir * -12;
+    // 恒星のそばから外へ外へ（だんだん小さく）。飛んでいく向きは毎回ちがう
+    const d = Math.pow(p, 1.3), r0 = 0.08 + d * 0.62;
+    x = 0.5 + Math.cos(visitor.a0) * r0; y = 0.45 + Math.sin(visitor.a0) * r0 * 0.75;
+    rot = Math.cos(visitor.a0) >= 0 ? -12 : 12;
     el.style.setProperty("--s", String(1 - 0.5 * d));
   } else if (visitor.id === "telescope") {
     // 上のほうをゆっくり漂いながら、銀河のほうを向く
-    x = visitor.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p; y = 0.12 + visitor.y * 0.3; rot = (visitor.ltr ? 1 : -1) * 20 + Math.sin(p * 6) * 4;
+    x = visitor.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p; y = 0.08 + visitor.y * 0.75 + Math.sin(p * 3) * 0.03; rot = (visitor.ltr ? 1 : -1) * 20 + Math.sin(p * 6) * 4;
   } else {
-    x = visitor.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p; y = visitor.y + Math.sin(p * 18) * 0.03; rot = Math.sin(p * 9) * 8;
+    // UFO：左・右・上・下のどこかから入って、ふらふらしながら反対側へ
+    const pt = visitor.pt;
+    x = pt.x0 + (pt.x1 - pt.x0) * p + Math.sin(p * 14) * 0.03; y = pt.y0 + (pt.y1 - pt.y0) * p + Math.sin(p * 18) * 0.03; rot = Math.sin(p * 9) * 8;
   }
   el.style.transform = `translate(${x * w - 22}px, ${y * h - 16}px) rotate(${rot}deg) scale(var(--s, 1))`;
 }
@@ -2945,6 +2950,22 @@ function glow(x, y, core, halo, t) {
 const STAR_MIN_GAP = 60, STAR_MAX_GAP = 150; // 次の流れ星までの秒数（実時間）
 const STAR_DURATION = 9;                     // 画面を横切る秒数
 const STAR_LABEL_UNTIL = 3;                  // この回数つかまえるまでは「タップ！」の文字を出す
+// 宇宙を横切る道すじ：左・右・上のどこかから入って、反対側へ抜ける（いつも同じ角から来ないように）
+// bottom: true なら下から上へ抜ける道もある（UFO用）。返す座標は絵の幅・高さを1とした割合
+function crossPath(bottom) {
+  const r = Math.random(), rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = x => Math.max(-0.1, Math.min(1.1, x));
+  if (r < 0.35) return { x0: -0.1, y0: rnd(0, 0.65), x1: 1.1, y1: rnd(0.2, 1.05) };        // 左から
+  if (r < 0.7) return { x0: 1.1, y0: rnd(0, 0.65), x1: -0.1, y1: rnd(0.2, 1.05) };         // 右から
+  const x0 = rnd(0.1, 0.9), x1 = clamp(x0 + (Math.random() < 0.5 ? -1 : 1) * rnd(0.25, 0.7));
+  if (bottom && r > 0.88) return { x0, y0: 1.15, x1, y1: -0.15 };                           // 下から
+  return { x0, y0: -0.15, x1, y1: 1.15 };                                                   // 上から
+}
+// 道すじの長さ（px）と、進む向きの角度（尾の向きに使う）
+function pathInfo(pt, w, h) {
+  const dx = (pt.x1 - pt.x0) * w, dy = (pt.y1 - pt.y0) * h;
+  return { len: Math.hypot(dx, dy), ang: Math.atan2(dy, dx) * 180 / Math.PI };
+}
 let starNextAt = performance.now() + (20 + Math.random() * 40) * 1000; // 最初の1つは早めに
 let star = null;
 function scheduleStar(now) {
@@ -2954,21 +2975,26 @@ function updateStar(now) {
   const el = $("shootingStar");
   if (!star) {
     if (now < starNextAt || document.hidden) return;
-    const ltr = Math.random() < 0.5;
-    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") && Math.random() < cometChance() };
-    el.classList.toggle("rtl", !ltr);
+    // UFO・探査機や流星群がいる間は待つ（押し間違えないように。いなくなったらすぐ来る）
+    if (visitor || shower) return;
+    const wrap = el.parentElement;
+    const pt = crossPath(false), info = pathInfo(pt, wrap.clientWidth, wrap.clientHeight);
+    // 速さをそろえる（短い道すじは早く抜ける。でも押せるように最低でも6割の時間はいる）
+    const dur = STAR_DURATION * 1000 * Math.max(0.6, Math.min(1.2, info.len / (1.2 * wrap.clientWidth)));
+    star = { start: now, pt, dur, comet: msOn("comet") && Math.random() < cometChance() };
+    el.style.setProperty("--ang", info.ang.toFixed(1) + "deg");
     el.classList.toggle("comet", star.comet);
     el.classList.toggle("labeled", (S.starsCaught || 0) < STAR_LABEL_UNTIL);
     el.hidden = false;
     // まだ一度もつかまえたことがなければ、何ができるかを知らせる
     if (!S.starsCaught) toast("流れ星が来た！ タップするといいことがある");
   }
-  const p = (now - star.start) / (STAR_DURATION * 1000);
+  const p = (now - star.start) / star.dur;
   if (p >= 1) { star = null; el.hidden = true; scheduleStar(now); return; }
   const wrap = el.parentElement;
   const w = wrap.clientWidth, h = wrap.clientHeight;
-  const x = star.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p;
-  const y = star.y0 + (star.y1 - star.y0) * p;
+  const x = star.pt.x0 + (star.pt.x1 - star.pt.x0) * p;
+  const y = star.pt.y0 + (star.pt.y1 - star.pt.y0) * p;
   el.style.transform = `translate(${x * w - 22}px, ${y * h - 22}px)`;
 }
 function catchStar() {
@@ -3005,7 +3031,7 @@ function catchStar() {
 }
 
 // ===== 流星群（彗星のあと、しばらく流れ星がたくさん流れる） =====
-let shower = null;             // { until, next, caught, gained, items: [{el, start, ltr, y0, y1, dur}] }
+let shower = null;             // { until, next, caught, gained, items: [{el, start, pt, dur}] }
 function startShower() {
   const now = performance.now();
   shower = { until: now + SHOWER_TIME * 1000, next: now + 300, caught: 0, gained: 0, items: [] };
@@ -3021,8 +3047,9 @@ function updateShower(now) {
     const el = document.createElement("button");
     el.className = "shooting-star shower-star";
     el.setAttribute("aria-label", "流れ星をつかまえる");
-    const it = { el, start: now, ltr: Math.random() < 0.5, y0: Math.random() * 0.5, y1: 0.3 + Math.random() * 0.6, dur: 2200 + Math.random() * 1600 };
-    el.classList.toggle("rtl", !it.ltr);
+    const pt = crossPath(false), info = pathInfo(pt, w, h);
+    const it = { el, start: now, pt, dur: (2200 + Math.random() * 1600) * Math.max(0.6, Math.min(1.2, info.len / (1.2 * w))) };
+    el.style.setProperty("--ang", info.ang.toFixed(1) + "deg");
     el.addEventListener("pointerdown", e => { e.preventDefault(); catchShowerStar(it); });
     wrap.appendChild(el);
     shower.items.push(it);
@@ -3030,8 +3057,8 @@ function updateShower(now) {
   for (const it of shower.items) {
     const p = (now - it.start) / it.dur;
     if (p >= 1) { it.gone = true; it.el.remove(); continue; }
-    const x = it.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p;
-    const y = it.y0 + (it.y1 - it.y0) * p;
+    const x = it.pt.x0 + (it.pt.x1 - it.pt.x0) * p;
+    const y = it.pt.y0 + (it.pt.y1 - it.pt.y0) * p;
     it.el.style.transform = `translate(${x * w - 22}px, ${y * h - 22}px)`;
   }
   shower.items = shower.items.filter(it => !it.gone);

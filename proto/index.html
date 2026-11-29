@@ -145,14 +145,7 @@ body {
   border-radius: 2px;
   background: linear-gradient(to left, var(--nova), transparent);
   transform-origin: right center;
-  transform: rotate(14deg); /* 右下へ進むので、尾は左上に伸ばす */
-}
-.shooting-star.rtl::after {
-  right: auto;
-  left: 50%;
-  background: linear-gradient(to right, var(--nova), transparent);
-  transform-origin: left center;
-  transform: rotate(-14deg); /* 左下へ進むので、尾は右上に伸ばす */
+  transform: rotate(var(--ang, 14deg)); /* 尾は進む向きの反対に伸ばす（--ang は進む向き。game.js で決める） */
 }
 .ss-ring {
   position: absolute;
@@ -226,7 +219,6 @@ body {
 .shower-star.caught { opacity: 0; }
 .shooting-star.comet::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; background: #e8f6ff; box-shadow: 0 0 18px 8px #7fc8ff; }
 .shooting-star.comet::after { width: 130px; height: 4px; margin-top: -2px; background: linear-gradient(to left, #9fd8ff, transparent); }
-.shooting-star.comet.rtl::after { background: linear-gradient(to right, #9fd8ff, transparent); }
 .shooting-star:focus-visible { outline: 2px solid var(--accent); border-radius: 50%; }
 #universe { width: 100%; height: 100%; display: block; }
 /* 星雲の雲：宇宙の絵の後ろ。解像度は1/4で、引き伸ばして表示する */
@@ -759,7 +751,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p8（本編とセーブは別）</div>
+<div class="proto-bar">試作版・p9（本編とセーブは別）</div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1005,6 +997,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p8"></script>
+<script src="game.js?v=p9"></script>
 </body>
 </html>
