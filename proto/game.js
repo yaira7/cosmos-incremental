@@ -345,6 +345,7 @@ function freshState() {
     cometBoost: 0,      // 彗星の効果が残っている超新星の回数（星屑 ×2）
     nebulaSeen: false,  // 星雲を一度でも出したか（自動形成のLv5が解放される。ずっと残る）
     firstPullDone: false, // ガチャを一度でも引いたか（最初の1回はレア以上確定）
+    obs: {},            // 観測して図鑑に記録した天体（ずっと残る）
     helpSeen: null,     // もう出した解説カード（null＝まだ決めていない）
     stardust: 0,        // 手持ちの星屑（ショップで使う）
     stardustTotal: 0,   // これまでに手に入れた星屑の合計（次の層で使う予定）
@@ -546,7 +547,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
+const META_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -622,7 +623,7 @@ function blackhole() {
 }
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
-const CRUNCH_KEYS = ["firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
+const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -1699,6 +1700,14 @@ const HELP = [
 <p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。最初の1回はレア以上が確定。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
 <p><b>法則の枠</b><br>付けられるカードの数には限りがある。ビッグクランチの回数で増える。</p>
 <p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>` },
+  { id: "obs", title: "観測と図鑑",
+    unlock: () => S.bought[1] > 0 || S.supernovas > 0,
+    trigger: () => S.bought[1] > 0 || S.supernovas > 0,
+    card: "宇宙の絵の天体は、タップすると「観測」できる。観測した天体は図鑑に記録される。物質が育つと、新しい天体が見えてくる。",
+    body: `
+<p><b>観測</b><br>宇宙の絵の天体をタップすると、図鑑に記録される。同じ天体は1回だけ。押し間違えても何も起きない。</p>
+<p><b>見つけ方</b><br>物質を形成して節目を越えると、絵が変わって新しい天体が見えてくる。流れ星や彗星は、つかまえると記録される。ごくたまに、めずらしいものが飛んでくることも。</p>
+<p><b>図鑑</b><br>設定タブの「宇宙の図鑑」で見られる。まだ見つけていない天体は「？？？」。</p>` },
   { id: "offline", title: "留守中",
     unlock: () => true,
     body: `
@@ -2297,18 +2306,136 @@ function drawRemnant(t, R) {
   ctx.restore();
   ctx.restore();
 }
-// 名残をタップしたら、あとどれだけで作れるかを教える
+// ===== 観測（宇宙の絵の天体をタップすると図鑑に記録） =====
+// 1つの天体は1回だけ記録できる（何回押しても増えない・押し間違えても何も失わない）
+// where："center"＝真ん中の物質の絵、"remnant"＝生まれかけのブラックホール、"any"＝絵のどこでも、null＝タップ以外で記録
+const OBS = [
+  { id: "rock",     name: "岩",               desc: "塵が集まってできたかたまり",                       where: "center", on: () => shownStage === 1 },
+  { id: "bigrock",  name: "大きな岩",         desc: "岩の節目を3つ越えると、岩が大きく育つ",           where: "center", on: () => shownStage === 1 && msN(0) >= 3 },
+  { id: "planet",   name: "惑星",             desc: "岩が集まってできた星",                             where: "center", on: () => shownStage === 2 },
+  { id: "moon",     name: "衛星",             desc: "惑星のまわりを回る小さな星。惑星の節目で増える",   where: "center", on: () => shownStage === 2 && msN(1) >= 1 },
+  { id: "ring",     name: "惑星の輪",         desc: "惑星の節目を2つ越えるとできる",                   where: "center", on: () => shownStage === 2 && msN(1) >= 2 },
+  { id: "moons4",   name: "4つの衛星",        desc: "惑星の節目を4つ越えると、衛星が4つそろう",         where: "center", on: () => shownStage === 2 && msN(1) >= 4 },
+  { id: "star",     name: "恒星",             desc: "自分で光る星。まわりを惑星が回る",                 where: "center", on: () => shownStage === 3 },
+  { id: "orbits3",  name: "3つの軌道",        desc: "惑星を20個形成すると、恒星のまわりの軌道が3つになる", where: "center", on: () => shownStage === 3 && S.bought[1] >= 20 },
+  { id: "orbits6",  name: "6つの軌道",        desc: "惑星を50個形成すると、軌道が6つになる",            where: "center", on: () => shownStage === 3 && S.bought[1] >= 50 },
+  { id: "galaxy",   name: "銀河",             desc: "たくさんの恒星が渦を巻いて集まったもの",           where: "center", on: () => shownStage === 4 },
+  { id: "arms4",    name: "4本腕の銀河",      desc: "銀河の節目を2つ越えると、渦の腕が4本になる",       where: "center", on: () => shownStage === 4 && msN(3) >= 2 },
+  { id: "sparkle",  name: "瞬く星",           desc: "恒星の節目を越えると、銀河の中で星が瞬く",         where: "center", on: () => shownStage === 4 && msN(2) >= 1 },
+  { id: "nebula",   name: "星雲",             desc: "銀河の奥に広がる、色のついたガスの雲",             where: "any",    on: () => shownStage === 4 && S.bought[4] > 0 },
+  { id: "nebula5",  name: "五色の星雲",       desc: "星雲の節目を4つ越えると、雲が5色になる",           where: "any",    on: () => shownStage === 4 && msN(4) >= 4 },
+  { id: "remnant",  name: "超新星爆発の名残", desc: "集まるとブラックホールになる",                     where: "remnant", on: () => remnantShown() },
+  { id: "remnant2", name: "脈打つ名残",       desc: "ブラックホールを作れるくらい名残が集まった",       where: "remnant", on: () => remnantShown() && remnantProgress() >= 1 },
+  { id: "shooting", name: "流れ星",           desc: "ときどき宇宙を横切る。つかまえるといいことがある", where: null },
+  { id: "comet",    name: "彗星",             desc: "周期の節目のあと、ときどき流れ星の代わりに来る",   where: null },
+  { id: "shower",   name: "流星群",           desc: "彗星が残したちりから生まれる、たくさんの流れ星",   where: null },
+  { id: "ufo",      name: "UFO",              desc: "……見間違いではないはず",                          where: null },
+];
+const obsHas = id => !!(S.obs && S.obs[id]);
+// 記録して、新しく記録できたら true
+function obsRecord(id) {
+  if (!S.obs) S.obs = {};
+  if (S.obs[id]) return false;
+  S.obs[id] = Date.now();
+  return true;
+}
+let obsTap = null; // タップした場所の波紋 { x, y, at, hit }
 $("universe").addEventListener("click", e => {
-  if (!remnantShown()) return;
   const rect = e.currentTarget.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
   const R = Math.min(W, H) * 0.46;
-  const cx = W / 2 + REMNANT_POS.x * R, cy = H / 2 - 10 + REMNANT_POS.y * R;
-  if (Math.hypot(e.clientX - rect.left - cx, e.clientY - rect.top - cy) > 34) return;
-  const need = Math.max(0, Math.ceil(bhReq() - S.cycleStardust));
-  toast(need > 0
-    ? `超新星爆発の名残が集まっている。この周期で星屑をあと ${fmt(need)} 集めると、ブラックホールを作れる`
-    : "名残が十分に集まった。ブラックホールタブで、ブラックホールを作れる");
+  const cx = W / 2, cy = H / 2 - 10;
+  const rx = cx + REMNANT_POS.x * R, ry = cy + REMNANT_POS.y * R;
+  const onRemnant = remnantShown() && Math.hypot(px - rx, py - ry) <= 34;
+  const centerR = R * [0, 0.45, 0.5, 0.6, 0.85][shownStage] ;
+  const onCenter = shownStage > 0 && Math.hypot(px - cx, (py - cy) * 1.4) <= centerR;
+  // 押した場所で今見えている天体のうち、まだ記録していないものを表の順に1つ（惑星 → 衛星 → 輪 のように、基本から）
+  // 名残は名残を押したときだけ、真ん中の天体は真ん中を押したときだけ
+  const cands = OBS.filter(o => o.where && o.on() && ((o.where === "remnant" && onRemnant) || (!onRemnant && (o.where === "any" || (o.where === "center" && onCenter)))));
+  const pick = cands.find(o => !obsHas(o.id));
+  obsTap = { x: px, y: py, at: performance.now(), hit: !!pick };
+  if (pick) {
+    obsRecord(pick.id);
+    toast(`観測した！ 「${pick.name}」を図鑑に記録（${obsCount()} / ${OBS.length}）`);
+    save();
+    return;
+  }
+  // もう記録済みの名残：あとどれだけで作れるかを教える
+  if (onRemnant) {
+    const need = Math.max(0, Math.ceil(bhReq() - S.cycleStardust));
+    toast(need > 0
+      ? `超新星爆発の名残が集まっている。この周期で星屑をあと ${fmt(need)} 集めると、ブラックホールを作れる`
+      : "名残が十分に集まった。ブラックホールタブで、ブラックホールを作れる");
+  }
 });
+const obsCount = () => OBS.filter(o => obsHas(o.id)).length;
+// タップした場所に小さな波紋（記録できたときは大きく）
+function drawObsTap(now) {
+  if (!obsTap) return;
+  const p = (now - obsTap.at) / 600;
+  if (p >= 1) { obsTap = null; return; }
+  ctx.save();
+  ctx.strokeStyle = colors["--accent"];
+  ctx.globalAlpha = (1 - p) * (obsTap.hit ? 0.9 : 0.4);
+  ctx.lineWidth = obsTap.hit ? 2 : 1;
+  ctx.beginPath(); ctx.arc(obsTap.x, obsTap.y, (obsTap.hit ? 10 : 6) + p * (obsTap.hit ? 26 : 12), 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+// ===== UFO（ごくたまに飛んでくる） =====
+let ufoNextAt = performance.now() + (12 + Math.random() * 25) * 60 * 1000; // 最初は12〜37分後
+let ufo = null;
+function spawnUfo(now) {
+  ufo = { start: now, ltr: Math.random() < 0.5, y: 0.15 + Math.random() * 0.4, dur: 14000 };
+  const el = $("ufo");
+  el.hidden = false;
+}
+function updateUfo(now) {
+  const el = $("ufo");
+  if (!ufo) {
+    if (now >= ufoNextAt && !document.hidden) spawnUfo(now);
+    return;
+  }
+  const p = (now - ufo.start) / ufo.dur;
+  if (p >= 1) { ufo = null; el.hidden = true; ufoNextAt = now + (25 + Math.random() * 35) * 60 * 1000; return; }
+  const wrap = el.parentElement;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const x = ufo.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p;
+  const y = ufo.y + Math.sin(p * 18) * 0.03; // ふわふわ揺れる
+  el.style.transform = `translate(${x * w - 22}px, ${y * h - 16}px) rotate(${Math.sin(p * 9) * 8}deg)`;
+}
+const UFO_LINES = [
+  "UFOに手を振ったら、振り返してくれた気がする",
+  "UFOは塵を少しだけ吸い込んで、どこかへ行ってしまった",
+  "UFOがこちらを観測していた……？",
+  "UFOのライトが3回点滅した。何かの合図かもしれない",
+];
+function catchUfo() {
+  if (!ufo) return;
+  ufo = null;
+  $("ufo").hidden = true;
+  ufoNextAt = performance.now() + (25 + Math.random() * 35) * 60 * 1000;
+  const fresh = obsRecord("ufo");
+  const line = UFO_LINES[Math.floor(Math.random() * UFO_LINES.length)];
+  toast(fresh ? `${line}。「UFO」を図鑑に記録（${obsCount()} / ${OBS.length}）` : line);
+  save();
+}
+$("ufo").addEventListener("pointerdown", e => { e.preventDefault(); catchUfo(); });
+
+// ===== 宇宙の図鑑（設定タブから） =====
+function openObsBook() {
+  helpOpen = "obs";
+  $("helpTitle").textContent = `宇宙の図鑑（${obsCount()} / ${OBS.length}）`;
+  $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
+  $("helpBody").hidden = false;
+  $("helpBody").innerHTML = `<p class="stat-note" style="margin-top:0">宇宙の絵の天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。</p>
+<div class="obs-list">${OBS.map(o => obsHas(o.id)
+    ? `<div class="obs-item"><b>${o.name}</b><span>${o.desc}</span></div>`
+    : `<div class="obs-item locked"><b>？？？</b></div>`).join("")}</div>`;
+  $("helpModal").hidden = false;
+}
+$("obsBtn").addEventListener("click", openObsBook);
+
 let shownStage = 0, zoomStart = 0;
 function currentStage() {
   for (let i = 3; i >= 0; i--) if (S.amt[i] > 0) return i + 1;
@@ -2461,6 +2588,7 @@ function drawUniverse(now) {
   ctx.restore();
   // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
   drawRemnant(t, Math.min(W, H) * 0.46);
+  drawObsTap(now);
 }
 
 // 惑星の輪（奥側と手前側に分けて描く）
@@ -2611,7 +2739,10 @@ function catchStar() {
   el.hidden = true;
   scheduleStar(performance.now());
   S.starsCaught = (S.starsCaught || 0) + 1;
+  const newShooting = obsRecord("shooting");
   if (wasComet) {
+    const newComet = obsRecord("comet");
+    if (newComet) setTimeout(() => toast(`「彗星」を図鑑に記録（${obsCount()} / ${OBS.length}）`), 2600);
     // 彗星は2つのうちどちらか：星屑×2か、流星群（本物の流星群も、彗星が残したちりから生まれる）
     if (Math.random() < 0.5) {
       S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
@@ -2629,7 +2760,7 @@ function catchStar() {
     return "軌道の加速！ 降着円盤がそれぞれ3回転進んだ";
   });
   const msg = rewards[Math.floor(Math.random() * rewards.length)]();
-  toast(`流れ星をつかまえた！ ${msg}`);
+  toast(`流れ星をつかまえた！ ${msg}${newShooting ? `。「流れ星」を図鑑に記録（${obsCount()} / ${OBS.length}）` : ""}`);
   render();
 }
 
@@ -2677,6 +2808,7 @@ function catchShowerStar(it) {
   const g = dustPerSec() * SHOWER_REWARD;
   S.dust += g;
   shower.caught++; shower.gained += g;
+  if (obsRecord("shower")) toast(`「流星群」を図鑑に記録（${obsCount()} / ${OBS.length}）`);
   S.starsCaught = (S.starsCaught || 0) + 1;
 }
 const showerLeft = () => shower ? Math.max(0, Math.ceil((shower.until - performance.now()) / 1000)) : 0;
@@ -2695,6 +2827,7 @@ function loop(now) {
   drawUniverse(now);
   updateStar(now);
   updateShower(now);
+  updateUfo(now);
   if (!$("panel-bh").hidden) drawBH(now);
   if (now - lastUI > 100) { render(); lastUI = now; }
   if (now - lastSave > 10000) { save(); lastSave = now; }
