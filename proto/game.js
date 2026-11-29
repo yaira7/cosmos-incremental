@@ -259,7 +259,7 @@ const UPGRADES = [
   { id: "compress", name: "圧縮",       desc: "1個ごとの値上がりがゆるやかになる", max: 5,
     cost: lv => 5 * Math.pow(2, lv),  effect: lv => `値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%` },
   { id: "auto",     name: "自動購入",   desc: "下の段から順に、自動で買ってくれるようになる", max: 4,
-    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? "なし" : TIERS.slice(0, lv).map(t => t.name).join("・") },
+    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? "なし" : TIERS.slice(0, lv).map(t => t.name).join("・") + (lv >= 4 ? "（星雲も）" : "") },
   { id: "memory",   name: "恒星の記憶", desc: "超新星でもらえる星屑が増える。端数は確率で+1", max: 3,
     cost: lv => [20, 50, 120][lv],    effect: lv => `獲得する星屑 ×${memMultAt(lv)}` },
 ];
@@ -746,7 +746,8 @@ function buyUpgrade(u) {
 }
 
 // この段が今、自動購入されているか（表示用）
-const autoActive = i => i < lvl("auto") && S.autoOn && !lawNoAuto();
+// 自動購入Lv4（最大）なら、周期の節目で出てくる星雲も買う
+const autoActive = i => (i < lvl("auto") || (i === 4 && lvl("auto") >= 4)) && S.autoOn && !lawNoAuto();
 // 自動購入：解放された段を、上の段から順に買う。ただし1回の買い物は今の塵のAUTO_BUDGET以下だけ
 let autoTimer = 0;
 function autoBuy(dt) {
