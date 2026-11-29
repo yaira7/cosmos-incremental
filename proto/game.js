@@ -2681,6 +2681,20 @@ function openObsBook() {
 $("obsBtn").addEventListener("click", openObsBook);
 
 let shownStage = 0, zoomStart = 0;
+// まだ図鑑にない天体が絵に出ているときは、物質が先に進んでも、絵だけ少しの間そのままにする（観測できるように）。
+// ゲームの進み具合は止めない。記録したらすぐ次の絵へ。1段ずつ進み、記録していない天体がある段でだけ止まる
+// 説明カードやお知らせが開いている間は、待ち時間を数えない（読んでいるうちに過ぎないように）
+const OBS_HOLD_MS = 6000;
+let obsHoldLeft = null, obsHoldAt = 0;
+function obsWaiting(now) {
+  const fresh = OBS.some(o => (o.where === "center" || o.where === "any") && o.on() && !obsHas(o.id));
+  if (!fresh) return false;
+  if (obsHoldLeft === null) { obsHoldLeft = OBS_HOLD_MS; obsHoldAt = now; }
+  const popupOpen = document.querySelector(".update-notice:not([hidden])");
+  if (!popupOpen && !document.hidden) obsHoldLeft -= Math.min(200, now - obsHoldAt);
+  obsHoldAt = now;
+  return obsHoldLeft > 0;
+}
 function currentStage() {
   for (let i = 3; i >= 0; i--) if (S.amt[i] > 0) return i + 1;
   return 0;
@@ -2690,11 +2704,14 @@ const msN = i => msInfo(S.bought[i]).n;
 function drawUniverse(now) {
   const t = now / 1000;
   ctx.clearRect(0, 0, W, H);
-  const stage = currentStage();
-  if (stage !== shownStage) {
-    if (stage > shownStage) zoomStart = now;
-    shownStage = stage;
+  const real = currentStage();
+  while (shownStage !== real) {
+    // 超新星で戻るとき・最初に表示するときは、すぐ切り替える
+    if (real < shownStage || shownStage === 0) { shownStage = real; obsHoldLeft = null; break; }
+    if (obsWaiting(now)) break; // 絵だけ止めて待つ
+    shownStage++; zoomStart = now; obsHoldLeft = null;
   }
+  const stage = shownStage;
   // 新しい段に入ったとき、寄った状態から引いていく
   let zoom = 1;
   if (!reduceMotion) {
