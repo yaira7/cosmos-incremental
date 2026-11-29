@@ -3,6 +3,7 @@
 const GAME_VERSION = 5;
 const CHANGELOG = [
   { v: 5, date: "試作", items: [
+    "【試作版】ブラックホール周期の節目を追加。周期の星屑が条件の1/64で流れ星2倍、1/16で5つ目の物質「星雲」、1/4で彗星（つかまえると次の超新星の星屑×2）。ブラックホールで消える",
     "【試作版】部品にそれぞれ損を付けた。加速の軸は1周の効果も半分、共鳴の石は付けた円盤が止まる（直列のとき、その円盤の力だけ ×5）",
     "【試作版】部品は加速の軸・重り・共鳴の石の3つから。外側の円盤などを手に入れると順番に出てくる。質量でLv3まで強化できる（強くなるだけで、周期は変わらない）",
     "【試作版】ブラックホールを5回起こすと、上級の部品「はみ出し歯車」が出てくる。付ける場所によって直列が崩れる",
@@ -37,6 +38,16 @@ const TIERS = [
   { name: "惑星", makes: "岩",   base: 200,  r: 1.20, prod: 0.4 },
   { name: "恒星", makes: "惑星", base: 5000, r: 1.25, prod: 0.2 },
   { name: "銀河", makes: "恒星", base: 2e5,  r: 1.30, prod: 0.1 },
+  // 5つ目は、ブラックホール周期の節目（条件の1/16）で、その周期の間だけ出てくる
+  { name: "星雲", makes: "銀河", base: 2e6,  r: 1.35, prod: 0.05 },
+];
+// ===== ブラックホール周期の節目 =====
+// その周期で集めた星屑が、ブラックホールの条件の何割かを超えると、周期の間だけ何かが出てくる
+// 星屑は周期の後半に一気に増えるので、割合は 1/64・1/16・1/4 と離しておく（時間で見るとだいたい等間隔になる）
+const CYCLE_MS = [
+  { id: "stars2", frac: 1 / 64, name: "流れ星が2倍", desc: "流れ星が2倍の頻度で来る" },
+  { id: "nebula", frac: 1 / 16, name: "星雲",       desc: "5つ目の物質「星雲」が買えるようになる（銀河を生む）" },
+  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "流れ星が彗星になる。つかまえると次の超新星の星屑 ×2" },
 ];
 // 倍率UPの節目：最初は10個。そこから間隔が25, 50, 75…と広がる（10, 35, 85, 160, 260…）
 const FIRST_MILESTONE = 10;
@@ -283,8 +294,10 @@ function freshState() {
   return {
     // 超新星やブラックホールのたびに最初の岩を買う手間を省くため、岩1個を持った状態で始まる
     dust: 0,
-    amt: [1, 0, 0, 0],
-    bought: [1, 0, 0, 0],
+    amt: [1, 0, 0, 0, 0],
+    bought: [1, 0, 0, 0, 0],
+    cycleMsSeen: 0,     // この周期で知らせた節目の数
+    cometBoost: false,  // 彗星をつかまえた：次の超新星の星屑 ×2
     stardust: 0,        // 手持ちの星屑（ショップで使う）
     stardustTotal: 0,   // これまでに手に入れた星屑の合計（次の層で使う予定）
     supernovas: 0,
@@ -403,7 +416,10 @@ const maxAffordable = i => {
   if (n > 0 && bulkCost(i, n) > S.dust) n--; // 丸め誤差で1個多く出たとき用
   return Math.max(0, n);
 };
-const unlocked = i => i === 0 || S.bought[i - 1] > 0;
+const msOn = id => { const m = CYCLE_MS.find(x => x.id === id); return S.blackholes > 0 && S.cycleStardust >= bhReq() * m.frac; };
+const msCount = () => CYCLE_MS.filter(m => msOn(m.id)).length;
+const tierShown = i => i < 4 || msOn("nebula");
+const unlocked = i => tierShown(i) && (i === 0 || S.bought[i - 1] > 0);
 const dustPerSec = () => rateOf(0);
 // 恒星がsnReq()で1つ、その10倍で2つ、100倍で3つ…
 const snBase = () => S.amt[2] >= snReq() ? Math.floor(Math.log(S.amt[2] / snReq()) / Math.log(SN_GAIN_SCALE)) + 1 : 0;
@@ -484,7 +500,8 @@ function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); r
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
 function supernova(silent, auto) {
   if (snGain() <= 0) return;
-  const g = rollGain();
+  let g = rollGain();
+  if (S.cometBoost && g > 0) { g *= 2; S.cometBoost = false; }
   // 残光の長さは、終わった周回の長さで決まる（周回が短いほど、残光も短い）
   const glowLen = Math.min(AFTERGLOW_TIME, S.runTime * AFTERGLOW_RATIO);
   const sg = safeNum(g);
@@ -501,7 +518,7 @@ function supernova(silent, auto) {
     : `超新星！ 星屑 +${fmt(g)}`);
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
-    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
+    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
   });
   S = Object.assign(freshState(), keep);
   S.afterglow = glowLen;
@@ -696,7 +713,7 @@ function protoStart() {
   });
   S.up.auto = 4;
   Object.assign(S.mup, { ring1: 1, ring2: 1, autoNova: 1, keepAuto: 1 });
-  starNextAt = Date.now() + 30000;
+  starNextAt = performance.now() + 30000;
   buildTiers(); buildShop(); buildBH(); render(); save();
   toast("試作用：ブラックホール5回のあとの周期から始めた。質量12で部品を買ってみてね");
 }
@@ -737,7 +754,7 @@ function autoBuy(dt) {
   if (autoTimer < 0.5) return;
   autoTimer = 0;
   buyingAuto = true;
-  for (let i = Math.min(n, TIERS.length) - 1; i >= 0; i--) {
+  for (let i = (n >= 4 ? TIERS.length : n) - 1; i >= 0; i--) {
     for (let guard = 0; guard < 200; guard++) {
       if (!unlocked(i) || price(i) > S.dust * AUTO_BUDGET) break;
       buy(i, 1);
@@ -886,6 +903,8 @@ function applySave(d) {
       if (d.runTime === undefined) S.runTime = 0;
       if (!Array.isArray(d.rings)) S.rings = [0, 0, 0];
       if (!Array.isArray(d.equip)) S.equip = [null, null, null];
+      while (S.amt.length < TIERS.length) S.amt.push(0);
+      while (S.bought.length < TIERS.length) S.bought.push(0);
       if (!Array.isArray(d.ringPause)) S.ringPause = [0, 0, 0];
       {
         // 「円盤を加速」は部品に置き換えたので、使った質量を返す
@@ -1442,6 +1461,7 @@ function renderBH() {
 
   $("bhMass").textContent = `${fmt(S.mass)} 質量`;
   $("bhBar").style.width = Math.min(100, S.cycleStardust / bhReq() * 100) + "%";
+  renderCycleMs();
   const g = massGainFor(S.cycleStardust);
   $("bhProgress").textContent = g > 0
     ? `この周期で手に入れた星屑 ${fmt(S.cycleStardust)}。質量がもう1つ増えるまで あと ${fmt(Math.ceil(massNextAt(g) - S.cycleStardust))}`
@@ -1512,6 +1532,7 @@ function renderFirstNova() {
 function goalText() {
   if (S.bought[0] === 0) return `まずは<strong>岩</strong>を1つ買おう（${fmt(price(0))} 塵）`;
   for (let i = 1; i < TIERS.length; i++) {
+    if (!tierShown(i)) break;
     if (S.bought[i] === 0) {
       return S.dust >= price(i)
         ? `<strong>${TIERS[i].name}</strong>が買えるようになった`
@@ -1574,7 +1595,32 @@ function renderHist(force) {
 }
 ["nova", "bh", "crunch"].forEach(k => $(k + "Hist").addEventListener("toggle", () => renderHist(true)));
 
+// ブラックホールのゲージに節目の印と、次に出てくるもの
+let cycleMsBuilt = false;
+function renderCycleMs() {
+  const wrap = $("bhMsMarks");
+  if (!cycleMsBuilt) {
+    wrap.innerHTML = CYCLE_MS.map(m => `<span class="ms-mark" style="left:${m.frac * 100}%" data-id="${m.id}"></span>`).join("");
+    cycleMsBuilt = true;
+  }
+  wrap.querySelectorAll(".ms-mark").forEach(el => el.classList.toggle("on", msOn(el.dataset.id)));
+  const next = CYCLE_MS.find(m => !msOn(m.id));
+  $("bhMsText").innerHTML = !S.blackholes ? ""
+    : next ? `次の節目：<b>${next.name}</b>（この周期の星屑 ${fmt(Math.ceil(bhReq() * next.frac))}）`
+    : `節目はぜんぶ出ている：${CYCLE_MS.map(m => m.name).join("・")}`;
+}
+
+// 節目に届いたら知らせる（超新星で星屑が入ったときに届く）
+function checkCycleMs() {
+  const n = msCount();
+  if (n > (S.cycleMsSeen || 0)) {
+    const m = CYCLE_MS[n - 1];
+    S.cycleMsSeen = n;
+    toast(`周期の節目！ ${m.desc}`);
+  }
+}
 function render() {
+  checkCycleMs();
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
@@ -1593,6 +1639,8 @@ function render() {
 
   TIERS.forEach((t, i) => {
     const el = tierEls[i];
+    el.row.hidden = !tierShown(i);
+    if (el.row.hidden) return;
     const open = unlocked(i);
     el.row.classList.toggle("locked", !open);
     el.flow.hidden = !open;
@@ -1887,7 +1935,7 @@ new MutationObserver(readColors).observe(document.documentElement, { attributes:
 
 let shownStage = 0, zoomStart = 0;
 function currentStage() {
-  for (let i = TIERS.length - 1; i >= 0; i--) if (S.amt[i] > 0) return i + 1;
+  for (let i = 3; i >= 0; i--) if (S.amt[i] > 0) return i + 1;
   return 0;
 }
 const msN = i => msInfo(S.bought[i]).n;
@@ -2152,15 +2200,16 @@ const STAR_LABEL_UNTIL = 3;                  // この回数つかまえるま�
 let starNextAt = performance.now() + (20 + Math.random() * 40) * 1000; // 最初の1つは早めに
 let star = null;
 function scheduleStar(now) {
-  starNextAt = now + (STAR_MIN_GAP + Math.random() * (STAR_MAX_GAP - STAR_MIN_GAP)) * lawStarGap() * 1000;
+  starNextAt = now + (STAR_MIN_GAP + Math.random() * (STAR_MAX_GAP - STAR_MIN_GAP)) * lawStarGap() * (msOn("stars2") ? 0.5 : 1) * 1000;
 }
 function updateStar(now) {
   const el = $("shootingStar");
   if (!star) {
     if (now < starNextAt || document.hidden) return;
     const ltr = Math.random() < 0.5;
-    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35 };
+    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") };
     el.classList.toggle("rtl", !ltr);
+    el.classList.toggle("comet", star.comet);
     el.classList.toggle("labeled", (S.starsCaught || 0) < STAR_LABEL_UNTIL);
     el.hidden = false;
     // まだ一度もつかまえたことがなければ、何ができるかを知らせる
@@ -2177,10 +2226,17 @@ function updateStar(now) {
 function catchStar() {
   const el = $("shootingStar");
   if (!star) return;
+  const wasComet = star.comet;
   star = null;
   el.hidden = true;
   scheduleStar(performance.now());
   S.starsCaught = (S.starsCaught || 0) + 1;
+  if (wasComet) {
+    S.cometBoost = true;
+    toast("彗星をつかまえた！ 次の超新星で手に入る星屑 ×2");
+    render();
+    return;
+  }
   const rewards = [
     () => { S.windBoost = WIND_TIME; return `追い風！ ${WIND_TIME}秒間、塵の生産 ×${WIND_MULT}`; },
     () => { const g = dustPerSec() * 60; S.dust += g; return `塵の雨！ 塵 +${fmt(g)}（60秒分）`; },
