@@ -1640,7 +1640,7 @@ function render() {
   TIERS.forEach((t, i) => {
     const el = tierEls[i];
     el.row.hidden = !tierShown(i);
-    if (el.row.hidden) return;
+    if (el.row.hidden) { el.flow.hidden = true; return; } // 行の上の矢印も一緒に隠す
     const open = unlocked(i);
     el.row.classList.toggle("locked", !open);
     el.flow.hidden = !open;
