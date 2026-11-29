@@ -247,7 +247,7 @@ body {
   vertical-align: 2px;
 }
 .panel { padding: 12px 16px; }
-/* 一度も超新星を起こしていない人向けの説明 */
+/* 一度も超新星爆発を起こしていない人向けの説明 */
 .first-nova { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
 .first-nova-title { margin: 0 0 6px; font-weight: 700; font-size: 14px; color: var(--accent); }
 .first-nova-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 14px; }
@@ -528,7 +528,7 @@ button.law-btn { min-width: 84px; text-align: center; }
   .col-right .tabs { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 4; margin-top: 0; }
 }
 
-/* 自動購入：オンのときは色付きにする */
+/* 自動形成：オンのときは色付きにする */
 button.action.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .auto-chip {
   margin-left: 8px;
@@ -806,8 +806,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <section class="panel" id="panel-matter">
   <div class="row-actions">
     <button class="help-q help-q-row" data-help="matter" aria-label="物質と節目の説明">？</button>
-    <button class="action" id="autoBtn" hidden>自動購入 ON</button>
-    <button class="action" id="buyMax">買えるだけ買う</button>
+    <button class="action" id="autoBtn" hidden>自動形成 ON</button>
+    <button class="action" id="buyMax">まとめて形成</button>
   </div>
   <div id="tiers"></div>
 </section>
@@ -816,12 +816,12 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <div class="sn-big num" id="snStardust">0 星屑</div>
   <p class="sn-text">恒星を集めて起こすと、物質がリセットされて星屑が手に入る。星屑で強化を買おう。<button class="help-q" data-help="nova" aria-label="超新星の説明">？</button></p>
   <div class="first-nova" id="firstNova" hidden>
-    <p class="first-nova-title">超新星を起こすといいこと</p>
+    <p class="first-nova-title">超新星爆発を起こすといいこと</p>
     <ul class="first-nova-list" id="firstNovaList"></ul>
   </div>
   <div class="sn-bar"><span id="snBar"></span></div>
   <div class="tier-info num" id="snProgress"></div>
-  <button class="nova" id="novaBtn" disabled>超新星を起こす</button>
+  <button class="nova" id="novaBtn" disabled>超新星爆発を起こす</button>
   <div class="tier-info num sn-preview" id="snPreview"></div>
   <div class="rate-box" id="rateBox">
     <div class="rate-main num" id="rateMain"></div>
@@ -843,11 +843,11 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <section class="panel" id="panel-bh" hidden>
   <div class="bh-wrap"><canvas id="bhCanvas" aria-label="ブラックホールと降着円盤"></canvas></div>
   <div class="sn-big num mass-big" id="bhMass">0 質量</div>
-  <p class="sn-text">星屑を集めて起こすと、星屑ショップまでリセットされて質量が手に入る。<button class="help-q" data-help="bh" aria-label="ブラックホールの説明">？</button></p>
+  <p class="sn-text">星屑を集めて作ると、星屑ショップまでリセットされて質量が手に入る。<button class="help-q" data-help="bh" aria-label="ブラックホールの説明">？</button></p>
   <div class="sn-bar ms-bar"><span id="bhBar"></span><div class="ms-marks" id="bhMsMarks"></div></div>
   <div class="tier-info" id="bhMsRow"><span id="bhMsText"></span> <button class="help-q" data-help="cycle" aria-label="周期の節目の説明">？</button></div>
   <div class="tier-info num" id="bhProgress"></div>
-  <button class="nova bh" id="bhBtn" disabled>ブラックホールを起こす</button>
+  <button class="nova bh" id="bhBtn" disabled>ブラックホールを作る</button>
   <details class="hist" id="bhHist"><summary>最近のブラックホール</summary><div class="hist-body" id="bhHistBody"></div></details>
   <h2 class="shop-title">降着円盤 <button class="help-q" data-help="disks" aria-label="降着円盤の説明">？</button></h2>
   <div class="align-box" id="alignBox" hidden>
@@ -908,7 +908,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     </div>
   </div>
   <div class="setting">
-    <div><p>画面のフラッシュ</p><p class="desc">手で超新星・ブラックホール・ビッグクランチを起こしたときに画面を光らせるか。自動超新星では光らない</p></div>
+    <div><p>画面のフラッシュ</p><p class="desc">手で超新星爆発やビッグクランチを起こしたとき、ブラックホールを作ったときに画面を光らせるか。自動超新星では光らない</p></div>
     <div class="seg" id="flashSeg">
       <button data-v="on">ON</button>
       <button data-v="off">OFF</button>
@@ -922,7 +922,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     </div>
   </div>
   <div class="setting">
-    <div><p>起こしどきのヒント</p><p class="desc">「粘るより超新星を起こした方が速そう」を出すか。ブラックホールを起こすと出るようになる</p></div>
+    <div><p>起こしどきのヒント</p><p class="desc">「粘るより超新星爆発を起こした方が速そう」を出すか。ブラックホールを作ると出るようになる</p></div>
     <div class="seg" id="hintSeg">
       <button data-v="on">ON</button>
       <button data-v="off">OFF</button>
@@ -957,6 +957,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
