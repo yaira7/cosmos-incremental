@@ -427,7 +427,10 @@ const diskMult = i => i === 0 ? ringMult(0) : ringMult(1);           // 降着�
 const WIND_TIME = 30, WIND_MULT = 3;
 const windMult = i => i === 0 && S.windBoost > 0 ? WIND_MULT : 1;
 const lawMult = i => i === 0 ? lawRock() : lawUpper() * (i === 4 ? lawNebula() : 1);
-const mult = i => msMult(i) * glowMult(i) * afterglowMult(i) * diskMult(i) * windMult(i) * lawMult(i);
+// 図鑑：1つ記録するごとに塵の産出 +1%（種類はこれからも増えるので小さめ）
+const OBS_BONUS = 0.01;
+const obsMult = i => i === 0 ? 1 + OBS_BONUS * obsCount() : 1;
+const mult = i => msMult(i) * glowMult(i) * afterglowMult(i) * diskMult(i) * windMult(i) * lawMult(i) * obsMult(i);
 // ===== 数字の安全装置 =====
 // JavaScriptの数値は約1.8e308を超えると「Infinity（∞）」になり、0×∞ = NaN などで計算が壊れる。
 // セーブにもnullとして書かれてしまうので、すべての量を NUM_CAP で頭打ちにする。
@@ -1703,10 +1706,11 @@ const HELP = [
   { id: "obs", title: "観測と図鑑",
     unlock: () => S.bought[1] > 0 || S.supernovas > 0,
     trigger: () => S.bought[1] > 0 || S.supernovas > 0,
-    card: "宇宙の絵の天体は、タップすると「観測」できる。観測した天体は図鑑に記録される。物質が育つと、新しい天体が見えてくる。",
+    card: "宇宙の絵に照準が出ている天体は、タップすると「観測」できる。観測すると図鑑に記録されて、塵の産出が少し上がる。物質が育つと、新しい天体が見えてくる。",
     body: `
-<p><b>観測</b><br>宇宙の絵の天体をタップすると、図鑑に記録される。同じ天体は1回だけ。押し間違えても何も起きない。</p>
-<p><b>見つけ方</b><br>物質を形成して節目を越えると、絵が変わって新しい天体が見えてくる。流れ星や彗星は、つかまえると記録される。ごくたまに、めずらしいものが飛んでくることも。</p>
+<p><b>観測</b><br>まだ観測していない天体が見えていると、そこに照準が出る。タップすると図鑑に記録される。同じ天体は1回だけ。押し間違えても何も起きない。</p>
+<p><b>ごほうび</b><br>1つ記録するごとに、塵の産出 +${Math.round(OBS_BONUS * 100)}%（ずっと残る）。</p>
+<p><b>見つけ方</b><br>物質を形成して節目を越えると、絵が変わって新しい天体が見えてくる。流れ星や彗星は、つかまえると記録される。ごくたまに、探査機やめずらしいものが飛んでくることも。</p>
 <p><b>図鑑</b><br>設定タブの「宇宙の図鑑」で見られる。まだ見つけていない天体は「？？？」。</p>` },
   { id: "offline", title: "留守中",
     unlock: () => true,
@@ -2329,7 +2333,10 @@ const OBS = [
   { id: "shooting", name: "流れ星",           desc: "ときどき宇宙を横切る。つかまえるといいことがある", where: null },
   { id: "comet",    name: "彗星",             desc: "周期の節目のあと、ときどき流れ星の代わりに来る",   where: null },
   { id: "shower",   name: "流星群",           desc: "彗星が残したちりから生まれる、たくさんの流れ星",   where: null },
-  { id: "ufo",      name: "UFO",              desc: "……見間違いではないはず",                          where: null },
+  { id: "probe_ast",  name: "小惑星探査機", desc: "岩のまわりをうろうろして、かけらを持ち帰ろうとしている（モデルは「はやぶさ」）", where: null },
+  { id: "probe_deep", name: "外宇宙探査機", desc: "大きなアンテナで、ずっと遠くへ旅を続けている（モデルは「ボイジャー」）",         where: null },
+  { id: "telescope",  name: "宇宙望遠鏡",   desc: "宇宙に浮かんで、遠くの銀河をじっと見ている（モデルは「ハッブル」）",           where: null },
+  { id: "ufo",        name: "UFO",          desc: "……見間違いではないはず",                                                    where: null },
 ];
 const obsHas = id => !!(S.obs && S.obs[id]);
 // 記録して、新しく記録できたら true
@@ -2368,7 +2375,43 @@ $("universe").addEventListener("click", e => {
       : "名残が十分に集まった。ブラックホールタブで、ブラックホールを作れる");
   }
 });
-const obsCount = () => OBS.filter(o => obsHas(o.id)).length;
+function obsCount() { return OBS.filter(o => obsHas(o.id)).length; }
+// まだ観測していない天体が見えているときは、そこに目印（照準）を出す
+function obsTargets() {
+  const R = Math.min(W, H) * 0.46;
+  const cx = W / 2, cy = H / 2 - 10;
+  const out = [];
+  const fresh = OBS.filter(o => o.where && o.on() && !obsHas(o.id));
+  if (fresh.some(o => o.where === "center")) out.push({ x: cx, y: cy, r: R * [0, 0.3, 0.32, 0.36, 0.42][shownStage] });
+  if (fresh.some(o => o.where === "remnant")) out.push({ x: cx + REMNANT_POS.x * R, y: cy + REMNANT_POS.y * R, r: 22 });
+  if (fresh.some(o => o.where === "any")) out.push({ x: cx - R * 0.55, y: cy + R * 0.25, r: 20 });
+  return { list: out, n: fresh.length };
+}
+function drawObsMarks(t) {
+  const { list, n } = obsTargets();
+  if (!n) return;
+  ctx.save();
+  ctx.strokeStyle = colors["--accent"];
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.45 + 0.4 * Math.max(0, Math.sin(t * 2.4)); // ゆっくり点滅
+  for (const m of list) {
+    const r = m.r, L = Math.max(6, r * 0.28);
+    // 四隅だけの照準
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      ctx.beginPath();
+      ctx.moveTo(m.x + sx * r, m.y + sy * (r - L));
+      ctx.lineTo(m.x + sx * r, m.y + sy * r);
+      ctx.lineTo(m.x + sx * (r - L), m.y + sy * r);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = colors["--accent"];
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(`観測できる天体：${n}`, W - 10, H - 34);
+  ctx.restore();
+}
 // タップした場所に小さな波紋（記録できたときは大きく）
 function drawObsTap(now) {
   if (!obsTap) return;
@@ -2382,53 +2425,85 @@ function drawObsTap(now) {
   ctx.restore();
 }
 
-// ===== UFO（ごくたまに飛んでくる） =====
-let ufoNextAt = performance.now() + (12 + Math.random() * 25) * 60 * 1000; // 最初は12〜37分後
-let ufo = null;
-function spawnUfo(now) {
-  ufo = { start: now, ltr: Math.random() < 0.5, y: 0.15 + Math.random() * 0.4, dur: 14000 };
-  const el = $("ufo");
+// ===== ときどき来る訪問者（UFO・探査機） =====
+// 遊んでいる間だけ、ごくたまにどれか1つが来る。探査機は物質の段階に合ったものだけ
+const VISITORS = {
+  ufo:        { stage: 0, dur: 14000, lines: ["UFOに手を振ったら、振り返してくれた気がする", "UFOは塵を少しだけ吸い込んで、どこかへ行ってしまった", "UFOがこちらを観測していた……？", "UFOのライトが3回点滅した。何かの合図かもしれない"] },
+  probe_ast:  { stage: 1, dur: 18000, lines: ["小惑星探査機が、岩のかけらをそっと拾っていった", "小惑星探査機が、こちらにカメラを向けた"] },
+  probe_deep: { stage: 3, dur: 16000, lines: ["外宇宙探査機が、遠くへ向かって飛んでいく。旅の無事を祈った", "外宇宙探査機のアンテナが、ふるさとの方を向いた"] },
+  telescope:  { stage: 4, dur: 20000, lines: ["宇宙望遠鏡が、銀河の写真を1枚撮った", "宇宙望遠鏡が、こちらの宇宙を記録している"] },
+};
+let visitNextAt = performance.now() + (12 + Math.random() * 25) * 60 * 1000; // 最初は12〜37分後
+let visitor = null; // { id, start, dur, ltr, y }
+function spawnVisitor(now, force) {
+  // 今の段階に合う探査機（まだ図鑑にないものを優先）か、UFO
+  const ids = Object.keys(VISITORS).filter(id => VISITORS[id].stage === 0 || VISITORS[id].stage === shownStage);
+  const fresh = ids.filter(id => !obsHas(id));
+  const pool = force ? [force] : (fresh.length && Math.random() < 0.7 ? fresh : ids);
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  visitor = { id, start: now, dur: VISITORS[id].dur, ltr: Math.random() < 0.5, y: 0.15 + Math.random() * 0.4 };
+  const el = $("visitor");
+  el.className = "visitor v-" + id;
+  el.setAttribute("aria-label", OBS.find(o => o.id === id).name);
   el.hidden = false;
 }
-function updateUfo(now) {
-  const el = $("ufo");
-  if (!ufo) {
-    if (now >= ufoNextAt && !document.hidden) spawnUfo(now);
+function updateVisitor(now) {
+  const el = $("visitor");
+  if (!visitor) {
+    if (now >= visitNextAt && !document.hidden && shownStage > 0) spawnVisitor(now);
     return;
   }
-  const p = (now - ufo.start) / ufo.dur;
-  if (p >= 1) { ufo = null; el.hidden = true; ufoNextAt = now + (25 + Math.random() * 35) * 60 * 1000; return; }
+  const p = (now - visitor.start) / visitor.dur;
+  if (p >= 1) { endVisitor(now); return; }
   const wrap = el.parentElement;
   const w = wrap.clientWidth, h = wrap.clientHeight;
-  const x = ufo.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p;
-  const y = ufo.y + Math.sin(p * 18) * 0.03; // ふわふわ揺れる
-  el.style.transform = `translate(${x * w - 22}px, ${y * h - 16}px) rotate(${Math.sin(p * 9) * 8}deg)`;
+  let x, y, rot = 0;
+  if (visitor.id === "probe_ast") {
+    // 岩のまわりをうろうろ（ゆっくり近づいて、ぐるっと回って、離れていく）
+    const a = p * Math.PI * 2.2 + (visitor.ltr ? 0 : Math.PI);
+    const rr = 0.42 - 0.18 * Math.sin(p * Math.PI);
+    x = 0.5 + Math.cos(a) * rr; y = 0.45 + Math.sin(a) * rr * 0.6; rot = Math.sin(p * 12) * 6;
+  } else if (visitor.id === "probe_deep") {
+    // 恒星のそばから外へ外へ（だんだん小さく）
+    const d = Math.pow(p, 1.3);
+    const dir = visitor.ltr ? 1 : -1;
+    x = 0.5 + dir * (0.08 + d * 0.62); y = 0.45 - d * 0.3; rot = dir * -12;
+    el.style.setProperty("--s", String(1 - 0.5 * d));
+  } else if (visitor.id === "telescope") {
+    // 上のほうをゆっくり漂いながら、銀河のほうを向く
+    x = visitor.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p; y = 0.12 + visitor.y * 0.3; rot = (visitor.ltr ? 1 : -1) * 20 + Math.sin(p * 6) * 4;
+  } else {
+    x = visitor.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p; y = visitor.y + Math.sin(p * 18) * 0.03; rot = Math.sin(p * 9) * 8;
+  }
+  el.style.transform = `translate(${x * w - 22}px, ${y * h - 16}px) rotate(${rot}deg) scale(var(--s, 1))`;
 }
-const UFO_LINES = [
-  "UFOに手を振ったら、振り返してくれた気がする",
-  "UFOは塵を少しだけ吸い込んで、どこかへ行ってしまった",
-  "UFOがこちらを観測していた……？",
-  "UFOのライトが3回点滅した。何かの合図かもしれない",
-];
-function catchUfo() {
-  if (!ufo) return;
-  ufo = null;
-  $("ufo").hidden = true;
-  ufoNextAt = performance.now() + (25 + Math.random() * 35) * 60 * 1000;
-  const fresh = obsRecord("ufo");
-  const line = UFO_LINES[Math.floor(Math.random() * UFO_LINES.length)];
-  toast(fresh ? `${line}。「UFO」を図鑑に記録（${obsCount()} / ${OBS.length}）` : line);
+function endVisitor(now) {
+  visitor = null;
+  $("visitor").hidden = true;
+  $("visitor").style.removeProperty("--s");
+  visitNextAt = now + (25 + Math.random() * 35) * 60 * 1000; // 次は25〜60分後
+}
+function catchVisitor() {
+  if (!visitor) return;
+  const id = visitor.id;
+  endVisitor(performance.now());
+  const fresh = obsRecord(id);
+  const lines = VISITORS[id].lines;
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  const sep = /[？！]$/.test(line) ? "　" : "。"; // 「？」で終わる文のあとに「。」を重ねない
+  toast(fresh ? `${line}${sep}「${OBS.find(o => o.id === id).name}」を図鑑に記録（${obsCount()} / ${OBS.length}）` : line);
   save();
 }
-$("ufo").addEventListener("pointerdown", e => { e.preventDefault(); catchUfo(); });
+$("visitor").addEventListener("pointerdown", e => { e.preventDefault(); catchVisitor(); });
 
 // ===== 宇宙の図鑑（設定タブから） =====
 function openObsBook() {
   helpOpen = "obs";
   $("helpTitle").textContent = `宇宙の図鑑（${obsCount()} / ${OBS.length}）`;
+  const bonus = `<p class="stat-note" style="margin-top:0"><b>記録するごとに塵の産出 +${Math.round(OBS_BONUS * 100)}%</b>（今は +${Math.round(OBS_BONUS * 100 * obsCount())}%）</p>`;
   $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
   $("helpBody").hidden = false;
-  $("helpBody").innerHTML = `<p class="stat-note" style="margin-top:0">宇宙の絵の天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。</p>
+  $("helpBody").innerHTML = bonus + `<p class="stat-note" style="margin-top:0">宇宙の絵で照準が出ている天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。</p>
 <div class="obs-list">${OBS.map(o => obsHas(o.id)
     ? `<div class="obs-item"><b>${o.name}</b><span>${o.desc}</span></div>`
     : `<div class="obs-item locked"><b>？？？</b></div>`).join("")}</div>`;
@@ -2588,6 +2663,7 @@ function drawUniverse(now) {
   ctx.restore();
   // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
   drawRemnant(t, Math.min(W, H) * 0.46);
+  drawObsMarks(t);
   drawObsTap(now);
 }
 
@@ -2827,7 +2903,7 @@ function loop(now) {
   drawUniverse(now);
   updateStar(now);
   updateShower(now);
-  updateUfo(now);
+  updateVisitor(now);
   if (!$("panel-bh").hidden) drawBH(now);
   if (now - lastUI > 100) { render(); lastUI = now; }
   if (now - lastSave > 10000) { save(); lastSave = now; }
