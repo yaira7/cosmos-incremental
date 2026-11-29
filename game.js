@@ -1,7 +1,10 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 6; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
+const GAME_VERSION = 7; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
 const CHANGELOG = [
+  { v: 7, date: "11/29", items: [
+    "ブラックホールを起こす前に、ブラックホールタブの「次の節目」の？だけが残っていたのを直した",
+  ] },
   { v: 6, date: "11/29", items: [
     "法則カードを8種類追加（近い節目・明るい星雲・長い直列・そろう軌道・彗星の宇宙・早い星雲・直列の宇宙・なごりの宇宙）。全部で18種類",
     "ガチャの最初の1回は、レア以上が確定するようにした",
@@ -1825,6 +1828,7 @@ function renderCycleMs() {
   }
   wrap.querySelectorAll(".ms-mark").forEach(el => el.classList.toggle("on", msOn(el.dataset.id)));
   const next = CYCLE_MS.find(m => !msOn(m.id));
+  $("bhMsRow").hidden = !S.blackholes; // ブラックホールの前は、節目の行ごと（？も）隠す
   $("bhMsText").innerHTML = !S.blackholes ? ""
     : next ? `次の節目：<b>${next.name}</b>（この周期の星屑 ${fmt(Math.ceil(bhReq() * next.frac))}）`
     : `節目はぜんぶ出ている：${CYCLE_MS.map(m => m.name).join("・")}`;
