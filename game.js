@@ -2189,6 +2189,62 @@ function readColors() {
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
 new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+// 星雲の雲（位置と大きさは最初に決めておく）
+const NEB_COLORS = [[236, 120, 170], [110, 160, 240], [170, 120, 230], [90, 200, 190], [240, 170, 90]]; // ピンク・青・紫・青緑・橙
+const nebBlobs = Array.from({ length: 12 }, (_, k) => ({
+  a: Math.random() * Math.PI * 2, r: 0.15 + Math.random() * 0.75, s: 0.35 + Math.random() * 0.4,
+  ph: Math.random() * 10, c: k % NEB_COLORS.length,
+}));
+// 重くならないように：雲は「ぼかした丸」の絵を色ごとに1回だけ作っておき、
+// 画面の1/4の大きさの別のキャンバスにまとめて描いてから、引き伸ばして重ねる（雲はぼんやりしているので粗さは見えない）
+const NEB_SCALE = 4;
+const nebSprites = NEB_COLORS.map(col => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},1)`);
+  gr.addColorStop(0.6, `rgba(${col[0]},${col[1]},${col[2]},0.45)`);
+  gr.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return c;
+});
+// 雲は宇宙の絵の後ろに置いた別のキャンバス（1/4の解像度。引き伸ばしはブラウザに任せる）。
+// 雲はゆっくりしか動かないので、描き直すのは1秒に10回まで
+const nebCv = $("nebula");
+const nctx = nebCv.getContext("2d");
+let nebDrawnAt = -1e9, nebShown = false;
+function hideNebula() { if (nebShown) { nebCv.style.opacity = "0"; nebShown = false; } }
+function drawNebula(t, R, zoom, now) {
+  if (now - nebDrawnAt < 100 && nebShown) return;
+  nebDrawnAt = now;
+  const b = S.bought[4];
+  const colorsN = Math.min(NEB_COLORS.length, 1 + msN(4));          // 節目ごとに色が1つ増える
+  const count = Math.min(nebBlobs.length, 3 + Math.floor(b / 4));    // 増やすほど雲が増える
+  const grow = Math.min(1.35, 0.7 + Math.log10(b + 1) * 0.35);       // 増やすほど大きく
+  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  // 重なっても白く飛ばないように、濃さに上限をつける（暗い画面は光を足す、明るい画面は普通に重ねる）
+  const alpha = Math.min(dark ? 0.2 : 0.26, 0.08 + Math.log10(b + 1) * 0.07);
+  const lw = Math.ceil(W / NEB_SCALE), lh = Math.ceil(H / NEB_SCALE);
+  if (nebCv.width !== lw || nebCv.height !== lh) { nebCv.width = lw; nebCv.height = lh; }
+  nctx.setTransform(1, 0, 0, 1, 0, 0);
+  nctx.clearRect(0, 0, lw, lh);
+  // 本体の絵と同じ位置・同じ拡大になるように、1/4の大きさで座標を合わせる
+  nctx.setTransform(zoom / NEB_SCALE, 0, 0, zoom / NEB_SCALE, (W / 2) / NEB_SCALE, (H / 2 - 10) / NEB_SCALE);
+  nctx.globalCompositeOperation = dark ? "lighter" : "source-over";
+  nctx.globalAlpha = alpha;
+  for (let k = 0; k < count; k++) {
+    const p = nebBlobs[k];
+    const a = p.a + Math.sin(t * 0.05 + p.ph) * 0.25;                 // ゆっくり漂う
+    const x = Math.cos(a) * p.r * R, y = Math.sin(a) * p.r * R * 0.6;
+    const rr = R * p.s * grow * (1 + 0.08 * Math.sin(t * 0.3 + p.ph)); // ゆっくり形を変える
+    nctx.save();
+    nctx.translate(x, y); nctx.rotate(p.a); nctx.scale(1, 0.65);
+    nctx.drawImage(nebSprites[p.c % colorsN], -rr, -rr, rr * 2, rr * 2);
+    nctx.restore();
+  }
+  nebCv.style.mixBlendMode = dark ? "screen" : "normal";
+  if (!nebShown) { nebCv.style.opacity = "1"; nebShown = true; }
+}
 let shownStage = 0, zoomStart = 0;
 function currentStage() {
   for (let i = 3; i >= 0; i--) if (S.amt[i] > 0) return i + 1;
@@ -2213,6 +2269,8 @@ function drawUniverse(now) {
     zoom *= 1 + 0.035 * Math.exp(-(now - pulseAt) / 140);
   }
   const R = Math.min(W, H) * 0.46;
+  // 星雲：銀河の奥に色つきのガスの雲。星雲を増やすほど大きく濃く、節目ごとに色が増える
+  if (stage === 4 && S.bought[4] > 0) drawNebula(t, R, zoom, now); else hideNebula();
   ctx.save();
   ctx.translate(W / 2, H / 2 - 10);
   ctx.scale(zoom, zoom);
