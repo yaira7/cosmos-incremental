@@ -92,15 +92,20 @@ const RINGS = [
 // はみ出し歯車だけは周期を1刻ずらすので、付ける場所によって直列が崩れる（上級の部品・パズル担当）
 // 強化は強くなるだけで、周期は変わらない（ビッグクランチまでのつなぎ）
 const ODD_UNLOCK_BH = 5; // はみ出し歯車が出てくるブラックホールの回数
+// short：画面に出す一言／eff：レベルごとの数字（詳しい説明は手引きの「部品」）
 const PARTS = [
   { id: "p_fast",   name: "加速の軸",     costs: [3, 5, 7],
-    eff: lv => `1周が半分になるけど、1周ごとの効果も ×${(0.4 + 0.1 * lv).toFixed(1)}。直列が起きやすくなる` },
+    short: "速く回る。直列が起きやすくなる",
+    eff: lv => `1周の効果 ×${(0.4 + 0.1 * lv).toFixed(1)}` },
   { id: "p_weight", name: "重り",         costs: [4, 6, 8], needs: "ring1",
-    eff: lv => `1周が2倍になるけど、1周ごとの効果が${2 + lv}倍` },
+    short: "ゆっくり回って、大きく育つ",
+    eff: lv => `1周の効果 ×${2 + lv}` },
   { id: "p_reso",   name: "共鳴の石",     costs: [5, 7, 9], needs: "ring2",
-    eff: lv => `付けた円盤は止まる（周回数が増えない）。直列のとき、この円盤の力が ×${3 + 2 * lv}（ほかの円盤は ×3）。止まった円盤は直列の判定から外れる` },
+    short: "円盤を止めて、直列のときに力を解き放つ",
+    eff: lv => `直列のとき ×${3 + 2 * lv}` },
   { id: "p_odd",    name: "はみ出し歯車", costs: [5, 7, 9], unlock: () => S.blackholes >= ODD_UNLOCK_BH, advanced: true,
-    eff: lv => `1周が1刻長くなるけど、周回数が${1 + lv}倍たまる。付ける場所によっては直列が崩れる` },
+    short: "周回数がたくさんたまる。付ける場所で直列がずれる",
+    eff: lv => `周回数 ×${1 + lv}` },
 ];
 const partById = id => PARTS.find(p => p.id === id);
 const partName = id => `${partById(id).name}${mlvl(id) > 1 ? " Lv" + mlvl(id) : ""}`;
@@ -110,7 +115,7 @@ const MUPGRADES = [
     cost: () => 2,                   effect: lv => lv ? "あり" : "なし" },
   { id: "ring2",    name: "外側の円盤",       desc: `3つ目の円盤ができる。${RINGS[2].koku}刻で1周し、1周ごとに${RINGS[2].target}が +${RINGS[2].per}倍`, max: 1, needs: "ring1",
     cost: () => 4,                   effect: lv => lv ? "あり" : "なし" },
-  ...PARTS.map(p => ({ id: p.id, name: `部品：${p.name}`, desc: p.advanced ? "上級の部品。円盤に付けて使う" : "円盤に付けて使う。強化すると強くなる",
+  ...PARTS.map(p => ({ id: p.id, name: `部品：${p.name}`, desc: `${p.advanced ? "上級の部品。" : ""}${p.short}<button class="help-q" data-help="parts" aria-label="部品の説明">？</button>`,
     max: 3, part: true, needs: p.needs, unlock: p.unlock,
     cost: lv => p.costs[lv], effect: lv => lv ? p.eff(lv) : "なし" })),
   { id: "autoNova", name: "自動超新星",       desc: "恒星が決めた段階に届いたら、自動で超新星を起こす", max: 1,
@@ -1257,7 +1262,7 @@ function renderPartEditor(force) {
     const p = periodWith(i, id), base = RINGS[i].koku;
     const lapGain = +(RINGS[i].per * lapValueWith(id)).toFixed(2);
     // 選んでいる部品の説明と、この円盤でどうなるか
-    const what = id ? `<b>${partName(id)}</b>：${partById(id).eff(Math.max(1, mlvl(id)))}` : "<b>部品なし</b>";
+    const what = id ? `<b>${partName(id)}</b>：${partById(id).short}` : "<b>部品なし</b>";
     const up = RINGS[i].per * ringLaps(i);
     const am = alignMultWith(i, draftEquip);
     const res = (stoppedWith(i, draftEquip)
@@ -1289,7 +1294,7 @@ function renderPartEditor(force) {
   for (let t = 1; t <= cols; t++) grid += `<span class="pe-n num">${t % 6 === 0 ? t : ""}</span>`;
   grid += `</div>`;
   const changedN = act.filter(i => draftEquip[i] !== S.equip[i]).length;
-  const list = `<details class="pe-list"><summary>持っている部品の効果</summary><ul>${owned.map(p => `<li><b>${partName(p.id)}</b>：${p.eff(mlvl(p.id))}</li>`).join("")}</ul></details>`;
+  const list = `<details class="pe-list"><summary>持っている部品の効果</summary><ul>${owned.map(p => `<li><b>${partName(p.id)}</b>：${p.short}（${p.eff(mlvl(p.id))}）</li>`).join("")}</ul><button class="action pe-help" data-help="parts">部品のくわしい説明</button></details>`;
   $("peBody").innerHTML = list + rows + `<p class="pe-cmp">${cmp}</p>` + grid
     + `<p class="pe-note">${cols < newL ? `表は最初の${cols}刻だけ。` : ""}紫は1周し終わる刻、ピンクは全部そろう刻（直列）。`
     + (changedN ? `付け替えた円盤（${changedN}つ）は、区切りのいい刻まで止まって回り直す。回りかけの1周はなくなる。` : "") + `</p>`;
