@@ -2402,6 +2402,7 @@ function saveSound() { try { localStorage.setItem(SOUND_KEY, JSON.stringify(soun
 let actx = null, master = null;
 function audio() {
   if (!sound.on) return null;
+  if (actx && actx.state === "closed") actx = null; // 閉じられてしまったら作り直す
   if (!actx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -2410,11 +2411,17 @@ function audio() {
     master.connect(actx.destination);
   }
   master.gain.value = sound.vol * 0.6;
-  if (actx.state === "suspended") actx.resume().catch(() => {});
+  // 一時停止（suspended）だけでなく、iPhoneの「中断」（interrupted：電話・ほかのアプリの音・画面ロックのあと）からも戻す
+  if (actx.state !== "running") actx.resume().catch(() => {});
   return actx;
 }
-// スマホのブラウザは、画面を触るまで音を出せないので、触ったときに音の準備をする
-document.addEventListener("pointerdown", () => { if (sound.on) audio(); }, { capture: true, passive: true });
+// スマホのブラウザは、画面を触るまで音を出せないので、触ったときに音の準備をする。
+// iPhoneは「指を離したとき」でないと音を再開させてくれないことがあるので、離したとき・クリック・キーでも
+for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+  document.addEventListener(ev, () => { if (sound.on) audio(); }, { capture: true, passive: true });
+}
+// 画面に戻ってきたときも、止まっていた音を戻しておく
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sound.on && actx) audio(); });
 // 音を1つ鳴らす（t0：何秒後に鳴らすか、f2：最後の高さ（すべらせる）、type：音色）
 function tone(f, o = {}) {
   const a = actx, t = a.currentTime + (o.t0 || 0), dur = o.dur || 0.12, vol = o.vol || 0.2;
@@ -2912,6 +2919,7 @@ function showObs(id, { fresh, line }) {
   cvArt.hidden = !!dom;
   if (dom) dom.forEach(e => art.appendChild(e));
   $("obsModal").hidden = false;
+  obsOpenedAt = performance.now();
   $("obsModal").classList.remove("pop"); void $("obsModal").offsetWidth; $("obsModal").classList.add("pop");
   obsArtId = dom ? null : id;
   cancelAnimationFrame(obsArtRaf);
@@ -2975,8 +2983,13 @@ function drawObsArt(g, id, now, w, h) {
     ctx = keep.ctx; W = keep.W; H = keep.H; S = keep.S;
   }
 }
-$("obsOk").addEventListener("click", closeObs);
-$("obsModal").addEventListener("click", e => { if (e.target === $("obsModal")) closeObs(); });
+// 開いた直後のタップでは閉じない。UFOなどを触った指のタップや、流星群で連打していたタップが、
+// 開いたばかりのポップアップに当たって、読む前に閉じてしまうため
+// OKボタンは短めに（すぐ押したい人のため）、まわりの暗いところは長めに守る
+let obsOpenedAt = 0;
+const obsJustOpened = ms => performance.now() - obsOpenedAt < ms;
+$("obsOk").addEventListener("click", () => { if (!obsJustOpened(350)) closeObs(); });
+$("obsModal").addEventListener("click", e => { if (e.target === $("obsModal") && !obsJustOpened(700)) closeObs(); });
 
 let shownStage = 0, zoomStart = 0;
 // まだ図鑑にない天体が絵に出ているときは、物質が先に進んでも、絵だけ少しの間そのままにする（観測できるように）。
