@@ -1,7 +1,12 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 11; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 12; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 12, date: "11/29", items: [
+    "効果音を付けた。初めて開いたときに鳴らすかどうか聞くよ。設定タブでON・OFFと音の大きさを変えられる（この端末だけの設定）",
+    "天体を観測すると、その天体の絵と説明が真ん中に出るようにした。図鑑でも、記録した天体を押すと見られる",
+    "まだ図鑑にない天体が宇宙の絵に出ているときは、物質が先に進んでも、絵だけ少しの間（最大6秒）そのままにするようにした。すぐ次の絵に変わってしまって、観測が間に合わないことがあったため",
+  ] },
   { v: 11, date: "11/29", items: [
     "セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める",
     "書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした",
@@ -408,6 +413,7 @@ function freshState() {
     alignCount: 0,      // このブラックホール周期で起きた直列の回数
     equip: [null, null, null], // 円盤に付けている部品
     bhNovas: 0,         // 今のブラックホール周期で起こした超新星の回数
+    autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
     stats: freshStats(), // 遊んだ時間の合計と、初めて届いたときの記録（セーブにだけ残す。調整用）
@@ -567,7 +573,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
+const META_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -632,13 +638,19 @@ function blackhole() {
   countStat("bh");
   if (S.bhTime > 0 && (!S.stats.best.bhCycle || S.bhTime < S.stats.best.bhCycle)) S.stats.best.bhCycle = Math.round(S.bhTime);
   const up = freshUp();
-  if (mlvl("keepAuto")) up.auto = lvl("auto");
+  const kept = mlvl("keepAuto") > 0;
+  if (kept) up.auto = lvl("auto");
+  // 自動形成の記憶を持っていなくて、自動形成が消えたときは、そのレベルを覚えておく
+  const autoLost = kept ? 0 : lvl("auto");
   const keep = Object.assign(keepMeta(), {
     mass: S.mass + g, massTotal: S.massTotal + g, blackholes: S.blackholes + 1, bhSeen: true,
-    up, autoOn: S.autoOn, novaSeen: true,
+    up, autoOn: S.autoOn, novaSeen: true, autoLost,
   });
   S = Object.assign(freshState(), keep);
-  toast(S.blackholes === ODD_UNLOCK_BH ? `ブラックホール！ 質量 +${fmt(g)}。質量ショップに上級の部品「はみ出し歯車」が出てきた` : `ブラックホール！ 質量 +${fmt(g)}`);
+  const msg = S.blackholes === ODD_UNLOCK_BH ? `ブラックホール！ 質量 +${fmt(g)}。質量ショップに上級の部品「はみ出し歯車」が出てきた` : `ブラックホール！ 質量 +${fmt(g)}`;
+  // 自動形成が消えたときの1行は見落とされないように、説明カードなどが閉じてから出す（最初のブラックホールでは説明カードが出るため）
+  if (autoLost > 0) toastWhenFree(`${msg}\n自動形成もリセットされた。星屑ショップで買い直せるよ`, 6000);
+  else toast(msg);
   flash(true);
   save();
   buildTiers();
@@ -801,6 +813,13 @@ function buyMassUpgrade(u) {
   if (S.mass < c) return;
   S.mass -= c;
   S.mup[u.id] = lv + 1;
+  // 自動形成の記憶：次のブラックホールからだけでなく、直前のブラックホールで消えた自動形成も戻す
+  if (u.id === "keepAuto" && S.autoLost > 0) {
+    const back = S.autoLost;
+    S.up.auto = Math.max(lvl("auto"), back);
+    S.autoLost = 0;
+    toast(`自動形成の記憶：ブラックホールで消えた自動形成が戻った（Lv${back}）`);
+  }
   sfx("shop");
   save();
 }
@@ -1098,6 +1117,7 @@ const SAVE_WORDS = [
   "cometu", "earlyneb", "alignu", "remnant", "rock", "bigrock", "planet", "moon", "ring", "moons4",
   "star", "orbits3", "orbits6", "galaxy", "arms4", "sparkle", "nebula", "nebula5", "remnant2",
   "shooting", "comet", "shower", "probe_ast", "probe_deep", "telescope", "ufo",
+  "autoLost",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1745,6 +1765,7 @@ function renderBH() {
     el.row.classList.toggle("maxed", maxed);
     el.lv.textContent = u.max > 1 ? `Lv ${lv} / ${u.max}` : "";
     el.effect.innerHTML = maxed ? `<b>${u.effect(lv)}</b>${u.max > 1 ? "（最大）" : ""}` : `${u.effect(lv)} → <b>${u.effect(lv + 1)}</b>`;
+    if (u.id === "keepAuto" && !maxed && S.autoLost > lvl("auto")) el.effect.innerHTML += `<br>今買うと、消えた自動形成もLv${S.autoLost}に戻る`;
     const c = u.cost(lv);
     el.cost.textContent = `${fmt(c)} 質量`;
     el.btn.disabled = maxed || S.mass < c;
@@ -2056,6 +2077,7 @@ function checkCycleMs() {
 function render() {
   checkCycleMs();
   checkHelpCards();
+  flushPendingToast();
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
@@ -2350,12 +2372,22 @@ $("wipe").addEventListener("click", async () => {
   toast("セーブデータを消去しました");
 });
 
-function toast(msg) {
+// 説明カード・図鑑の絵・お知らせなどが開いている間は待って、閉じたら出す
+let pendingToast = null;
+function toastWhenFree(msg, ms) { pendingToast = { msg, ms }; } // 次の render で、説明カードを出すかどうか決めたあとに出す
+function flushPendingToast() {
+  if (!pendingToast) return;
+  if (helpOpen || helpQueue.length || !$("helpModal").hidden || !$("obsModal").hidden || !$("updateNotice").hidden || S.choosing) return;
+  const t = pendingToast;
+  pendingToast = null;
+  toast(t.msg, t.ms);
+}
+function toast(msg, ms) {
   const t = $("toast");
-  t.textContent = msg;
+  t.textContent = msg; // \n で2行に分けられる（CSS の white-space: pre-line）
   t.classList.add("show");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), 3500);
+  toast._t = setTimeout(() => t.classList.remove("show"), ms || 3500);
 }
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
