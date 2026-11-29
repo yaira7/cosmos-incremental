@@ -267,6 +267,12 @@ button.obs-item:active { background: var(--bg); }
 /* タブはスクロールしても上（塵の表示のすぐ下）に残す。--top-h は塵の表示の高さ（game.js で測る） */
 .proto-bar { background: #7F77DD; color: #fff; font-size: 12px; text-align: center; padding: 4px 8px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
 .proto-btn { margin-left: 8px; padding: 2px 8px; border: 1px solid #fff; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+.proto-sfx { z-index: 22; }
+.proto-sfx .help-body, .proto-sfx-list { max-height: 50vh; overflow-y: auto; }
+.proto-sfx-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.proto-sfx-list button { min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.proto-sfx-list button.playing { border-color: var(--accent); color: var(--accent); }
+.proto-sfx-list small { display: block; color: var(--muted); font-size: 11px; }
 .tab.locked { color: var(--muted); opacity: 0.55; }
 .tabs {
   position: sticky;
@@ -775,7 +781,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p13（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button></div>
+<div class="proto-bar">試作版・p14（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -811,6 +817,16 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
       <button class="nova" id="soundYes">鳴らす</button>
       <button class="action" id="soundNo">鳴らさない</button>
     </div>
+  </div>
+</div>
+
+<div class="update-notice proto-sfx" id="protoSfxModal" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="protoSfxTitle">
+    <h2 class="chooser-title" id="protoSfxTitle">効果音を試す（試作版だけ）</h2>
+    <p class="stat-note" style="margin-top:0">押すとその音が鳴る。設定がOFFでも鳴るよ。音の大きさは設定タブのつまみに合わせてある</p>
+    <button class="nova" id="protoSfxAll" type="button">全部順番に鳴らす</button>
+    <div class="proto-sfx-list" id="protoSfxList"></div>
+    <button class="action" id="protoSfxClose" type="button" style="width:100%;margin-top:12px;min-height:44px">閉じる</button>
   </div>
 </div>
 
@@ -1055,9 +1071,74 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p13"></script>
+<script src="game.js?v=p14"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
+// 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
+const PROTO_SFX = [
+  ["buy", "形成", "手で形成したとき"],
+  ["milestone", "節目（はじめ）", "節目1つ目", 1],
+  ["milestone", "節目（たくさん）", "節目10個目", 10],
+  ["shop", "強化を買う", "星屑・質量のショップ"],
+  ["nova", "超新星爆発", "手で起こしたとき"],
+  ["novaAuto", "超新星爆発（自動）", "自動超新星"],
+  ["bh", "ブラックホール", "作ったとき"],
+  ["crunch", "ビッグクランチ", "起こしたとき"],
+  ["align", "直列", "円盤がそろったとき"],
+  ["starAppear", "流れ星が来た", "画面に出たとき"],
+  ["catch", "流れ星をつかまえた", ""],
+  ["comet", "彗星をつかまえた", ""],
+  ["showerStart", "流星群が始まる", ""],
+  ["showerCatch", "流星群でつかまえる", "5回ぶん続けて", "seq"],
+  ["discover", "図鑑に記録", "観測したとき"],
+  ["ufo", "UFOが来た", ""],
+  ["probe", "探査機が来た", ""],
+  ["pull", "ガチャ（コモン）", "", "c"],
+  ["pull", "ガチャ（レア）", "", "r"],
+  ["pull", "ガチャ（エピック）", "", "e"],
+  ["equip", "部品の付け替え", ""],
+];
+// 設定がOFFでも鳴らせるように、試すときだけ一時的にONにする（設定は保存しない）
+function protoPlay(name, arg) {
+  const was = sound.on;
+  sound.on = true;
+  try {
+    if (!audio()) return 0;
+    if (arg === "seq") { for (let i = 0; i < 5; i++) setTimeout(() => { const w = sound.on; sound.on = true; audio(); SFX.showerCatch(i + 1); sound.on = w; }, i * 220); return 1.2; }
+    SFX[name](arg);
+  } finally { sound.on = was; }
+  return { nova: 1.5, bh: 2.3, crunch: 2.9, pull: 1.3, comet: 1, align: 0.9, discover: 0.9 }[name] || 0.6;
+}
+const sfxList = document.getElementById("protoSfxList");
+const sfxBtns = PROTO_SFX.map(([name, label, note, arg]) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.innerHTML = label + (note ? `<small>${note}</small>` : "");
+  b.addEventListener("click", () => protoPlay(name, arg));
+  sfxList.appendChild(b);
+  return b;
+});
+let sfxAllTimer = null;
+document.getElementById("protoSfx").addEventListener("click", () => { document.getElementById("protoSfxModal").hidden = false; });
+document.getElementById("protoSfxClose").addEventListener("click", () => {
+  clearTimeout(sfxAllTimer); sfxBtns.forEach(b => b.classList.remove("playing"));
+  document.getElementById("protoSfxModal").hidden = true;
+});
+document.getElementById("protoSfxAll").addEventListener("click", () => {
+  clearTimeout(sfxAllTimer);
+  let k = 0;
+  const next = () => {
+    sfxBtns.forEach(b => b.classList.remove("playing"));
+    if (k >= PROTO_SFX.length) return;
+    const [name, , , arg] = PROTO_SFX[k];
+    sfxBtns[k].classList.add("playing");
+    sfxBtns[k].scrollIntoView({ block: "nearest" });
+    const len = protoPlay(name, arg);
+    k++;
+    sfxAllTimer = setTimeout(next, (len + 0.5) * 1000);
+  };
+  next();
+});
 document.getElementById("protoObsAll").addEventListener("click", () => {
   for (const o of OBS) obsRecord(o.id);
   save(); render();
