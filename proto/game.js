@@ -3,6 +3,7 @@
 const GAME_VERSION = 5;
 const CHANGELOG = [
   { v: 5, date: "試作", items: [
+    "【試作版】星雲を一度でも出すと、星屑ショップの自動購入がLv5（星雲も自動で買う）まで上げられるようになる",
     "【試作版】説明を整理。画面には一言だけ置いて、詳しい説明は「？」から。新しい仕組みが初めて出たときは解説カードが1回出る。設定タブの「宇宙の手引き」で全部読める",
     "【試作版】ブラックホール周期の節目を追加。周期の星屑が条件の1/64で流れ星2倍、1/16で5つ目の物質「星雲」、1/4で彗星（つかまえると次の超新星の星屑×2）。ブラックホールで消える",
     "【試作版】部品にそれぞれ損を付けた。加速の軸は1周の効果も半分、共鳴の石は付けた円盤が止まる（直列のとき、その円盤の力だけ ×5）",
@@ -258,8 +259,9 @@ const UPGRADES = [
     cost: lv => 1 + lv,               effect: lv => lv === 0 ? "なし" : `直後の塵の生産 ×${afterglowPeakAt(lv)}` },
   { id: "compress", name: "圧縮",       desc: "1個ごとの値上がりがゆるやかになる", max: 5,
     cost: lv => 5 * Math.pow(2, lv),  effect: lv => `値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%` },
-  { id: "auto",     name: "自動購入",   desc: "下の段から順に、自動で買ってくれるようになる", max: 4,
-    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? "なし" : TIERS.slice(0, lv).map(t => t.name).join("・") + (lv >= 4 ? "（星雲も）" : "") },
+  // 星雲を一度でも出すと、Lv5（星雲も自動で買う）まで上げられるようになる
+  { id: "auto",     name: "自動購入",   desc: "下の段から順に、自動で買ってくれるようになる", get max() { return S && S.nebulaSeen ? 5 : 4; },
+    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? "なし" : TIERS.slice(0, lv).map(t => t.name).join("・") },
   { id: "memory",   name: "恒星の記憶", desc: "超新星でもらえる星屑が増える。端数は確率で+1", max: 3,
     cost: lv => [20, 50, 120][lv],    effect: lv => `獲得する星屑 ×${memMultAt(lv)}` },
 ];
@@ -299,6 +301,7 @@ function freshState() {
     bought: [1, 0, 0, 0, 0],
     cycleMsSeen: 0,     // この周期で知らせた節目の数
     cometBoost: false,  // 彗星をつかまえた：次の超新星の星屑 ×2
+    nebulaSeen: false,  // 星雲を一度でも出したか（自動購入のLv5が解放される。ずっと残る）
     helpSeen: null,     // もう出した解説カード（null＝まだ決めていない）
     stardust: 0,        // 手持ちの星屑（ショップで使う）
     stardustTotal: 0,   // これまでに手に入れた星屑の合計（次の層で使う予定）
@@ -496,7 +499,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
+const META_KEYS = ["nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -563,7 +566,7 @@ function blackhole() {
 }
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
-const CRUNCH_KEYS = ["helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
+const CRUNCH_KEYS = ["nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -708,7 +711,7 @@ let protoStartArmed = 0;
 function protoStart() {
   // 2回押しで確定（今のセーブを上書きするので）
   if (Date.now() - protoStartArmed > 4000) { protoStartArmed = Date.now(); toast("今の進み具合を上書きするよ。もう一度押すと始まる"); return; }
-  const keep = { flashOn: S.flashOn, notation: S.notation, hintOn: S.hintOn, seenVersion: S.seenVersion, helpSeen: S.helpSeen };
+  const keep = { flashOn: S.flashOn, notation: S.notation, hintOn: S.hintOn, seenVersion: S.seenVersion, helpSeen: S.helpSeen, nebulaSeen: S.nebulaSeen };
   S = Object.assign(freshState(), keep, {
     blackholes: 5, bhSeen: true, novaSeen: true, supernovas: 300, stardustTotal: 5000,
     mass: 12, massTotal: 40, autoOn: true, autoNovaOn: true, autoNovaAt: 1,
@@ -746,8 +749,7 @@ function buyUpgrade(u) {
 }
 
 // この段が今、自動購入されているか（表示用）
-// 自動購入Lv4（最大）なら、周期の節目で出てくる星雲も買う
-const autoActive = i => (i < lvl("auto") || (i === 4 && lvl("auto") >= 4)) && S.autoOn && !lawNoAuto();
+const autoActive = i => i < lvl("auto") && S.autoOn && !lawNoAuto();
 // 自動購入：解放された段を、上の段から順に買う。ただし1回の買い物は今の塵のAUTO_BUDGET以下だけ
 let autoTimer = 0;
 function autoBuy(dt) {
@@ -757,7 +759,7 @@ function autoBuy(dt) {
   if (autoTimer < 0.5) return;
   autoTimer = 0;
   buyingAuto = true;
-  for (let i = (n >= 4 ? TIERS.length : n) - 1; i >= 0; i--) {
+  for (let i = Math.min(n, TIERS.length) - 1; i >= 0; i--) {
     for (let guard = 0; guard < 200; guard++) {
       if (!unlocked(i) || price(i) > S.dust * AUTO_BUDGET) break;
       buy(i, 1);
@@ -1622,7 +1624,7 @@ const HELP = [
     card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを起こすと消えて、次の周期でまた順番に出てくる。",
     body: `
 <p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
-<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）<br>・1/4：流れ星が彗星になる。つかまえると次の超新星の星屑 ×2</p>
+<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が買える（銀河を生む）。一度でも出すと、自動購入がLv5まで上げられるようになって、星雲も自動で買える<br>・1/4：流れ星が彗星になる。つかまえると次の超新星の星屑 ×2</p>
 <p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
   { id: "crunch", title: "ビッグクランチ",
     unlock: () => S.crunchSeen,
@@ -1760,7 +1762,11 @@ function checkCycleMs() {
   if (n > (S.cycleMsSeen || 0)) {
     const m = CYCLE_MS[n - 1];
     S.cycleMsSeen = n;
-    toast(`周期の節目！ ${m.desc}`);
+    if (m.id === "nebula" && !S.nebulaSeen) {
+      S.nebulaSeen = true;
+      buildShop(); // 自動購入の上限が変わるので作り直す
+      toast("周期の節目！ 5つ目の物質「星雲」が出てきた。星屑ショップの自動購入がLv5まで上げられるようになった（星雲も自動で買う）");
+    } else toast(`周期の節目！ ${m.desc}`);
   }
 }
 function render() {
