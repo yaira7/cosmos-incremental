@@ -1128,9 +1128,9 @@ function buildShop() {
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
       <button class="buy sd"><span>強化</span><small class="num"></small></button>`;
-    row.querySelector("button").addEventListener("click", () => { buyUpgrade(u); render(); });
+    row.querySelector("button.buy").addEventListener("click", () => { buyUpgrade(u); render(); });
     wrap.appendChild(row);
-    shopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button"), cost: row.querySelector("small") });
+    shopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
   });
 }
 function renderShop() {
@@ -1176,9 +1176,10 @@ function buildBH() {
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
       <button class="buy mass"><span>強化</span><small class="num"></small></button>`;
-    row.querySelector("button").addEventListener("click", () => { buyMassUpgrade(u); render(); });
+    // 説明の中に？ボタンがあるので、強化ボタンは .buy で探す
+    row.querySelector("button.buy").addEventListener("click", () => { buyMassUpgrade(u); render(); });
     mw.appendChild(row);
-    mshopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button"), cost: row.querySelector("small") });
+    mshopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
   });
 }
 // ===== 直列の表示 =====
@@ -1763,15 +1764,18 @@ function renderCycleMs() {
 
 // 節目に届いたら知らせる（超新星で星屑が入ったときに届く）
 function checkCycleMs() {
+  if (!S.nebulaSeen && msOn("nebula")) {
+    S.nebulaSeen = true;
+    buildShop(); // 自動購入の上限が変わるので作り直す
+    toast("5つ目の物質「星雲」が出てきた。星屑ショップの自動購入がLv5まで上げられるようになった（星雲も自動で買う）");
+    if (S.cycleMsSeen < 2) S.cycleMsSeen = 2; // 同じ節目のお知らせを重ねて出さない
+    return;
+  }
   const n = msCount();
   if (n > (S.cycleMsSeen || 0)) {
     const m = CYCLE_MS[n - 1];
     S.cycleMsSeen = n;
-    if (m.id === "nebula" && !S.nebulaSeen) {
-      S.nebulaSeen = true;
-      buildShop(); // 自動購入の上限が変わるので作り直す
-      toast("周期の節目！ 5つ目の物質「星雲」が出てきた。星屑ショップの自動購入がLv5まで上げられるようになった（星雲も自動で買う）");
-    } else toast(`周期の節目！ ${m.desc}`);
+    toast(`周期の節目！ ${m.desc}`);
   }
 }
 function render() {
