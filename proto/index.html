@@ -191,6 +191,12 @@ body {
 .ms-mark.on { background: var(--accent); }
 #bhMsText b { color: var(--accent); }
 /* 彗星：周期の節目（条件の1/2）から。青白く大きく、尾も長い */
+/* 流星群の流れ星：小さめ。つかまえたら弾けて消える */
+.shower-star { transition: opacity 0.25s; }
+.shower-star::before { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+.shower-star::after { width: 50px; }
+.shower-star .ss-ring, .shower-star .ss-label { display: none; }
+.shower-star.caught { opacity: 0; }
 .shooting-star.comet::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; background: #e8f6ff; box-shadow: 0 0 18px 8px #7fc8ff; }
 .shooting-star.comet::after { width: 130px; height: 4px; margin-top: -2px; background: linear-gradient(to left, #9fd8ff, transparent); }
 .shooting-star.comet.rtl::after { background: linear-gradient(to right, #9fd8ff, transparent); }
@@ -726,7 +732,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版（生まれかけのブラックホール）・p3。本編とはセーブが別だよ</div>
+<div class="proto-bar">試作版・p5（本編とセーブは別）</div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -970,6 +976,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p3"></script>
+<script src="game.js?v=p5"></script>
 </body>
 </html>

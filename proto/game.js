@@ -58,12 +58,14 @@ const TIERS = [
 // ===== ブラックホール周期の節目 =====
 const COMET_CHANCE = 0.2; // 節目のあと、流れ星が彗星になる確率
 const COMET_NOVAS = 5;    // 彗星の効果（星屑 ×2）が続く超新星の回数
+const SHOWER_TIME = 25;   // 流星群が続く秒数（彗星のもう1つの効果）
+const SHOWER_REWARD = 15; // 流星群の流れ星を1つつかまえるごとに、塵の産出の何秒分がもらえるか
 // その周期で集めた星屑が、ブラックホールの条件の何割かを超えると、周期の間だけ何かが出てくる
 // 星屑は周期の後半に一気に増えるので、割合は 1/64・1/16・1/4 と離しておく（時間で見るとだいたい等間隔になる）
 const CYCLE_MS = [
   { id: "stars2", frac: 1 / 64, name: "流れ星が2倍", desc: "流れ星が2倍の頻度で来る" },
   { id: "nebula", frac: 1 / 16, name: "星雲",       desc: "5つ目の物質「星雲」が形成できるようになる（銀河を産出する）" },
-  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "ときどき流れ星の代わりに彗星が来る。つかまえると次の5回の超新星の星屑 ×2" },
+  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "ときどき流れ星の代わりに彗星が来る。つかまえると、星屑 ×2 か流星群のどちらかが起きる" },
 ];
 // 倍率UPの節目：最初は10個。そこから間隔が25, 50, 75…と広がる（10, 35, 85, 160, 260…）
 const FIRST_MILESTONE = 10;
@@ -1236,8 +1238,9 @@ function showAlignBanner() {
 }
 function renderAlignChip() {
   const cc = $("cometChip");
-  cc.hidden = !(S.cometBoost > 0);
-  if (!cc.hidden) cc.textContent = `彗星 ×2 あと${S.cometBoost}回`;
+  cc.hidden = !(S.cometBoost > 0) && !shower;
+  if (shower) cc.textContent = `流星群 ${showerLeft()}秒・${shower.caught}個`;
+  else if (!cc.hidden) cc.textContent = `彗星 ×2 あと${S.cometBoost}回`;
   const chip = $("alignChip");
   chip.hidden = !aligned();
   if (aligned()) chip.textContent = `直列中 ×${alignMult()}`;
@@ -1678,7 +1681,7 @@ const HELP = [
     card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを作ると消えて、次の周期でまた順番に出てくる。",
     body: `
 <p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
-<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が形成できる（銀河を産出する）。一度でも出すと、自動形成がLv5まで上げられるようになって、星雲も自動で形成できる<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると次の${COMET_NOVAS}回の超新星の星屑 ×2（残っていれば足される）</p>
+<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が形成できる（銀河を産出する）。一度でも出すと、自動形成がLv5まで上げられるようになって、星雲も自動で形成できる<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると、次の${COMET_NOVAS}回の超新星の星屑 ×2（残っていれば足される）か、${SHOWER_TIME}秒の流星群のどちらかが起きる。流星群の流れ星は、1つつかまえるごとに塵の産出${SHOWER_REWARD}秒分</p>
 <p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
   { id: "crunch", title: "ビッグクランチ",
     unlock: () => S.crunchSeen,
@@ -2609,8 +2612,11 @@ function catchStar() {
   scheduleStar(performance.now());
   S.starsCaught = (S.starsCaught || 0) + 1;
   if (wasComet) {
-    S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
-    toast(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`);
+    // 彗星は2つのうちどちらか：星屑×2か、流星群（本物の流星群も、彗星が残したちりから生まれる）
+    if (Math.random() < 0.5) {
+      S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
+      toast(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`);
+    } else startShower();
     render();
     return;
   }
@@ -2627,6 +2633,54 @@ function catchStar() {
   render();
 }
 
+// ===== 流星群（彗星のあと、しばらく流れ星がたくさん流れる） =====
+let shower = null;             // { until, next, caught, gained, items: [{el, start, ltr, y0, y1, dur}] }
+function startShower() {
+  const now = performance.now();
+  shower = { until: now + SHOWER_TIME * 1000, next: now + 300, caught: 0, gained: 0, items: [] };
+  toast(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`);
+}
+function updateShower(now) {
+  if (!shower) return;
+  const wrap = $("shootingStar").parentElement;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  // 終わるまでは0.4〜1秒ごとに1つ流れてくる
+  if (now < shower.until && now >= shower.next && !document.hidden) {
+    shower.next = now + 400 + Math.random() * 600;
+    const el = document.createElement("button");
+    el.className = "shooting-star shower-star";
+    el.setAttribute("aria-label", "流れ星をつかまえる");
+    const it = { el, start: now, ltr: Math.random() < 0.5, y0: Math.random() * 0.5, y1: 0.3 + Math.random() * 0.6, dur: 2200 + Math.random() * 1600 };
+    el.classList.toggle("rtl", !it.ltr);
+    el.addEventListener("pointerdown", e => { e.preventDefault(); catchShowerStar(it); });
+    wrap.appendChild(el);
+    shower.items.push(it);
+  }
+  for (const it of shower.items) {
+    const p = (now - it.start) / it.dur;
+    if (p >= 1) { it.gone = true; it.el.remove(); continue; }
+    const x = it.ltr ? -0.1 + 1.2 * p : 1.1 - 1.2 * p;
+    const y = it.y0 + (it.y1 - it.y0) * p;
+    it.el.style.transform = `translate(${x * w - 22}px, ${y * h - 22}px)`;
+  }
+  shower.items = shower.items.filter(it => !it.gone);
+  if (now >= shower.until && !shower.items.length) {
+    toast(shower.caught ? `流星群が終わった！ ${shower.caught}個つかまえて、塵 +${fmt(shower.gained)}` : "流星群が終わった");
+    shower = null;
+  }
+}
+function catchShowerStar(it) {
+  if (it.gone || !shower) return;
+  it.gone = true;
+  it.el.classList.add("caught");
+  setTimeout(() => it.el.remove(), 250);
+  const g = dustPerSec() * SHOWER_REWARD;
+  S.dust += g;
+  shower.caught++; shower.gained += g;
+  S.starsCaught = (S.starsCaught || 0) + 1;
+}
+const showerLeft = () => shower ? Math.max(0, Math.ceil((shower.until - performance.now()) / 1000)) : 0;
+
 // ===== ゲームループ =====
 let lastUI = 0, lastSave = 0;
 function loop(now) {
@@ -2640,6 +2694,7 @@ function loop(now) {
 
   drawUniverse(now);
   updateStar(now);
+  updateShower(now);
   if (!$("panel-bh").hidden) drawBH(now);
   if (now - lastUI > 100) { render(); lastUI = now; }
   if (now - lastSave > 10000) { save(); lastSave = now; }
