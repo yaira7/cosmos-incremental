@@ -222,7 +222,7 @@ function advanceRings(dt, live) {
       S.alignLeft = Math.max(0, len - (k1 - k));
       S.alignCount = (S.alignCount || 0) + 1;
       countStat("aligns");
-      if (live) { alignFlashAt = performance.now(); showAlignBanner(); }
+      if (live) { alignFlashAt = performance.now(); showAlignBanner(); sfx("align"); }
     }
   }
 }
@@ -322,6 +322,10 @@ const milestoneMultAt = lv => Math.pow(MILESTONE_MULT, 1 + lv * 0.15);
 const SN_GAIN_SCALE = 10;     // 星屑がもう1つ増えるのに、恒星が何倍必要か
 const OFFLINE_CAP = 24 * 3600; // 留守中に進む最大秒数
 const SAVE_KEY = "cosmos-save-proto"; // 試作版は本編とセーブを分ける
+// 効果音の設定（端末ごと。くわしくは「効果音」のところ）。読み込みの途中で音を鳴らそうとしても困らないように、ここで先に決めておく
+const SOUND_KEY = SAVE_KEY + "-sound";
+let sound = { on: null, vol: 0.6 };
+try { const v = JSON.parse(localStorage.getItem(SOUND_KEY)); if (v && typeof v === "object") Object.assign(sound, v); } catch (e) {}
 
 // ===== 記録 =====
 const HIST_MAX = { nova: 10, bh: 5, crunch: 5 };
@@ -532,7 +536,9 @@ function buy(i, count) {
   if (ok && !buyingAuto) {
     const t = performance.now();
     pulseAt = t;
-    if (msInfo(S.bought[i]).n > msBefore) msPulseAt = t;
+    const msAfter = msInfo(S.bought[i]).n;
+    if (msAfter > msBefore) { msPulseAt = t; sfx("milestone", msAfter); }
+    else sfx("buy");
   }
   return ok;
 }
@@ -578,6 +584,7 @@ function supernova(silent, auto) {
     awayNova.n++; awayNova.t += S.runTime; awayNova.g += sg;
   } else {
     pushHist("nova", { no: S.supernovas + 1, t: Math.round(S.runTime * 10) / 10, g: sg, auto: auto ? 1 : 0 });
+    sfx(auto ? "novaAuto" : "nova");
     if (S.runTime >= 1) S.stats.best.novaRate = Math.max(S.stats.best.novaRate || 0, sg / S.runTime * 60);
   }
   markFirst("nova");
@@ -619,6 +626,7 @@ function autoNova(silent) {
 function blackhole() {
   const g = massGainFor(S.cycleStardust);
   if (g <= 0) return;
+  sfx("bh");
   pushHist("bh", { no: S.blackholes + 1, t: Math.round(S.bhTime), novas: S.bhNovas, g: safeNum(g) });
   markFirst("bh");
   countStat("bh");
@@ -657,6 +665,7 @@ function bigCrunch() {
   const g = seedGainFor(S.runPeak);
   if (g <= 0 || !crunchMassOk()) return;
   const choose = S.chooseOnCrunch !== false;
+  sfx("crunch");
   pushHist("crunch", { no: S.crunches + 1, t: Math.round(S.crunchTime), bhs: S.blackholes, g: safeNum(g) });
   markFirst("crunch");
   resetUniverse({ seeds: S.seeds + g, crunches: S.crunches + 1 });
@@ -767,6 +776,7 @@ function pullLaw() {
   else if (before < LAW_MAX) { S.cards[card.id] = before + 1; result = "up"; }
   else { S.seeds += GACHA_COST; result = "max"; } // 最大レベルのダブりは種を返す
   S.lastPull = { id: card.id, result, lv: S.cards[card.id] };
+  sfx("pull", rar);
   countStat("pulls");
   save();
   return S.lastPull;
@@ -791,6 +801,7 @@ function buyMassUpgrade(u) {
   if (S.mass < c) return;
   S.mass -= c;
   S.mup[u.id] = lv + 1;
+  sfx("shop");
   save();
 }
 
@@ -804,6 +815,7 @@ function buyUpgrade(u) {
   if (S.stardust < c) return;
   S.stardust -= c;
   S.up[u.id] = lv + 1;
+  sfx("shop");
   save();
 }
 
@@ -1450,7 +1462,7 @@ function applyEquip() {
   }
   S.equip = draftEquip.slice();
   draftEquip = null;
-  if (changed) { toast("部品を付け替えた！ 付け替えた円盤は、区切りのいい刻から回り出す"); save(); }
+  if (changed) { sfx("equip"); toast("部品を付け替えた！ 付け替えた円盤は、区切りのいい刻から回り出す"); save(); }
 }
 function setDraft(i, id) {
   if (id) for (let j = 0; j < 3; j++) if (draftEquip[j] === id) draftEquip[j] = null; // 同じ部品は1つだけ
@@ -2273,12 +2285,18 @@ function syncSettings() {
   document.querySelectorAll("#hintSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === S.hintOn));
   document.querySelectorAll("#flashSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === (S.flashOn !== false)));
   document.querySelectorAll("#chooseSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === (S.chooseOnCrunch !== false)));
+  document.querySelectorAll("#soundSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === !!sound.on));
+  $("soundVol").value = Math.round(sound.vol * 100);
+  $("soundVolRow").hidden = !sound.on;
 }
 document.querySelectorAll("#notationSeg button").forEach(b => b.addEventListener("click", () => { S.notation = b.dataset.v; syncSettings(); render(); }));
 document.querySelectorAll("#speedSeg button").forEach(b => b.addEventListener("click", () => { S.speed = Number(b.dataset.v); syncSettings(); }));
 document.querySelectorAll("#hintSeg button").forEach(b => b.addEventListener("click", () => { S.hintOn = b.dataset.v === "on"; syncSettings(); render(); }));
 document.querySelectorAll("#flashSeg button").forEach(b => b.addEventListener("click", () => { S.flashOn = b.dataset.v === "on"; syncSettings(); }));
 document.querySelectorAll("#chooseSeg button").forEach(b => b.addEventListener("click", () => { S.chooseOnCrunch = b.dataset.v === "on"; syncSettings(); }));
+document.querySelectorAll("#soundSeg button").forEach(b => b.addEventListener("click", () => setSound(b.dataset.v === "on")));
+$("soundVol").addEventListener("input", () => { sound.vol = $("soundVol").value / 100; saveSound(); if (master) master.gain.value = sound.vol * 0.6; });
+$("soundVol").addEventListener("change", () => { sfxAt.milestone = 0; sfx("milestone", 3); }); // 手を離したら、その大きさで1回鳴らす
 
 $("exportBtn").addEventListener("click", () => {
   const box = $("saveText");
@@ -2341,6 +2359,119 @@ function toast(msg) {
 }
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// ===== 効果音 =====
+// 音のファイルは使わず、その場で合成する（軽い・レトロな電子音）。
+// 音の設定（sound）はファイルの最初のほうで読み込んでいる。端末ごとに保存（セーブを別の端末に移しても、その端末の設定のまま）。on: null は「まだ聞いていない」
+function saveSound() { try { localStorage.setItem(SOUND_KEY, JSON.stringify(sound)); } catch (e) {} }
+let actx = null, master = null;
+function audio() {
+  if (!sound.on) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC(); } catch (e) { return null; }
+    master = actx.createGain();
+    master.connect(actx.destination);
+  }
+  master.gain.value = sound.vol * 0.6;
+  if (actx.state === "suspended") actx.resume().catch(() => {});
+  return actx;
+}
+// スマホのブラウザは、画面を触るまで音を出せないので、触ったときに音の準備をする
+document.addEventListener("pointerdown", () => { if (sound.on) audio(); }, { capture: true, passive: true });
+// 音を1つ鳴らす（t0：何秒後に鳴らすか、f2：最後の高さ（すべらせる）、type：音色）
+function tone(f, o = {}) {
+  const a = actx, t = a.currentTime + (o.t0 || 0), dur = o.dur || 0.12, vol = o.vol || 0.2;
+  const osc = a.createOscillator(), g = a.createGain();
+  osc.type = o.type || "sine";
+  osc.frequency.setValueAtTime(f, t);
+  if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + (o.attack || 0.006));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(master);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+// ザーッという音（爆発や吸い込み用）。高い音から低い音へフィルターをすべらせる
+let noiseBuf = null;
+function noise(o = {}) {
+  const a = actx, t = a.currentTime + (o.t0 || 0), dur = o.dur || 0.5;
+  if (!noiseBuf) {
+    noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = noiseBuf;
+  f.type = o.high ? "highpass" : "lowpass";
+  f.frequency.setValueAtTime(o.f || 2000, t);
+  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(o.vol || 0.3, t + (o.attack || 0.01));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+const PENTA = [0, 2, 4, 7, 9]; // ドレミソラ（どこから並べても気持ちよく聞こえる音階）
+const note = k => 523.25 * Math.pow(2, (Math.floor(k / 5) * 12 + PENTA[((k % 5) + 5) % 5]) / 12); // k=0 が「ド」
+const SFX = {
+  buy:        () => tone(660, { f2: 880, dur: 0.06, type: "triangle", vol: 0.12 }),
+  milestone:  n => { const k = Math.min(n, 12); tone(note(k), { dur: 0.14, vol: 0.16 }); tone(note(k + 2), { t0: 0.08, dur: 0.22, vol: 0.16 }); },
+  shop:       () => { tone(880, { dur: 0.06, type: "square", vol: 0.08 }); tone(1320, { t0: 0.06, dur: 0.1, type: "square", vol: 0.08 }); },
+  nova:       () => {
+    noise({ f: 2400, f2: 150, dur: 1.4, vol: 0.45 });
+    tone(220, { f2: 50, dur: 0.9, vol: 0.4 });
+    for (let i = 0; i < 7; i++) tone(1400 + Math.random() * 1800, { t0: 0.15 + i * 0.09, dur: 0.35, vol: 0.05 });
+  },
+  novaAuto:   () => { noise({ f: 1400, f2: 250, dur: 0.4, vol: 0.12 }); tone(330, { f2: 120, dur: 0.3, vol: 0.08 }); },
+  bh:         () => { tone(200, { f2: 32, dur: 2.2, vol: 0.45, attack: 0.3 }); noise({ f: 900, f2: 60, dur: 2, vol: 0.25, attack: 0.4 }); },
+  crunch:     () => {
+    for (let i = 0; i < 8; i++) tone(1760 / Math.pow(1.3, i), { t0: i * 0.11, dur: 0.18, type: "triangle", vol: 0.08 });
+    noise({ t0: 0.95, f: 3200, f2: 80, dur: 1.8, vol: 0.5 });
+    tone(110, { t0: 0.95, f2: 40, dur: 1.4, vol: 0.45 });
+  },
+  align:      () => { tone(1318.5, { dur: 0.7, vol: 0.1 }); tone(1975.5, { t0: 0.05, dur: 0.8, vol: 0.08 }); },
+  starAppear: () => { tone(2093, { dur: 0.25, vol: 0.08 }); tone(2637, { t0: 0.09, dur: 0.3, vol: 0.07 }); },
+  catch:      () => [0, 2, 4, 5].forEach((k, i) => tone(note(k + 5), { t0: i * 0.06, dur: 0.18, type: "triangle", vol: 0.1 })),
+  comet:      () => { [0, 2, 4, 5, 7].forEach((k, i) => tone(note(k + 3), { t0: i * 0.07, dur: 0.3, type: "triangle", vol: 0.1 })); noise({ t0: 0.1, f: 5000, high: true, dur: 0.8, vol: 0.06 }); },
+  showerStart: () => tone(400, { f2: 1600, dur: 0.6, vol: 0.08, type: "triangle" }),
+  showerCatch: n => tone(note(4 + (n % 10)), { dur: 0.16, vol: 0.1, type: "triangle" }),
+  discover:   () => [[784, 0], [988, 0.1], [1175, 0.2], [1568, 0.32]].forEach(([f, t0], i) => tone(f, { t0, dur: i === 3 ? 0.5 : 0.12, type: "square", vol: 0.1 })),
+  ufo:        () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 900 : 700, { t0: i * 0.08, dur: 0.08, type: "square", vol: 0.07 }); },
+  probe:      () => { tone(1200, { dur: 0.07, type: "square", vol: 0.07 }); tone(1200, { t0: 0.14, dur: 0.07, type: "square", vol: 0.07 }); },
+  pull:       rar => {
+    tone(400, { f2: 1200, dur: 0.3, vol: 0.08, type: "triangle" });
+    const fan = rar === "e" ? [0, 2, 4, 5, 7] : rar === "r" ? [0, 2, 4] : [2];
+    fan.forEach((k, i) => tone(note(k + 3), { t0: 0.32 + i * 0.08, dur: 0.25, type: "square", vol: 0.05 }));
+    if (rar === "e") noise({ t0: 0.3, f: 6000, high: true, dur: 1, vol: 0.06 });
+  },
+  equip:      () => { noise({ f: 3000, high: true, dur: 0.04, vol: 0.12 }); tone(1500, { t0: 0.03, dur: 0.04, type: "square", vol: 0.04 }); },
+};
+// 同じ音が続けて鳴りすぎないように、音ごとに最短の間隔を決める（ミリ秒）
+const SFX_GAP = { buy: 45, milestone: 120, novaAuto: 1500, starAppear: 500, showerCatch: 60, align: 1000 };
+const sfxAt = {};
+function sfx(name, arg) {
+  if (!sound.on || document.hidden) return;
+  try { // 音が鳴らせなくても、ゲームは止めない
+    if (offlineRunning) return;
+    const now = performance.now();
+    if (now - (sfxAt[name] || -1e9) < (SFX_GAP[name] || 0)) return;
+    if (!audio()) return;
+    sfxAt[name] = now;
+    SFX[name](arg);
+  } catch (e) {}
+}
+function setSound(on) {
+  sound.on = on;
+  saveSound();
+  if (on) { audio(); sfx("discover"); }
+  syncSettings();
+}
+$("soundYes").addEventListener("click", () => { $("soundAsk").hidden = true; setSound(true); });
+$("soundNo").addEventListener("click", () => { $("soundAsk").hidden = true; setSound(false); });
+// 初めて開いたときに、音を鳴らすか聞く
+if (sound.on === null) $("soundAsk").hidden = false;
+
 function flash(dark) {
   const f = $("flash");
   if (reduceMotion || S.flashOn === false) return;
@@ -2618,6 +2749,7 @@ function spawnVisitor(now, force) {
   el.className = "visitor v-" + id;
   el.setAttribute("aria-label", OBS.find(o => o.id === id).name);
   el.hidden = false;
+  sfx(id === "ufo" ? "ufo" : "probe");
 }
 function updateVisitor(now) {
   const el = $("visitor");
@@ -2724,6 +2856,7 @@ function showObs(id, { fresh, line }) {
   const o = OBS.find(x => x.id === id);
   if (!o) return;
   $("obsEyebrow").textContent = fresh ? "図鑑に記録した！" : "宇宙の図鑑";
+  if (fresh) sfx("discover");
   $("obsName").textContent = o.name;
   $("obsDesc").textContent = o.desc;
   $("obsLine").hidden = !line;
@@ -3132,6 +3265,7 @@ function updateStar(now) {
     el.classList.toggle("comet", star.comet);
     el.classList.toggle("labeled", (S.starsCaught || 0) < STAR_LABEL_UNTIL);
     el.hidden = false;
+    sfx("starAppear");
     // まだ一度もつかまえたことがなければ、何ができるかを知らせる
     if (!S.starsCaught) toast("流れ星が来た！ タップするといいことがある");
   }
@@ -3147,6 +3281,7 @@ function catchStar() {
   const el = $("shootingStar");
   if (!star) return;
   const wasComet = star.comet;
+  sfx(wasComet ? "comet" : "catch");
   star = null;
   el.hidden = true;
   scheduleStar(performance.now());
@@ -3184,6 +3319,7 @@ let shower = null;             // { until, next, caught, gained, items: [{el, st
 function startShower() {
   const now = performance.now();
   shower = { until: now + SHOWER_TIME * 1000, next: now + 300, caught: 0, gained: 0, items: [] };
+  sfx("showerStart");
   toast(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`);
 }
 function updateShower(now) {
@@ -3225,6 +3361,7 @@ function catchShowerStar(it) {
   const g = dustPerSec() * SHOWER_REWARD;
   S.dust += g;
   shower.caught++; shower.gained += g;
+  sfx("showerCatch", shower.caught);
   if (obsRecord("shower")) queueObs("shower"); // 流星群が終わってから出す
   S.starsCaught = (S.starsCaught || 0) + 1;
 }

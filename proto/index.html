@@ -212,6 +212,11 @@ body {
 .obs-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; background: none; font-family: inherit; text-align: left; line-height: 1.5; }
 button.obs-item { cursor: pointer; }
 button.obs-item:active { background: var(--bg); }
+/* 音を鳴らすか聞くポップアップ（いちばん上に出す） */
+.sound-ask { z-index: 21; }
+.sound-ask-btns { display: grid; gap: 8px; margin-top: 14px; }
+.sound-ask-btns button { min-height: 44px; margin-top: 0 !important; }
+#soundVol { width: 140px; accent-color: var(--accent); }
 /* 図鑑の絵のポップアップ */
 .obs-modal { z-index: 19; }
 .obs-box { max-width: 360px; text-align: center; }
@@ -770,7 +775,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p12（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button></div>
+<div class="proto-bar">試作版・p13（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -795,6 +800,17 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
     <button class="action help-more" id="helpBack" hidden>手引きにもどる</button>
     <button class="nova" id="helpOk">OK</button>
+  </div>
+</div>
+
+<div class="update-notice sound-ask" id="soundAsk" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="soundAskTitle">
+    <h2 class="chooser-title" id="soundAskTitle">音を鳴らす？</h2>
+    <p class="help-card">超新星爆発や流れ星をつかまえたときなどに、効果音が鳴るよ。あとから設定タブでも変えられる。</p>
+    <div class="sound-ask-btns">
+      <button class="nova" id="soundYes">鳴らす</button>
+      <button class="action" id="soundNo">鳴らさない</button>
+    </div>
   </div>
 </div>
 
@@ -979,6 +995,17 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     </div>
   </div>
   <div class="setting">
+    <div><p>効果音</p><p class="desc">超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定</p></div>
+    <div class="seg" id="soundSeg">
+      <button data-v="on">ON</button>
+      <button data-v="off">OFF</button>
+    </div>
+  </div>
+  <div class="setting" id="soundVolRow">
+    <div><p>音の大きさ</p></div>
+    <input type="range" id="soundVol" min="0" max="100" step="5" aria-label="音の大きさ">
+  </div>
+  <div class="setting">
     <div><p>画面のフラッシュ</p><p class="desc">手で超新星爆発やビッグクランチを起こしたとき、ブラックホールを作ったときに画面を光らせるか。自動超新星では光らない</p></div>
     <div class="seg" id="flashSeg">
       <button data-v="on">ON</button>
@@ -1028,7 +1055,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p12"></script>
+<script src="game.js?v=p13"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 document.getElementById("protoObsAll").addEventListener("click", () => {
