@@ -2608,6 +2608,10 @@ function spawnVisitor(now, force) {
   // 来る場所と向きは毎回ばらばら
   visitor = { id, start: now, dur: VISITORS[id].dur, ltr: Math.random() < 0.5, y: 0.1 + Math.random() * 0.6,
     pt: crossPath(true), a0: Math.random() * Math.PI * 2, dir: Math.random() < 0.5 ? 1 : -1 };
+  // 大きい絵（PCなど）では進む道のりが長いので、そのぶん長くいる（速さをスマホとそろえる。最大2倍）
+  const wrapEl = $("visitor").parentElement, vw = wrapEl.clientWidth, vh = wrapEl.clientHeight;
+  const far = id === "ufo" ? pathInfo(visitor.pt, vw, vh).len : 1.2 * vw;
+  visitor.dur *= Math.max(1, Math.min(2, far / (1.2 * VISIT_BASE_W)));
   const el = $("visitor");
   el.className = "visitor v-" + id;
   el.setAttribute("aria-label", OBS.find(o => o.id === id).name);
@@ -2948,7 +2952,12 @@ function glow(x, y, core, halo, t) {
 // ===== 流れ星 =====
 // 遊んでいる間だけ、ときどき宇宙を横切る。タップすると、ランダムでいいことがある
 const STAR_MIN_GAP = 60, STAR_MAX_GAP = 150; // 次の流れ星までの秒数（実時間）
-const STAR_DURATION = 9;                     // 画面を横切る秒数
+const STAR_DURATION = 9;                     // 画面を横切る秒数（スマホの目安）
+// 速さは「1秒に何px進むか」で決める（時間で決めると、絵が大きいPCでは速く見えてしまうので）。
+// ただし大きな画面でいつまでも残らないように、画面にいる時間は5〜14秒におさめる
+const STAR_SPEED = 55, STAR_MIN_SEC = 5, STAR_MAX_SEC = 14;
+const SHOWER_SPEED = 160;                    // 流星群の流れ星の速さ（px毎秒）
+const VISIT_BASE_W = 390;                    // 訪問者の時間はこの幅の絵に合わせてある（大きい絵では長くいる）
 const STAR_LABEL_UNTIL = 3;                  // この回数つかまえるまでは「タップ！」の文字を出す
 // 宇宙を横切る道すじ：左・右・上のどこかから入って、反対側へ抜ける（いつも同じ角から来ないように）
 // bottom: true なら下から上へ抜ける道もある（UFO用）。返す座標は絵の幅・高さを1とした割合
@@ -2980,7 +2989,7 @@ function updateStar(now) {
     const wrap = el.parentElement;
     const pt = crossPath(false), info = pathInfo(pt, wrap.clientWidth, wrap.clientHeight);
     // 速さをそろえる（短い道すじは早く抜ける。でも押せるように最低でも6割の時間はいる）
-    const dur = STAR_DURATION * 1000 * Math.max(0.6, Math.min(1.2, info.len / (1.2 * wrap.clientWidth)));
+    const dur = 1000 * Math.max(STAR_MIN_SEC, Math.min(STAR_MAX_SEC, info.len / STAR_SPEED));
     star = { start: now, pt, dur, comet: msOn("comet") && Math.random() < cometChance() };
     el.style.setProperty("--ang", info.ang.toFixed(1) + "deg");
     el.classList.toggle("comet", star.comet);
@@ -3048,7 +3057,7 @@ function updateShower(now) {
     el.className = "shooting-star shower-star";
     el.setAttribute("aria-label", "流れ星をつかまえる");
     const pt = crossPath(false), info = pathInfo(pt, w, h);
-    const it = { el, start: now, pt, dur: (2200 + Math.random() * 1600) * Math.max(0.6, Math.min(1.2, info.len / (1.2 * w))) };
+    const it = { el, start: now, pt, dur: 1000 * Math.max(1.8, Math.min(5, info.len / (SHOWER_SPEED * (0.8 + Math.random() * 0.4)))) };
     el.style.setProperty("--ang", info.ang.toFixed(1) + "deg");
     el.addEventListener("pointerdown", e => { e.preventDefault(); catchShowerStar(it); });
     wrap.appendChild(el);
