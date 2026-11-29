@@ -1,6 +1,6 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 9; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
+const GAME_VERSION = 9; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
   { v: 9, date: "11/29", items: [
     "スマホでも、下にスクロールしたときにタブ（物質・超新星・ブラックホール…）が上に残るようにした。下の方でタブを切り替えると、新しいタブの一番上から表示される",
@@ -1097,7 +1097,7 @@ function applyOfflineInner(seconds) {
   }
   const gained = S.dust - before;
   if (S.supernovas > novasBefore) {
-    toast(`留守中に超新星が ${S.supernovas - novasBefore} 回起きた`);
+    toast(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`);
     return;
   }
   if (gained > 0) {
@@ -1686,7 +1686,7 @@ const HELP = [
     card: "ビッグクランチ：宇宙を一点に潰して作り直す。条件は「1回の周回で塵を大量に貯める」と「質量を持っておく」の2つ。宇宙の種が手に入る。",
     body: `
 <p><b>起こすと</b><br>物質・星屑・質量・ショップ・円盤がすべてリセットされて、宇宙の種が手に入る。</p>
-<p><b>条件1：1回の周回で塵 1e50</b><br>超新星をはさまない1回の周回で貯める必要がある。自動超新星を止めて、1回の周回をじっくり育てよう。塵がさらに100億倍になるごとに、種が+1。</p>
+<p><b>条件1：1回の周回で塵 1e50</b><br>超新星爆発をはさまない1回の周回で貯める必要がある。自動超新星を止めて、1回の周回をじっくり育てよう。塵がさらに100億倍になるごとに、種が+1。</p>
 <p><b>条件2：質量を${CRUNCH_MASS}持っている</b><br>質量ショップで使うと減る。どこかで「貯める側」に切り替えよう。</p>` },
   { id: "laws", title: "法則カードとガチャ",
     unlock: () => S.crunches > 0,
