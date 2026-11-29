@@ -1,7 +1,11 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 10; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 11; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 11, date: "11/29", items: [
+    "セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める",
+    "書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした",
+  ] },
   { v: 10, date: "11/29", items: [
     "宇宙の絵の天体をタップすると「観測」できるようにした。まだ観測していない天体には照準が出る。観測すると「宇宙の図鑑」に記録されて、1つにつき塵の産出 +1%（設定タブから図鑑が見られる）",
     "ときどき探査機（小惑星探査機・外宇宙探査機・宇宙望遠鏡）やUFOが飛んでくるようになった。タップすると図鑑に記録",
@@ -1028,7 +1032,7 @@ function applySave(d) {
 
 // 書き出し：JSONを小文字と数字だけの文字列にしたもの（「COSMOS2:」から始まる）
 // 大文字・小文字が変わっても読めるように、base32（0-9とa-zの一部）を使う。
-// 前の形式（「COSMOS1:」+ base64）も読み込める
+// 前の形式（「COSMOS1:」+ base64）も読み込める。今の書き出しは下の「COSMOS3:」（短くしたもの）
 const SAVE_PREFIX = "COSMOS2:";
 const OLD_PREFIX = "COSMOS1:";
 const B32 = "0123456789abcdefghjkmnpqrstvwxyz";
@@ -1055,17 +1059,169 @@ function b32decode(str) {
   }
   return new Uint8Array(out);
 }
+// ===== 書き出しを短くする（「COSMOS3:」から始まる） =====
+// 1. 最初のままの項目は書かない（読み込むときに初期値で埋め直す）
+// 2. 項目名を短い記号にする（SAVE_WORDS の何番目か）
+// 3. 同じ形の記録が並ぶところ（履歴）は、項目名を1回だけ書く
+// 4. 細かすぎる桁を丸める（小数と、とても大きい数だけ。日時や回数はそのまま）
+// 5. LZW で縮めてから、大文字・小文字が変わっても読める base32 にする
+// 6. 最後に確かめ用の2文字を付ける（写し間違いで1文字欠けたり変わったりしたら、読み込まずに知らせる）
+// ※ SAVE_WORDS は並び替え・削除をしないこと（前の書き出しが読めなくなる）。新しい項目名は末尾に足す。
+//   表に無い項目名も「~名前」の形で書かれるので、足し忘れても壊れはしない（少し長くなるだけ）
+const SAVE_PREFIX3 = "COSMOS3:";
+const SAVE_WORDS = [
+  "dust", "amt", "bought", "cycleMsSeen", "cometBoost", "nebulaSeen", "firstPullDone", "obs",
+  "helpSeen", "stardust", "stardustTotal", "supernovas", "up", "glow", "gravity", "afterglow",
+  "compress", "auto", "memory", "autoOn", "afterglowMax", "memV2", "compV2", "novaSeen",
+  "cycleStardust", "mass", "massTotal", "blackholes", "bhSeen", "rings", "mup", "ring1", "ring2",
+  "p_fast", "p_weight", "p_reso", "p_odd", "autoNova", "keepAuto", "autoNovaOn", "bhNotified",
+  "windBoost", "runPeak", "crunchNotified", "seeds", "cards", "laws", "crunches", "crunchSeen",
+  "pity", "lastPull", "lawDraft", "choosing", "chooseOnCrunch", "flashOn", "starsCaught",
+  "seenVersion", "costV3", "hintOn", "autoNovaAt", "runTime", "bhTime", "koku", "ringPause",
+  "alignLeft", "alignCount", "equip", "bhNovas", "crunchTime", "hist", "nova", "bh", "crunch",
+  "stats", "play", "away", "first", "total", "aligns", "pulls", "best", "novaRate", "bhCycle",
+  "totalSince", "runBestRate", "runLastBase", "runJumpRate", "last", "notation", "speed", "no", "t",
+  "g", "n", "novas", "bhs", "at", "old", "legacy", "id", "result", "lv", "dense", "spin", "meteor",
+  "cheap", "heavy", "light", "cold", "young", "swell", "silent", "near", "bright", "longal", "sync",
+  "cometu", "earlyneb", "alignu", "remnant", "rock", "bigrock", "planet", "moon", "ring", "moons4",
+  "star", "orbits3", "orbits6", "galaxy", "arms4", "sparkle", "nebula", "nebula5", "remnant2",
+  "shooting", "comet", "shower", "probe_ast", "probe_deep", "telescope", "ufo",
+];
+const wordCode = i => {
+  const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return i < 52 ? A[i] : A[Math.floor(i / 52) - 1] + A[i % 52];
+};
+const WORD_TO_CODE = new Map(SAVE_WORDS.map((w, i) => [w, wordCode(i)]));
+const CODE_TO_WORD = new Map(SAVE_WORDS.map((w, i) => [wordCode(i), w]));
+const isPlainObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+// 初期値と同じところを取り除く
+function saveDiff(a, b) {
+  if (!isPlainObj(a)) return JSON.stringify(a) === JSON.stringify(b) ? undefined : a;
+  const o = {};
+  for (const k in a) {
+    const d = saveDiff(a[k], isPlainObj(b) ? b[k] : undefined);
+    if (d === undefined) continue;
+    if (isPlainObj(d) && !Object.keys(d).length && isPlainObj(b) && isPlainObj(b[k])) continue;
+    o[k] = d;
+  }
+  return o;
+}
+// 省いたところを初期値で埋める
+function saveFill(base, d) {
+  for (const k in d) {
+    if (isPlainObj(d[k]) && isPlainObj(base[k])) saveFill(base[k], d[k]);
+    else base[k] = d[k];
+  }
+  return base;
+}
+const renameKeys = (v, f) => Array.isArray(v) ? v.map(x => renameKeys(x, f))
+  : isPlainObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [f(k), renameKeys(x, f)])) : v;
+const toCode = k => WORD_TO_CODE.get(k) || "~" + k;
+const fromCode = k => k[0] === "~" ? k.slice(1) : (CODE_TO_WORD.get(k) || k);
+// [{no:1,t:2},{no:2,t:3}] → {"@":["no","t"], r:[[1,2],[2,3]]}
+function packRows(v) {
+  if (Array.isArray(v)) {
+    if (v.length > 1 && v.every(isPlainObj)) {
+      const keys = [...new Set(v.flatMap(Object.keys))];
+      return { "@": keys, r: v.map(x => keys.map(k => x[k] === undefined ? null : packRows(x[k]))) };
+    }
+    return v.map(packRows);
+  }
+  if (isPlainObj(v)) { const o = {}; for (const k in v) o[k] = packRows(v[k]); return o; }
+  return v;
+}
+function unpackRows(v) {
+  if (Array.isArray(v)) return v.map(unpackRows);
+  if (isPlainObj(v)) {
+    if (Array.isArray(v["@"]) && Array.isArray(v.r)) {
+      return v.r.map(row => { const o = {}; v["@"].forEach((k, i) => { if (row[i] !== null) o[k] = unpackRows(row[i]); }); return o; });
+    }
+    const o = {}; for (const k in v) o[k] = unpackRows(v[k]); return o;
+  }
+  return v;
+}
+const roundNum = (k, x) => typeof x === "number" && (!Number.isInteger(x) || Math.abs(x) >= 1e15) ? +x.toPrecision(8) : x;
+// LZW：文字（0〜255）の並びを、5ビットずつ base32 の文字にする
+function lzwEncode(str) {
+  const dict = new Map(); let size = 256, bits = 9, w = "", acc = 0, nb = 0, out = "";
+  for (let i = 0; i < 256; i++) dict.set(String.fromCharCode(i), i);
+  const put = code => {
+    acc = acc * (1 << bits) + code; nb += bits;
+    while (nb >= 5) { nb -= 5; const p = 2 ** nb; out += B32[Math.floor(acc / p) & 31]; acc %= p; }
+  };
+  for (const c of str) {
+    const wc = w + c;
+    if (dict.has(wc)) { w = wc; continue; }
+    put(dict.get(w));
+    dict.set(wc, size++);
+    if (size > (1 << bits) && bits < 16) bits++;
+    w = c;
+  }
+  if (w) put(dict.get(w));
+  if (nb > 0) out += B32[(acc * 2 ** (5 - nb)) & 31];
+  return out;
+}
+function lzwDecode(s) {
+  const dict = []; for (let i = 0; i < 256; i++) dict.push(String.fromCharCode(i));
+  let bits = 9, acc = 0, nb = 0, w = null, out = "";
+  for (const ch of s) {
+    const v = B32.indexOf(ch);
+    if (v < 0) throw new Error("char");
+    acc = acc * 32 + v; nb += 5;
+    if (nb < bits) continue;
+    nb -= bits; const p = 2 ** nb; const code = Math.floor(acc / p); acc %= p;
+    let e;
+    if (code < dict.length) e = dict[code];
+    else if (code === dict.length && w !== null) e = w + w[0];
+    else throw new Error("lzw");
+    out += e;
+    if (w !== null) dict.push(w + e[0]);
+    w = e;
+    if (dict.length + 1 > (1 << bits) && bits < 16) bits++;
+  }
+  return out;
+}
+// 確かめ用の2文字（FNV-1a の下10ビット）
+const saveCheck = str => { let h = 0x811c9dc5; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return B32[(h >>> 5) & 31] + B32[h & 31]; };
+const bytesToStr = b => { let s = ""; for (const x of b) s += String.fromCharCode(x); return s; };
+const strToBytes = s => Uint8Array.from(s, c => c.charCodeAt(0));
+function packSave() {
+  const t = JSON.parse(JSON.stringify(S));
+  delete t.last; // 読み込んだときに今の時刻になる
+  t.obs = Object.keys(t.obs || {}).filter(k => t.obs[k]); // 観測した日時は使っていないので、名前だけにする
+  const f = JSON.parse(JSON.stringify(freshState())); f.obs = [];
+  const d = saveDiff(t, f);
+  d.seenVersion = S.seenVersion; // 省くと「読み込んだ版の数字」になって、お知らせが出なくなるので必ず書く
+  if (d.obs) d.obs = d.obs.map(toCode).join(",");
+  const json = JSON.stringify(packRows(renameKeys(d, toCode)), roundNum);
+  const body = lzwEncode(bytesToStr(new TextEncoder().encode(json)));
+  return SAVE_PREFIX3 + body + saveCheck(body);
+}
+function unpackSave(text) {
+  const t = text.toLowerCase().replace(/o/g, "0").replace(/[il]/g, "1");
+  const body = t.slice(0, -2);
+  if (t.length < 3 || saveCheck(body) !== t.slice(-2)) throw new Error("check");
+  const json = new TextDecoder().decode(strToBytes(lzwDecode(body)));
+  const d = renameKeys(unpackRows(JSON.parse(json)), fromCode);
+  if (typeof d.obs === "string") {
+    const now = Date.now(), o = {};
+    for (const c of d.obs.split(",")) if (c) o[fromCode(c)] = now;
+    d.obs = o;
+  }
+  return saveFill(JSON.parse(JSON.stringify(freshState())), d);
+}
 function exportSave() {
   clampState();
-  const json = JSON.stringify(S);
-  return SAVE_PREFIX + b32encode(new TextEncoder().encode(json));
+  return packSave();
 }
 function importSave(text) {
   // 途中に改行や空白が入っても読めるようにする
   const t = text.replace(/\s+/g, "");
   const head = t.slice(0, 8).toUpperCase();
   let d;
-  if (head === SAVE_PREFIX) {
+  if (head === SAVE_PREFIX3) {
+    d = unpackSave(t.slice(8));
+  } else if (head === SAVE_PREFIX) {
     d = JSON.parse(new TextDecoder().decode(b32decode(t.slice(8))));
   } else if (head === OLD_PREFIX) {
     const body = t.slice(8);
@@ -2155,7 +2311,8 @@ $("importBtn").addEventListener("click", () => {
     toast(`読み込みました（星屑 ${fmt(S.stardust)}、超新星 ${S.supernovas}回）`);
     if (migrationNotes.length) showUpdateNotice();
   } catch (e) {
-    if (e && e.message === "case") toast("読み込めませんでした。文字の大文字・小文字が変わってしまっているみたい。元のゲームで「書き出す」をやり直して、新しい文字列を貼り付けてね");
+    if (e && e.message === "check") toast("読み込めませんでした。文字列の一部が欠けたり変わったりしているみたい。元のゲームで「書き出す」の文字列を全部コピーし直して、貼り付けてね");
+    else if (e && e.message === "case") toast("読み込めませんでした。文字の大文字・小文字が変わってしまっているみたい。元のゲームで「書き出す」をやり直して、新しい文字列を貼り付けてね");
     else toast("読み込めませんでした。「COSMOS」から始まる文字列を全部貼り付けてね");
   }
 });
