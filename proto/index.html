@@ -261,6 +261,7 @@ button.obs-item:active { background: var(--bg); }
 /* タブ */
 /* タブはスクロールしても上（塵の表示のすぐ下）に残す。--top-h は塵の表示の高さ（game.js で測る） */
 .proto-bar { background: #7F77DD; color: #fff; font-size: 12px; text-align: center; padding: 4px 8px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+.proto-btn { margin-left: 8px; padding: 2px 8px; border: 1px solid #fff; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
 .tab.locked { color: var(--muted); opacity: 0.55; }
 .tabs {
   position: sticky;
@@ -769,7 +770,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p11（本編とセーブは別）</div>
+<div class="proto-bar">試作版・p12（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1027,6 +1028,14 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p11"></script>
+<script src="game.js?v=p12"></script>
+<script>
+// 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
+document.getElementById("protoObsAll").addEventListener("click", () => {
+  for (const o of OBS) obsRecord(o.id);
+  save(); render();
+  toast(`図鑑を全部開けた（${obsCount()} / ${OBS.length}）。設定タブの「宇宙の図鑑」から見られる`);
+});
+</script>
 </body>
 </html>
