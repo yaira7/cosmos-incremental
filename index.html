@@ -608,6 +608,15 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .row-actions .help-q-row { margin: 0 auto 0 0; align-self: center; }
 .part-open-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
 .part-open-row .sub-btn { margin: 0; flex: 1; }
+.book-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.book-btn { min-height: 48px; }
+.stat-h { font-size: 14px; margin: 14px 0 6px; color: var(--accent); }
+.stat-h:first-child { margin-top: 0; }
+.stat-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stat-t th { text-align: left; font-weight: 400; color: var(--muted); padding: 5px 0; border-top: 1px solid var(--line); }
+.stat-t td { text-align: right; padding: 5px 0 5px 8px; border-top: 1px solid var(--line); }
+.stat-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+.stat-note { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
 .guide-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
 .guide-item { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 8px; }
 .guide-item.locked { color: var(--muted); cursor: default; }
@@ -729,6 +738,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <p class="help-card" id="helpCard" hidden></p>
     <div class="help-body" id="helpBody"></div>
     <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
+    <button class="action help-more" id="helpBack" hidden>手引きにもどる</button>
     <button class="nova" id="helpOk">OK</button>
   </div>
 </div>
@@ -886,8 +896,10 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </section>
 
 <section class="panel" id="panel-settings" hidden>
-  <h2 class="shop-title">宇宙の手引き</h2>
-  <div class="guide-list" id="guideList"></div>
+  <div class="book-btns">
+    <button class="action book-btn" id="guideBtn">宇宙の手引き</button>
+    <button class="action book-btn" id="statsBtn">宇宙の記録</button>
+  </div>
   <div class="setting">
     <div><p>数字の表記</p><p class="desc">略記は K / M / B…、指数は 1.23e45</p></div>
     <div class="seg" id="notationSeg">
@@ -945,6 +957,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

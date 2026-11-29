@@ -1,7 +1,13 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 5; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
+const GAME_VERSION = 6; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
 const CHANGELOG = [
+  { v: 6, date: "11/29", items: [
+    "法則カードを8種類追加（近い節目・明るい星雲・長い直列・そろう軌道・彗星の宇宙・早い星雲・直列の宇宙・なごりの宇宙）。全部で18種類",
+    "ガチャの最初の1回は、レア以上が確定するようにした",
+    "「回る円盤」で、流れ星も少し早く来るようにした（ブラックホールの前でも効く）",
+    "設定タブに「宇宙の記録」を追加。遊んだ時間・回数・初めて届いたとき・一番の記録が見られる。「宇宙の手引き」もボタンから開くようにした",
+  ] },
   { v: 5, date: "11/29", items: [
     "降着円盤が新しくなった。円盤の1周は「刻」で数える。回っている円盤が全部同時に1周し終わると「直列」が起きて、しばらく円盤の力が3倍になる",
     "「円盤を加速」をなくして、質量ショップで「部品」を買えるようにした。部品は円盤に1つずつ付けられて、回り方や強さが変わる（加速の軸・重り・共鳴の石、ブラックホール5回で上級の部品も）",
@@ -142,12 +148,16 @@ const lapValueWith = part => {
 };
 const resoOn = () => S.equip.some((p, i) => p === "p_reso" && ringActive(i));
 // 直列のときの倍率：共鳴の石を付けた円盤だけ大きい
-const RESO_MULT = () => 3 + 2 * Math.max(1, mlvl("p_reso"));
-const alignMultWith = (i, eq) => eq[i] === "p_reso" ? RESO_MULT() : 3;
-const alignMult = () => 3;
-const alignLen = () => ALIGN_KOKU;
+const ALIGN_BASE = () => law("sync") ? 4 + law("sync") : 3; // 直列のときの倍率（そろう軌道で上がる）
+const RESO_MULT = () => ALIGN_BASE() + 2 * Math.max(1, mlvl("p_reso"));
+const alignMultWith = (i, eq) => eq[i] === "p_reso" ? RESO_MULT() : ALIGN_BASE();
+const alignMult = () => ALIGN_BASE();
+const alignLen = () => ALIGN_KOKU + law("longal");
 const aligned = () => S.alignLeft > 0;
-const ringMult = i => ringActive(i) ? 1 + RINGS[i].per * ringLaps(i) * (aligned() ? alignMultWith(i, S.equip) : 1) : 1;
+// 直列の宇宙：直列していないときは円盤の効果がない
+const ringMult = i => !ringActive(i) ? 1
+  : law("alignu") && !aligned() ? 1
+  : 1 + RINGS[i].per * lawLap() * ringLaps(i) * (aligned() ? alignMultWith(i, S.equip) : 1);
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const lcm = (a, b) => a / gcd(a, b) * b;
 // 直列の間隔（刻）。円盤が2つ以上回っていないと直列は起きない
@@ -187,6 +197,7 @@ function advanceRings(dt, live) {
       const len = Math.min(alignLen(), alignEvery(act.map(ringPeriodK)) / 2);
       S.alignLeft = Math.max(0, len - (k1 - k));
       S.alignCount = (S.alignCount || 0) + 1;
+      countStat("aligns");
       if (live) { alignFlashAt = performance.now(); showAlignBanner(); }
     }
   }
@@ -210,7 +221,7 @@ const RARITY = {
 // good / bad は説明文。効果そのものは下の law〜 関数で計算する
 const LAWS = [
   { id: "dense",  rar: "c", name: "濃い塵",     good: lv => `塵の生産 ×${1 + lv}` },
-  { id: "spin",   rar: "c", name: "回る円盤",   good: lv => `1刻が短くなる（円盤の回転 ×${(1 + 0.2 * lv).toFixed(1)}）` },
+  { id: "spin",   rar: "c", name: "回る円盤",   good: lv => `1刻が短くなる（円盤の回転 ×${(1 + 0.2 * lv).toFixed(1)}）。流れ星も少し早く来る` },
   { id: "meteor", rar: "c", name: "流れ星の夜", good: lv => `流れ星が出る間隔 ×${Math.pow(0.85, lv).toFixed(2)}` },
   { id: "cheap",  rar: "c", name: "安い星",     good: lv => `値上がり幅 −${5 * lv}%` },
   { id: "heavy",  rar: "r", name: "重い宇宙",   good: lv => `節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}`, bad: "値上がり幅 +30%" },
@@ -219,6 +230,15 @@ const LAWS = [
   { id: "young",  rar: "e", name: "若い宇宙",   good: lv => `超新星の星屑 ×${2 + lv}`, bad: "超新星に必要な恒星 ×10" },
   { id: "swell",  rar: "e", name: "膨らむ宇宙", good: lv => `ブラックホールの質量 +${lv}`, bad: "ブラックホールに必要な星屑 ×2" },
   { id: "silent", rar: "e", name: "静かな宇宙", good: lv => `塵の生産 ×${5 + 2 * lv}`, bad: "自動購入が効かない" },
+  // ここから下はバージョン6で追加（直列・部品・周期の節目・星雲・彗星につながるカード）
+  { id: "near",     rar: "c", name: "近い節目",   good: lv => `周期の節目に必要な星屑 ×${Math.pow(0.8, lv).toFixed(2)}` },
+  { id: "bright",   rar: "c", name: "明るい星雲", good: lv => `星雲の生産 ×${1 + lv}` },
+  { id: "longal",   rar: "c", name: "長い直列",   good: lv => `直列が続く時間 +${lv}刻` },
+  { id: "sync",     rar: "r", name: "そろう軌道", good: lv => `直列のときの倍率 ×3 → ×${4 + lv}`, bad: "円盤の1周ごとの効果 ×0.7" },
+  { id: "cometu",   rar: "r", name: "彗星の宇宙", good: lv => `彗星になる確率 ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`, bad: "流れ星が出る間隔 ×1.5" },
+  { id: "earlyneb", rar: "r", name: "早い星雲",   good: lv => `星雲が周期の最初から出てくる。星雲の生産 ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`, bad: "ブラックホールに必要な星屑 ×1.5" },
+  { id: "alignu",   rar: "e", name: "直列の宇宙", good: lv => `直列中に起こした超新星の星屑 ×${2 + lv}`, bad: "直列していないとき、円盤の効果がない" },
+  { id: "remnant",  rar: "e", name: "なごりの宇宙", good: lv => `超新星しても、物質（岩〜銀河）が${5 + 5 * lv}%残る`, bad: "超新星の星屑 ×0.5" },
 ];
 const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
@@ -229,9 +249,10 @@ const lawUpper  = () => law("light") ? 2 + law("light") : 1;
 const lawMs     = () => law("heavy") ? 1.2 + 0.1 * law("heavy") : 1;
 const lawGrowth = () => (law("cheap") ? 1 - 0.05 * law("cheap") : 1) * (law("heavy") ? 1.3 : 1);
 const lawSpin   = () => (law("spin") ? 1 + 0.2 * law("spin") : 1) * (law("cold") ? 2 + 0.5 * law("cold") : 1);
-const lawSnGain = () => law("young") ? 2 + law("young") : 1;
+const lawSnGain = () => (law("young") ? 2 + law("young") : 1) * (law("remnant") ? 0.5 : 1)
+  * (law("alignu") && aligned() ? 2 + law("alignu") : 1);
 const snReq     = () => SN_REQ_BASE * (law("young") ? 10 : 1);
-const bhReqMult = () => law("swell") ? 2 : 1;
+const bhReqMult = () => (law("swell") ? 2 : 1) * (law("earlyneb") ? 1.5 : 1);
 // ブラックホールに必要な星屑は、起こすたびに倍になる（100 → 200 → 400 → 800、そこから先は800のまま）。
 // ビッグクランチで回数が0に戻るので、また100から。
 // 周期の後半で星屑が一気に増えるので、要求が低いままだと「届いたらすぐ起こす」が損な選択になるため
@@ -240,7 +261,11 @@ const FIRST_BH_REQ = 30;     // 最初のブラックホール（宇宙ごと）
 const FIRST_BH_MASS = 2;    // 最初のブラックホールでもらえる質量の最低保証（中間の円盤がすぐ買えるように）
 const bhReq     = () => ((S.blackholes || 0) === 0 ? FIRST_BH_REQ : BH_REQ_BASE * Math.pow(2, Math.min(S.blackholes, BH_REQ_STEPS))) * bhReqMult();
 const lawMassBonus = () => law("swell");
-const lawStarGap = () => law("meteor") ? Math.pow(0.85, law("meteor")) : 1;
+const lawStarGap = () => (law("meteor") ? Math.pow(0.85, law("meteor")) : 1) * (law("spin") ? Math.pow(0.93, law("spin")) : 1) * (law("cometu") ? 1.5 : 1);
+const lawNebula = () => (law("bright") ? 1 + law("bright") : 1) * (law("earlyneb") ? 1 + 0.5 * (law("earlyneb") - 1) : 1);
+const lawMsFrac = () => law("near") ? Math.pow(0.8, law("near")) : 1;
+const lawLap = () => law("sync") ? 0.7 : 1;
+const cometChance = () => law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE;
 const lawNoAuto  = () => law("silent") > 0;
 // ビッグクランチの回数でもらえるマイルストーン
 const CRUNCH_MILESTONES = [
@@ -279,7 +304,9 @@ const HIST_MAX = { nova: 10, bh: 5, crunch: 5 };
 const freshHist = () => ({ nova: [], bh: [], crunch: [] });
 // play: 画面を開いていた時間（秒）、away: 閉じていた時間（秒、上限なし）
 // first: 初めて超新星・ブラックホール・ビッグクランチに届いたときの { play, away, at(日時) }
-const freshStats = () => ({ play: 0, away: 0, first: {} });
+// total：合計の回数（ブラックホール・直列・ガチャ。バージョン6から数える）／best：一番の記録
+const freshStats = () => ({ play: 0, away: 0, first: {}, total: { bh: 0, aligns: 0, pulls: 0 }, best: { novaRate: 0, bhCycle: 0 }, totalSince: 6 });
+function countStat(k) { S.stats.total[k] = (S.stats.total[k] || 0) + 1; }
 let histVer = 0; // 履歴が変わったら増やす（表示の作り直し用）
 function pushHist(kind, entry) {
   const list = S.hist[kind] || (S.hist[kind] = []);
@@ -304,6 +331,7 @@ function freshState() {
     cycleMsSeen: 0,     // この周期で知らせた節目の数
     cometBoost: 0,      // 彗星の効果が残っている超新星の回数（星屑 ×2）
     nebulaSeen: false,  // 星雲を一度でも出したか（自動購入のLv5が解放される。ずっと残る）
+    firstPullDone: false, // ガチャを一度でも引いたか（最初の1回はレア以上確定）
     helpSeen: null,     // もう出した解説カード（null＝まだ決めていない）
     stardust: 0,        // 手持ちの星屑（ショップで使う）
     stardustTotal: 0,   // これまでに手に入れた星屑の合計（次の層で使う予定）
@@ -384,7 +412,7 @@ const diskMult = i => i === 0 ? ringMult(0) : ringMult(1);           // 降着�
 // 流れ星の「追い風」：決まった秒数だけ塵の生産が上がる
 const WIND_TIME = 30, WIND_MULT = 3;
 const windMult = i => i === 0 && S.windBoost > 0 ? WIND_MULT : 1;
-const lawMult = i => i === 0 ? lawRock() : lawUpper();
+const lawMult = i => i === 0 ? lawRock() : lawUpper() * (i === 4 ? lawNebula() : 1);
 const mult = i => msMult(i) * glowMult(i) * afterglowMult(i) * diskMult(i) * windMult(i) * lawMult(i);
 // ===== 数字の安全装置 =====
 // JavaScriptの数値は約1.8e308を超えると「Infinity（∞）」になり、0×∞ = NaN などで計算が壊れる。
@@ -423,7 +451,11 @@ const maxAffordable = i => {
   if (n > 0 && bulkCost(i, n) > S.dust) n--; // 丸め誤差で1個多く出たとき用
   return Math.max(0, n);
 };
-const msOn = id => { const m = CYCLE_MS.find(x => x.id === id); return S.blackholes > 0 && S.cycleStardust >= bhReq() * m.frac; };
+const msOn = id => {
+  if (id === "nebula" && law("earlyneb")) return true; // 早い星雲：周期の最初から
+  const m = CYCLE_MS.find(x => x.id === id);
+  return S.blackholes > 0 && S.cycleStardust >= bhReq() * m.frac * lawMsFrac();
+};
 const msCount = () => CYCLE_MS.filter(m => msOn(m.id)).length;
 const tierShown = i => i < 4 || msOn("nebula");
 const unlocked = i => tierShown(i) && (i === 0 || S.bought[i - 1] > 0);
@@ -431,7 +463,7 @@ const dustPerSec = () => rateOf(0);
 // 恒星がsnReq()で1つ、その10倍で2つ、100倍で3つ…
 const snBase = () => S.amt[2] >= snReq() ? Math.floor(Math.log(S.amt[2] / snReq()) / Math.log(SN_GAIN_SCALE)) + 1 : 0;
 const snExpected = () => snBase() * memMultAt(lvl("memory")) * ringMult(2) * lawSnGain();   // 端数込みの獲得量
-const snGain = () => Math.floor(snExpected());                      // 最低保証の獲得量
+const snGain = () => Math.max(snBase() > 0 ? 1 : 0, Math.floor(snExpected())); // 最低保証の獲得量（届いていれば最低1）
 // 表示用：端数があるときは「3〜4」のように幅で出す
 const snGainText = () => {
   const x = snExpected(), lo = Math.floor(x), hi = Math.ceil(x);
@@ -501,7 +533,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
+const META_KEYS = ["firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -518,6 +550,7 @@ function supernova(silent, auto) {
     awayNova.n++; awayNova.t += S.runTime; awayNova.g += sg;
   } else {
     pushHist("nova", { no: S.supernovas + 1, t: Math.round(S.runTime * 10) / 10, g: sg, auto: auto ? 1 : 0 });
+    if (S.runTime >= 1) S.stats.best.novaRate = Math.max(S.stats.best.novaRate || 0, sg / S.runTime * 60);
   }
   markFirst("nova");
   if (!silent && !auto) toast(S.supernovas === 0
@@ -527,9 +560,15 @@ function supernova(silent, auto) {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
     cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
   });
+  const prevAmt = S.amt.slice();
   S = Object.assign(freshState(), keep);
   S.afterglow = glowLen;
   S.afterglowMax = glowLen;
+  // なごりの宇宙：物質の一部が残る（買った数は0に戻るので、値段は安いまま）
+  if (law("remnant")) {
+    const keepRate = (5 + 5 * law("remnant")) / 100;
+    for (let i = 0; i < 4; i++) S.amt[i] = Math.max(S.amt[i], Math.floor(prevAmt[i] * keepRate));
+  }
   if (!silent && !auto) { flash(); save(); }
 }
 
@@ -554,6 +593,8 @@ function blackhole() {
   if (g <= 0) return;
   pushHist("bh", { no: S.blackholes + 1, t: Math.round(S.bhTime), novas: S.bhNovas, g: safeNum(g) });
   markFirst("bh");
+  countStat("bh");
+  if (S.bhTime > 0 && (!S.stats.best.bhCycle || S.bhTime < S.stats.best.bhCycle)) S.stats.best.bhCycle = Math.round(S.bhTime);
   const up = freshUp();
   if (mlvl("keepAuto")) up.auto = lvl("auto");
   const keep = Object.assign(keepMeta(), {
@@ -568,7 +609,7 @@ function blackhole() {
 }
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
-const CRUNCH_KEYS = ["nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
+const CRUNCH_KEYS = ["firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -680,7 +721,11 @@ function pullLaw() {
   if (S.seeds < GACHA_COST) return null;
   S.seeds -= GACHA_COST;
   let rar;
+  // 最初の1回はレア以上確定（コモンだけだと法則の楽しさが伝わりにくいので）
+  const first = !S.firstPullDone;
+  S.firstPullDone = true;
   if (S.pity >= PITY - 1) rar = "e";
+  else if (first) rar = Math.random() * (RARITY.r.weight + RARITY.e.weight) < RARITY.e.weight ? "e" : "r";
   else {
     let x = Math.random() * 100;
     rar = x < RARITY.e.weight ? "e" : x < RARITY.e.weight + RARITY.r.weight ? "r" : "c";
@@ -694,6 +739,7 @@ function pullLaw() {
   else if (before < LAW_MAX) { S.cards[card.id] = before + 1; result = "up"; }
   else { S.seeds += GACHA_COST; result = "max"; } // 最大レベルのダブりは種を返す
   S.lastPull = { id: card.id, result, lv: S.cards[card.id] };
+  countStat("pulls");
   save();
   return S.lastPull;
 }
@@ -868,6 +914,8 @@ function applySave(d) {
       histVer++;
       S.stats = Object.assign(freshStats(), d.stats || {});
       S.stats.first = Object.assign({}, S.stats.first);
+      S.stats.total = Object.assign({ bh: 0, aligns: 0, pulls: 0 }, S.stats.total);
+      S.stats.best = Object.assign({ novaRate: 0, bhCycle: 0 }, S.stats.best);
       if (!d.stats) {
         // 記録を始める前のセーブ：もう届いている段階は「記録なし」にしておく（次に起こした時を初回と数えないように）
         S.stats.legacy = true;
@@ -894,6 +942,7 @@ function applySave(d) {
       if (!Array.isArray(d.rings)) S.rings = [0, 0, 0];
       if (!Array.isArray(d.equip)) S.equip = [null, null, null];
       if (!d.helpSeen) markKnownHelp();
+      if (d.firstPullDone === undefined) S.firstPullDone = Object.keys(S.cards || {}).length > 0;
       // 円盤が刻になる前のセーブ：周回数はそのままだけど、1周ごとの効果が変わったことを知らせる
       if (d.koku === undefined && (d.blackholes > 0) && Array.isArray(d.rings) && d.rings.some(x => x > 0)) {
         migrationNotes.push("降着円盤の仕組みが変わりました（刻・直列・部品）。円盤の周回数はそのままですが、中間と外側の円盤の1周ごとの効果が変わったので、円盤の倍率が少し下がることがあります。");
@@ -1171,7 +1220,7 @@ function buildBH() {
 function showAlignBanner() {
   if (S.flashOn === false) return; // 演出オフの設定に従う
   const b = $("alignBanner");
-  $("alignBannerSub").textContent = resoOn() ? `円盤の力 ×3・共鳴 ×${RESO_MULT()}` : `円盤の力 ×3`;
+  $("alignBannerSub").textContent = resoOn() ? `円盤の力 ×${ALIGN_BASE()}・共鳴 ×${RESO_MULT()}` : `円盤の力 ×${ALIGN_BASE()}`;
   b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
 }
 function renderAlignChip() {
@@ -1190,7 +1239,7 @@ function renderAlign() {
   const bar = $("alignBar"), txt = $("alignText");
   box.classList.toggle("on", aligned());
   if (aligned()) {
-    txt.innerHTML = `<b>直列中！</b> 円盤の上乗せ分が ×3${resoOn() ? `（共鳴の石の円盤は ×${RESO_MULT()}）` : ""}`;
+    txt.innerHTML = `<b>直列中！</b> 円盤の上乗せ分が ×${ALIGN_BASE()}${resoOn() ? `（共鳴の石の円盤は ×${RESO_MULT()}）` : ""}`;
     bar.style.width = Math.min(100, S.alignLeft / alignLen() * 100) + "%";
   } else if (!a) {
     txt.textContent = "円盤が2つ以上回ると、全部が同時に1周し終わったときに「直列」が起きる";
@@ -1267,7 +1316,7 @@ function renderPartEditor(force) {
   const cmp = !newL ? "回っている円盤が2つ以上ないと直列は起きない"
     : (nowL === newL ? `直列は <b>${newL}刻ごと</b>（今と同じ）`
     : `直列は ${nowL}刻ごと → <b>${newL}刻ごと</b>${newL < nowL ? "（増える）" : "（減る）"}`)
-      + `<br><span class="pe-sub">直列している時間：だいたい ${Math.round(Math.min(ALIGN_KOKU, newL / 2) / newL * 100)}%</span>`;
+      + `<br><span class="pe-sub">直列している時間：だいたい ${Math.round(Math.min(alignLen(), newL / 2) / newL * 100)}%</span>`;
   // 刻の表（各円盤が1周し終わる刻に印、全部そろう刻はピンク）
   const cols = Math.max(12, Math.min(48, newL || 24));
   let grid = `<div class="pe-grid" style="grid-template-columns: 64px repeat(${cols}, minmax(0, 1fr))">`;
@@ -1633,7 +1682,7 @@ const HELP = [
     trigger: () => S.crunches > 0 && !S.choosing,
     card: "宇宙の種でガチャを引くと、法則カードが出る。カードを付けると、次の宇宙のルールが変わる。いいことと悪いことがセットのカードもある。",
     body: `
-<p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
+<p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。最初の1回はレア以上が確定。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
 <p><b>法則の枠</b><br>付けられるカードの数には限りがある。ビッグクランチの回数で増える。</p>
 <p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>` },
   { id: "offline", title: "留守中",
@@ -1655,6 +1704,7 @@ function openHelp(id, asCard) {
   $("helpBody").innerHTML = h.body;
   $("helpBody").hidden = !!asCard;
   $("helpMore").hidden = !asCard;
+  $("helpBack").hidden = !helpFromGuide;
   $("helpModal").hidden = false;
 }
 function closeHelp() {
@@ -1678,13 +1728,43 @@ function markKnownHelp() {
   for (const h of HELP) if (h.trigger && h.trigger()) S.helpSeen[h.id] = 1;
 }
 // 設定タブの「宇宙の手引き」
-function renderGuide() {
-  const key = HELP.map(h => h.unlock() ? 1 : 0).join("");
-  if (renderGuide.key === key) return;
-  renderGuide.key = key;
-  $("guideList").innerHTML = HELP.map(h => h.unlock()
-    ? `<button class="guide-item" data-help="${h.id}">${h.title}</button>`
-    : `<button class="guide-item locked" disabled>？？？</button>`).join("");
+// 設定タブの「宇宙の手引き」：ポップアップで項目を並べる。項目を開いたら「手引きにもどる」で戻れる
+let helpFromGuide = false;
+function openGuide() {
+  helpOpen = "guide";
+  helpFromGuide = false;
+  $("helpTitle").textContent = "宇宙の手引き";
+  $("helpCard").hidden = true;
+  $("helpMore").hidden = true;
+  $("helpBack").hidden = true;
+  $("helpBody").hidden = false;
+  $("helpBody").innerHTML = `<div class="guide-list">${HELP.map(h => h.unlock()
+    ? `<button class="guide-item" data-help="${h.id}" data-from-guide="1">${h.title}</button>`
+    : `<button class="guide-item locked" disabled>？？？</button>`).join("")}</div>`;
+  $("helpModal").hidden = false;
+}
+// 設定タブの「宇宙の記録」
+function openStats() {
+  helpOpen = "stats";
+  $("helpTitle").textContent = "宇宙の記録";
+  $("helpCard").hidden = true;
+  $("helpMore").hidden = true;
+  $("helpBack").hidden = true;
+  $("helpBody").hidden = false;
+  const st = S.stats, tot = st.total || {}, best = st.best || {};
+  const row = (k, v) => `<tr><th>${k}</th><td class="num">${v}</td></tr>`;
+  const firstText = f => !f ? "まだ" : f.old ? "記録なし" : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">うち開いていた ${fmtDur(f.play)}</span>`;
+  $("helpBody").innerHTML = `
+<h3 class="stat-h">遊んだ時間</h3>
+<table class="stat-t">${row("開いていた時間", fmtDur(st.play))}${row("閉じていた時間（留守中）", fmtDur(st.away))}${row("合計", fmtDur(st.play + st.away))}</table>
+<h3 class="stat-h">回数</h3>
+<table class="stat-t">${row("超新星", fmt(S.supernovas))}${row("ブラックホール", fmt(tot.bh || 0))}${row("ビッグクランチ", fmt(S.crunches || 0))}${row("直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${row("ガチャ", fmt(tot.pulls || 0))}</table>
+<h3 class="stat-h">初めて届いたとき<span class="stat-sub">（遊び始めてから）</span></h3>
+<table class="stat-t">${row("超新星", firstText(st.first.nova))}${row("ブラックホール", firstText(st.first.bh))}${row("ビッグクランチ", firstText(st.first.crunch))}</table>
+<h3 class="stat-h">一番の記録</h3>
+<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${row("一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
+<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、ブラックホール・直列・ガチャの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。</p>`;
+  $("helpModal").hidden = false;
 }
 
 // ===== 履歴の表示 =====
@@ -1769,7 +1849,6 @@ function checkCycleMs() {
 function render() {
   checkCycleMs();
   checkHelpCards();
-  if (!$("panel-settings").hidden) renderGuide();
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
@@ -1911,8 +1990,11 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
 document.addEventListener("click", e => {
   const q = e.target.closest("[data-help]");
-  if (q && !q.disabled) openHelp(q.dataset.help, false);
+  if (q && !q.disabled) { helpFromGuide = !!q.dataset.fromGuide; openHelp(q.dataset.help, false); }
 });
+$("guideBtn").addEventListener("click", openGuide);
+$("statsBtn").addEventListener("click", openStats);
+$("helpBack").addEventListener("click", openGuide);
 $("helpOk").addEventListener("click", closeHelp);
 $("helpMore").addEventListener("click", () => { $("helpBody").hidden = false; $("helpMore").hidden = true; });
 $("helpModal").addEventListener("click", e => { if (e.target.id === "helpModal") closeHelp(); });
@@ -2360,7 +2442,7 @@ function updateStar(now) {
   if (!star) {
     if (now < starNextAt || document.hidden) return;
     const ltr = Math.random() < 0.5;
-    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") && Math.random() < COMET_CHANCE };
+    star = { start: now, ltr, y0: 0.1 + Math.random() * 0.3, y1: 0.45 + Math.random() * 0.35, comet: msOn("comet") && Math.random() < cometChance() };
     el.classList.toggle("rtl", !ltr);
     el.classList.toggle("comet", star.comet);
     el.classList.toggle("labeled", (S.starsCaught || 0) < STAR_LABEL_UNTIL);
