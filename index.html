@@ -213,7 +213,12 @@ body {
 }
 
 /* タブ */
+/* タブはスクロールしても上（塵の表示のすぐ下）に残す。--top-h は塵の表示の高さ（game.js で測る） */
 .tabs {
+  position: sticky;
+  top: var(--top-h, 60px);
+  z-index: 4;
+  background: var(--bg);
   display: flex;
   margin: 8px 16px 0;
   border-bottom: 1px solid var(--line);
@@ -795,6 +800,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 </div><!-- /col-left -->
 <div class="col-right">
+<div id="tabsAnchor"></div>
 <nav class="tabs" role="tablist">
   <button class="tab" role="tab" aria-selected="true" data-tab="matter">物質</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="nova" id="novaTab">？？？</button>
@@ -957,6 +963,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>

@@ -1,7 +1,10 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 8; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
+const GAME_VERSION = 9; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）
 const CHANGELOG = [
+  { v: 9, date: "11/29", items: [
+    "スマホでも、下にスクロールしたときにタブ（物質・超新星・ブラックホール…）が上に残るようにした。下の方でタブを切り替えると、新しいタブの一番上から表示される",
+  ] },
   { v: 8, date: "11/29", items: [
     "言葉を見直した。物質を「買う」→「形成」、物質が下の段を「生む」→「産出」、「買えるだけ買う」→「まとめて形成」、「自動購入」→「自動形成」",
     "「超新星を起こす」→「超新星爆発を起こす」、「ブラックホールを起こす」→「ブラックホールを作る」",
@@ -1993,8 +1996,17 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     ["matter", "nova", "bh", "crunch", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
     if (tab.dataset.tab === "bh") resizeBH();
     syncSettings();
+    // 下までスクロールしてから切り替えたときは、新しいタブを一番上から見せる
+    const target = $("tabsAnchor").getBoundingClientRect().top + window.scrollY - topHeight();
+    if (window.scrollY > target) window.scrollTo({ top: Math.max(0, target) });
   });
 });
+// 塵の表示の高さを測って、タブが止まる位置（--top-h）に使う
+const topHeight = () => document.querySelector(".top").getBoundingClientRect().height;
+function syncTopHeight() { document.documentElement.style.setProperty("--top-h", topHeight() + "px"); }
+syncTopHeight();
+window.addEventListener("resize", syncTopHeight);
+if (window.ResizeObserver) new ResizeObserver(syncTopHeight).observe(document.querySelector(".top"));
 
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
 document.addEventListener("click", e => {
