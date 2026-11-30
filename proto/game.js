@@ -340,19 +340,19 @@ const DARK = [
   { id: "gcluster", name: "銀河団",   from: 3, base: 30,   r: 2,   dm: 0.25, up: null,     at: 5, mass: 15 },
 ];
 const DARK_SYN = 0.15;   // 相性のいい構造1つごとに、強化の効果 +15%
-const DUP_BASE = 200;    // 暗黒物質の強化の最初の値段
-const DUP_R = 2;         // 1レベル上げるごとに値段 ×2
-const DUP_CROSS = 1.1;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.1
+const DUP_BASE = 20;      // 暗黒物質の強化の最初の値段
+const DUP_R = 1.35;       // 1レベル上げるごとに値段 ×1.35（安く・小さく・たくさん買えるように）
+const DUP_CROSS = 1.04;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.04
 const DARK_REFUND = 0.8; // 振り直すと、使った暗黒物質のこの割合が戻る
 // per = 1レベルあたりの効果（相性の構造で増える）
 const DUPGRADES = [
-  { id: "dGrav",  name: "重力を強める",   desc: "節目1つごとの倍率に掛かる", per: 0.03,
+  { id: "dGrav",  name: "重力を強める",   desc: "節目1つごとの倍率に掛かる", per: 0.01,
     eff: v => `×${(1 + v).toFixed(3)}` },
-  { id: "dDisk",  name: "円盤を重くする", desc: "降着円盤の1回転ごとの効果に掛かる", per: 0.15,
+  { id: "dDisk",  name: "円盤を重くする", desc: "降着円盤の1回転ごとの効果に掛かる", per: 0.05,
     eff: v => `×${(1 + v).toFixed(2)}` },
-  { id: "dAlign", name: "直列を強める",   desc: "直列のときの倍率に足される", per: 0.3,
+  { id: "dAlign", name: "直列を強める",   desc: "直列のときの倍率に足される", per: 0.1,
     eff: v => `+${v.toFixed(2)}` },
-  { id: "dLaw",   name: "法則を強める",   desc: "組み込んでいる法則カードのレベルに足される（小数のレベルも効く。相性の構造はなし）", per: 0.1,
+  { id: "dLaw",   name: "法則を強める",   desc: "組み込んでいる法則カードのレベルに足される（小数のレベルも効く。相性の構造はなし）", per: 0.03,
     eff: v => `Lv +${v.toFixed(1)}` },
 ];
 // 暗黒物質は小さい数から始まるので、10未満は小数2桁で出す
@@ -555,6 +555,7 @@ function freshState() {
     dup: freshDup(),    // 暗黒物質の強化（ビッグクランチでも消えない）
     dmSpent: 0,         // 強化に使った暗黒物質（振り直しで8割戻る）
     dupV2: true,        // 暗黒物質の強化が値上げ（最初の値段 50→200）されてからのセーブか
+    dupV3: true,        // 暗黒物質の強化を「安く・小さく・たくさん」にしてからのセーブか（p25）
     autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
@@ -1120,8 +1121,8 @@ function applySave(d) {
       S.up = Object.assign(freshUp(), d.up || {});
       S.mup = Object.assign(freshMup(), d.mup || {});
       S.dup = Object.assign(freshDup(), d.dup || {});
-      if (!d.dupV2 && DUPGRADES.some(u => S.dup[u.id] > 0)) {
-        // 暗黒物質の強化を値上げしたので、強化をLv0に戻して、使った暗黒物質を全部返す（試作版p22で買った分）
+      if (!(d.dupV2 && d.dupV3) && DUPGRADES.some(u => S.dup[u.id] > 0)) {
+        // 暗黒物質の強化の値段と効果を変えたので、強化をLv0に戻して、使った暗黒物質を全部返す（試作版p22〜p24で買った分）
         const r = S.dmSpent || 0;
         S.dm += r;
         S.dmSpent = 0;
@@ -1129,6 +1130,7 @@ function applySave(d) {
         migrationNotes.push(`暗黒物質の強化の値段が変わったため、強化をLv0に戻し、使った暗黒物質 ${dmFmt(r)} を全部返しました。`);
       }
       S.dupV2 = true;
+      S.dupV3 = true;
       // 暗黒タブを質量ショップで開けるようにする前（試作版p22・p23）に、もう暗黒物質を手に入れていたセーブは、
       // 今のビッグクランチの回数で作れた構造をすべて解放済みにする（買い直しにならないように）
       if (!(d.mup && DARK_UNLOCK_IDS[0] in d.mup) && ((d.dmTotal || 0) > 0 || (Array.isArray(d.dkN) && d.dkN.some(x => x > 0)))) {
@@ -1288,6 +1290,7 @@ const SAVE_WORDS = [
   "newSeen", "hintsShown",
   "dkN", "dm", "dmTotal", "dup", "dmSpent", "dGrav", "dDisk", "dAlign", "dLaw",
   "dupV2", "dk_belt", "dk_system", "dk_cluster", "dk_gcluster",
+  "dupV3",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
