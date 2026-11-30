@@ -3,10 +3,10 @@
 const GAME_VERSION = 15; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
   { v: 15, date: "12/1", items: [
-    "2回目のビッグクランチのあとに「暗黒」タブが開く。物質を代償にして構造（小惑星帯・惑星系・星団・銀河団）を作ると、暗黒物質が生まれる",
+    "2回目のビッグクランチのあと、質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く。物質を代償にして構造（小惑星帯・惑星系・星団・銀河団）を作ると、暗黒物質が生まれる",
     "暗黒物質で強化を買える（重力・円盤・直列・法則）。上限はないけど、どれかを強化するとほかの値段も少し上がる。暗黒物質を少し払えば振り直せる",
     "構造は超新星爆発で消えるけど、暗黒物質と暗黒物質の強化はビッグクランチでも消えない。構造はそれぞれ相性のいい強化があって、たくさん持っているほどその強化がよく効く",
-    "構造の種類はビッグクランチの回数で増える。回数が増えるほど、暗黒物質もたくさん生まれる",
+    "ビッグクランチの回数が増えると、質量ショップにほかの構造の解放も並ぶ（買ったらずっと残る）。回数が増えるほど、暗黒物質もたくさん生まれる",
   ] },
   { v: 14, date: "11/30", items: [
     "設定タブに「更新履歴」を追加。今までの更新を全部見返せる",
@@ -333,10 +333,11 @@ const lawNoAuto  = () => law("silent") > 0;
 const DARK_AT = 2;
 const DARK = [
   // 上り幅を大きめにして「最初の1〜2個はすぐ、そこから先はだんだん遠くなる」ようにしている
-  { id: "belt",     name: "小惑星帯", from: 0, base: 1e10, r: 100, dm: 0.02, up: "dAlign", at: 2 },
-  { id: "system",   name: "惑星系",   from: 1, base: 1e7,  r: 100, dm: 0.05, up: "dDisk",  at: 3 },
-  { id: "cluster",  name: "星団",     from: 2, base: 1e4,  r: 10,  dm: 0.05, up: "dGrav",  at: 4 },
-  { id: "gcluster", name: "銀河団",   from: 3, base: 30,   r: 2,   dm: 0.25, up: null,     at: 5 },
+  // at の回数のビッグクランチのあと、質量ショップに「暗黒の解放」が並ぶ（mass の質量で買う。買ったらずっと残る）
+  { id: "belt",     name: "小惑星帯", from: 0, base: 1e10, r: 100, dm: 0.02, up: "dAlign", at: 2, mass: 8 },
+  { id: "system",   name: "惑星系",   from: 1, base: 1e7,  r: 100, dm: 0.05, up: "dDisk",  at: 3, mass: 10 },
+  { id: "cluster",  name: "星団",     from: 2, base: 1e4,  r: 10,  dm: 0.05, up: "dGrav",  at: 4, mass: 12 },
+  { id: "gcluster", name: "銀河団",   from: 3, base: 30,   r: 2,   dm: 0.25, up: null,     at: 5, mass: 15 },
 ];
 const DARK_SYN = 0.15;   // 相性のいい構造1つごとに、強化の効果 +15%
 const DUP_BASE = 200;    // 暗黒物質の強化の最初の値段
@@ -357,8 +358,18 @@ const DUPGRADES = [
 // 暗黒物質は小さい数から始まるので、10未満は小数2桁で出す
 const dmFmt = x => x < 10 ? (Math.floor(x * 100) / 100).toFixed(2) : fmt(x, true);
 const freshDup = () => Object.fromEntries(DUPGRADES.map(u => [u.id, 0]));
-const darkOpen = () => (S.crunches || 0) >= DARK_AT;
-const darkUnlocked = k => (S.crunches || 0) >= DARK[k].at;
+// 質量ショップの「暗黒の解放」（小惑星帯 → 惑星系 → 星団 → 銀河団の順。1つ目を買うと暗黒タブが開く）
+const darkUnlockId = k => "dk_" + DARK[k].id;
+const darkUnlocked = k => mlvl(darkUnlockId(k)) > 0;
+const darkOpen = () => darkUnlocked(0);
+const darkShown = k => (S.crunches || 0) >= DARK[k].at; // 質量ショップに並ぶか
+const DARK_UNLOCK_IDS = DARK.map((d, k) => darkUnlockId(k));
+MUPGRADES.push(...DARK.map((d, k) => ({
+  id: darkUnlockId(k), name: `暗黒の解放：${d.name}`, max: 1, dark: true,
+  desc: `${k === 0 ? "「暗黒」タブが開いて、" : "暗黒タブで"}構造「${d.name}」（${TIERS[d.from].name}を代償に作る）が作れるようになる。ビッグクランチでも消えない`,
+  needs: k > 0 ? darkUnlockId(k - 1) : undefined, unlock: () => darkShown(k),
+  cost: () => d.mass, effect: lv => lv ? "解放済み" : "まだ",
+})));
 const dkN = k => (S.dkN && S.dkN[k]) || 0;
 const dlvl = id => (S.dup && S.dup[id]) || 0;
 const darkPrice = k => DARK[k].base * Math.pow(DARK[k].r, dkN(k));                 // 次の1つの値段
@@ -423,7 +434,7 @@ const CRUNCH_MILESTONES = [
   { at: 3, text: "法則の枠 +1（3つ）" },
   { at: 5, text: "法則の枠 +1（4つ）" },
   // 暗黒タブ（構造の種類が回数で増える）
-  ...DARK.map(d => ({ at: d.at, text: d.at === DARK_AT ? `「暗黒」タブが解放。構造「${d.name}」が作れる` : `構造「${d.name}」が作れる` })),
+  ...DARK.map(d => ({ at: d.at, text: `質量ショップに「暗黒の解放：${d.name}」が並ぶ（質量${d.mass}）${d.at === DARK_AT ? "。買うと「暗黒」タブが開く" : ""}` })),
   { at: 3, text: "ビッグクランチの回数が増えるほど、暗黒物質がたくさん生まれる" },
 ].sort((a, b) => a.at - b.at);
 
@@ -803,6 +814,7 @@ function resetUniverse(extra) {
     mup.autoNova = mlvl("autoNova");
     mup.keepAuto = mlvl("keepAuto");
   }
+  DARK_UNLOCK_IDS.forEach(id => { mup[id] = mlvl(id); }); // 暗黒の解放は一度買ったらずっと残る
   Object.assign(k, { crunches: S.crunches, crunchSeen: true, novaSeen: true, bhSeen: true, up, mup }, extra);
   S = Object.assign(freshState(), k);
 }
@@ -814,6 +826,8 @@ function bigCrunch() {
   pushHist("crunch", { no: S.crunches + 1, t: Math.round(S.crunchTime), bhs: S.blackholes, g: safeNum(g) });
   markFirst("crunch");
   resetUniverse({ seeds: S.seeds + g, crunches: S.crunches + 1 });
+  const newDark = DARK.find(d => d.at === S.crunches);
+  if (newDark) toastWhenFree(`質量ショップに「暗黒の解放：${newDark.name}」が並んだ（質量${newDark.mass}）`, 6000);
   if (choose) { S.choosing = true; S.lawDraft = S.laws.slice(); }
   toast(`ビッグクランチ！ 宇宙の種 +${fmt(g)}`);
   flash(true);
@@ -953,6 +967,7 @@ function buyMassUpgrade(u) {
     S.autoLost = 0;
     toast(`自動形成の記憶：ブラックホールで消えた自動形成が戻った（Lv${back}）`);
   }
+  if (u.dark && u.id !== DARK_UNLOCK_IDS[0]) toast(`暗黒タブで構造「${DARK[DARK_UNLOCK_IDS.indexOf(u.id)].name}」が作れるようになった`);
   sfx("shop");
   save();
 }
@@ -1114,6 +1129,11 @@ function applySave(d) {
         migrationNotes.push(`暗黒物質の強化の値段が変わったため、強化をLv0に戻し、使った暗黒物質 ${dmFmt(r)} を全部返しました。`);
       }
       S.dupV2 = true;
+      // 暗黒タブを質量ショップで開けるようにする前（試作版p22・p23）に、もう暗黒物質を手に入れていたセーブは、
+      // 今のビッグクランチの回数で作れた構造をすべて解放済みにする（買い直しにならないように）
+      if (!(d.mup && DARK_UNLOCK_IDS[0] in d.mup) && ((d.dmTotal || 0) > 0 || (Array.isArray(d.dkN) && d.dkN.some(x => x > 0)))) {
+        DARK.forEach((dd, k) => { if ((S.crunches || 0) >= dd.at) S.mup[darkUnlockId(k)] = 1; });
+      }
       if (!Array.isArray(d.dkN)) S.dkN = [0, 0, 0, 0];
       if (!d.cards) S.cards = {};
       S.hist = Object.assign(freshHist(), d.hist || {});
@@ -1267,7 +1287,7 @@ const SAVE_WORDS = [
   "autoLost",
   "newSeen", "hintsShown",
   "dkN", "dm", "dmTotal", "dup", "dmSpent", "dGrav", "dDisk", "dAlign", "dLaw",
-  "dupV2",
+  "dupV2", "dk_belt", "dk_system", "dk_cluster", "dk_gcluster",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1574,7 +1594,7 @@ function buildBH() {
       <div class="up-name">${u.name}<span class="lv num"></span></div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
-      <button class="buy mass"><span>強化</span><small class="num"></small></button>`;
+      <button class="buy mass"><span>${u.dark ? "解放" : "強化"}</span><small class="num"></small></button>`;
     // 説明の中に？ボタンがあるので、強化ボタンは .buy で探す
     row.querySelector("button.buy").addEventListener("click", () => { buyMassUpgrade(u); render(); });
     mw.appendChild(row);
@@ -1642,7 +1662,7 @@ function renderDark() {
     el.row.classList.toggle("locked", !ok);
     el.lv.textContent = ok ? `${dkN(k)}個` : "";
     if (!ok) {
-      el.effect.textContent = `ビッグクランチ${d.at}回目で作れるようになる`;
+      el.effect.textContent = darkShown(k) ? `ブラックホールタブの質量ショップで解放（質量${d.mass}）` : `ビッグクランチ${d.at}回目のあと、質量ショップに並ぶ`;
       el.one.disabled = el.max.disabled = true;
       el.oneCost.textContent = el.maxCost.textContent = "—";
       return;
@@ -2163,7 +2183,7 @@ const HELP = [
 <p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
 <p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。</p>
 <p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
-<p><b>作れる構造</b><br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から`).join("<br>")}</p>`; } },
+<p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`; } },
   { id: "laws", title: "法則カードとガチャ",
     unlock: () => S.crunches > 0,
     trigger: () => S.crunches > 0 && !S.choosing,
@@ -2520,7 +2540,7 @@ function lockedTabText(k) {
   if (k === "nova") return "？？？：恒星を1つ形成すると開く";
   if (k === "bh") return `？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`;
   if (k === "crunch") return S.bhSeen ? "？？？：ブラックホールを3回作ると開く" : "？？？：まだずっと先";
-  if (k === "dark") return "？？？：ビッグクランチを2回起こすと開く";
+  if (k === "dark") return darkShown(0) ? `？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）` : "？？？：ビッグクランチを2回起こすと、開き方がわかる";
   return "";
 }
 // タブ切り替え
@@ -2698,7 +2718,7 @@ let pendingToast = null;
 // 遊び方が変わる強化だけ（輝きや重力みたいな小さい強化は入れない）。
 // 初めて買えるようになったら、タブとショップの行に「NEW」。その行が画面に入ったら「見た」にして、次からは出ない（強要しないように1回だけ）
 const MECH_STARDUST = ["auto"];
-const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd"];
+const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd", ...DARK_UNLOCK_IDS];
 const newViewing = new Set(); // 今見ているタブで、さっきまでNEWだったもの（タブを移るまでは印を残す）
 function mechAffordableNew(id, mass) {
   if ((S.newSeen || {})[id]) return false;
