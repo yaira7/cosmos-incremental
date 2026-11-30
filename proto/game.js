@@ -332,13 +332,14 @@ const lawNoAuto  = () => law("silent") > 0;
 // base・r = n個目の値段は base × r^n（代償の物質の個数）/ dm = 1つが毎秒生む暗黒物質
 const DARK_AT = 2;
 const DARK = [
-  { id: "belt",     name: "小惑星帯", from: 0, base: 1e6, r: 10,  dm: 0.02, up: "dAlign", at: 2 },
-  { id: "system",   name: "惑星系",   from: 1, base: 1e5, r: 10,  dm: 0.05, up: "dDisk",  at: 3 },
-  { id: "cluster",  name: "星団",     from: 2, base: 1e3, r: 5,   dm: 0.05, up: "dGrav",  at: 4 },
-  { id: "gcluster", name: "銀河団",   from: 3, base: 20,  r: 1.4, dm: 0.25, up: null,     at: 5 },
+  // 上り幅を大きめにして「最初の1〜2個はすぐ、そこから先はだんだん遠くなる」ようにしている
+  { id: "belt",     name: "小惑星帯", from: 0, base: 1e10, r: 100, dm: 0.02, up: "dAlign", at: 2 },
+  { id: "system",   name: "惑星系",   from: 1, base: 1e7,  r: 100, dm: 0.05, up: "dDisk",  at: 3 },
+  { id: "cluster",  name: "星団",     from: 2, base: 1e4,  r: 10,  dm: 0.05, up: "dGrav",  at: 4 },
+  { id: "gcluster", name: "銀河団",   from: 3, base: 30,   r: 2,   dm: 0.25, up: null,     at: 5 },
 ];
 const DARK_SYN = 0.15;   // 相性のいい構造1つごとに、強化の効果 +15%
-const DUP_BASE = 50;     // 暗黒物質の強化の最初の値段
+const DUP_BASE = 200;    // 暗黒物質の強化の最初の値段
 const DUP_R = 2;         // 1レベル上げるごとに値段 ×2
 const DUP_CROSS = 1.1;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.1
 const DARK_REFUND = 0.8; // 振り直すと、使った暗黒物質のこの割合が戻る
@@ -542,6 +543,7 @@ function freshState() {
     dmTotal: 0,         // これまでに生まれた暗黒物質の合計
     dup: freshDup(),    // 暗黒物質の強化（ビッグクランチでも消えない）
     dmSpent: 0,         // 強化に使った暗黒物質（振り直しで8割戻る）
+    dupV2: true,        // 暗黒物質の強化が値上げ（最初の値段 50→200）されてからのセーブか
     autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
@@ -1103,6 +1105,15 @@ function applySave(d) {
       S.up = Object.assign(freshUp(), d.up || {});
       S.mup = Object.assign(freshMup(), d.mup || {});
       S.dup = Object.assign(freshDup(), d.dup || {});
+      if (!d.dupV2 && DUPGRADES.some(u => S.dup[u.id] > 0)) {
+        // 暗黒物質の強化を値上げしたので、強化をLv0に戻して、使った暗黒物質を全部返す（試作版p22で買った分）
+        const r = S.dmSpent || 0;
+        S.dm += r;
+        S.dmSpent = 0;
+        S.dup = freshDup();
+        migrationNotes.push(`暗黒物質の強化の値段が変わったため、強化をLv0に戻し、使った暗黒物質 ${dmFmt(r)} を全部返しました。`);
+      }
+      S.dupV2 = true;
       if (!Array.isArray(d.dkN)) S.dkN = [0, 0, 0, 0];
       if (!d.cards) S.cards = {};
       S.hist = Object.assign(freshHist(), d.hist || {});
@@ -1256,6 +1267,7 @@ const SAVE_WORDS = [
   "autoLost",
   "newSeen", "hintsShown",
   "dkN", "dm", "dmTotal", "dup", "dmSpent", "dGrav", "dDisk", "dAlign", "dLaw",
+  "dupV2",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
