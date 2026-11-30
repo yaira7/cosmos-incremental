@@ -1,97 +1,115 @@
+// ===== 言語（日本語・英語） =====
+// 文章は L("日本語", "English") の形で、同じ場所に両方書く（新しい文章を足すときも両方書く）。
+// HTMLに直接書いてある文章は、下の HTML_EN の表で起動時に置き換える。
+// 英語は今のところ、URLに ?lang=en を付けたときだけ（全部訳し終わったら設定タブに「言語」を出す）。?lang=ja で日本語に戻る
+const LANG_KEY = "cosmos-lang";
+const LANG = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q === "ja" || q === "en") { localStorage.setItem(LANG_KEY, q); return q; }
+    const s = localStorage.getItem(LANG_KEY);
+    if (s === "ja" || s === "en") return s;
+  } catch (e) {}
+  return "ja";
+})();
+const EN = LANG === "en";
+const L = (ja, en) => EN && en !== undefined ? en : ja;
+const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 英語の複数形（Galaxy → Galaxies）
+
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
 const GAME_VERSION = 14; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
   { v: 14, date: "11/30", items: [
-    "設定タブに「更新履歴」を追加。今までの更新を全部見返せる",
-    "遊び方が変わる強化（自動形成・円盤・自動超新星など）が初めて買えるようになったら、タブとショップに「NEW」の印を付けるようにした。その行を一度見たら消える",
-    "ブラックホールのタブの円盤の絵をタップすると、その円盤の説明が出るようにした（点線の円盤は、まだ作っていない円盤）",
-    "便利な仕組みをまだ使っていなさそうなときに、1回だけ一言で教えるようにした",
-    "宇宙の手引きに「数字の読み方」を追加（K・M・B…と、1.23e45 の読み方の一覧）。設定タブの「数字の表記」の「一覧」からも開ける",
+    L("設定タブに「更新履歴」を追加。今までの更新を全部見返せる", "Added \"Changelog\" to Settings, so you can look back at every update"),
+    L("遊び方が変わる強化（自動形成・円盤・自動超新星など）が初めて買えるようになったら、タブとショップに「NEW」の印を付けるようにした。その行を一度見たら消える", "When an upgrade that changes how you play (auto-form, disks, auto-supernova…) first becomes affordable, its tab and shop row get a \"NEW\" mark. It disappears once you've seen the row"),
+    L("ブラックホールのタブの円盤の絵をタップすると、その円盤の説明が出るようにした（点線の円盤は、まだ作っていない円盤）", "Tap a disk in the drawing on the Black Hole tab to see what it does (dotted disks are ones you haven't built yet)"),
+    L("便利な仕組みをまだ使っていなさそうなときに、1回だけ一言で教えるようにした", "If it looks like you haven't tried a handy feature yet, the game gives you a one-time tip"),
+    L("宇宙の手引きに「数字の読み方」を追加（K・M・B…と、1.23e45 の読み方の一覧）。設定タブの「数字の表記」の「一覧」からも開ける", "Added \"Reading numbers\" to the Cosmic guide (what K, M, B… and 1.23e45 mean). You can also open it from \"list\" next to Number format in Settings"),
   ], fixes: [
-    "アプリを切り替えて戻ってきたとき、すぐに流れ星やUFOなどが来てしまっていたのを直した（開いたときと同じように、少し待ってから来る）",
-    "部品の付け替えで、ほかの円盤に付いている部品を選ぶとそちらから外れたままになっていたのを直した。別の部品に選び直すと、元の円盤に戻る",
+    L("アプリを切り替えて戻ってきたとき、すぐに流れ星やUFOなどが来てしまっていたのを直した（開いたときと同じように、少し待ってから来る）", "Fixed shooting stars and UFOs arriving right away when you switched back to the app (they now wait a little, just like when you open the game)"),
+    L("部品の付け替えで、ほかの円盤に付いている部品を選ぶとそちらから外れたままになっていたのを直した。別の部品に選び直すと、元の円盤に戻る", "Fixed parts staying removed from a disk after you picked them for another disk. Switching to a different part now puts them back"),
   ] },
   { v: 13, date: "11/30", items: [
-    "質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）",
-    "自動形成の記憶を持たずにブラックホールを作って自動形成が消えたときは、そのことをお知らせで知らせるようにした",
+    L("質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）", "Buying \"Auto-form memory\" in the Mass shop now also restores the auto-form level you lost at your last black hole (it used to only apply from the next one)"),
+    L("自動形成の記憶を持たずにブラックホールを作って自動形成が消えたときは、そのことをお知らせで知らせるようにした", "If you create a black hole without Auto-form memory and lose auto-form, a message now tells you"),
   ], fixes: [
-    "図鑑の絵が、UFOなどをタップしたときにすぐ閉じてしまうことがあったのを直した",
-    "効果音が途中から鳴らなくなることがあったのを直した",
-    "開いてすぐに閉じると、進み具合が消えてしまうことがあったのを直した",
-    "超新星爆発などで画面が光るとき、上の塵の表示とタブのところだけ光っていなかったのを直した",
+    L("図鑑の絵が、UFOなどをタップしたときにすぐ閉じてしまうことがあったのを直した", "Fixed the catalog picture sometimes closing right away after tapping a UFO or similar"),
+    L("効果音が途中から鳴らなくなることがあったのを直した", "Fixed sound effects sometimes stopping partway through"),
+    L("開いてすぐに閉じると、進み具合が消えてしまうことがあったのを直した", "Fixed progress sometimes being lost if you closed the page right after opening it"),
+    L("超新星爆発などで画面が光るとき、上の塵の表示とタブのところだけ光っていなかったのを直した", "Fixed the dust display and tabs at the top not flashing during supernovas and such"),
   ] },
   { v: 12, date: "11/29", items: [
-    "効果音を付けた。初めて開いたときに鳴らすかどうか聞くよ。設定タブでON・OFFと音の大きさを変えられる（この端末だけの設定）",
-    "天体を観測すると、その天体の絵と説明が真ん中に出るようにした。図鑑でも、記録した天体を押すと見られる",
-    "まだ図鑑にない天体が宇宙の絵に出ているときは、物質が先に進んでも、絵だけ少しの間（最大6秒）そのままにするようにした。すぐ次の絵に変わってしまって、観測が間に合わないことがあったため",
+    L("効果音を付けた。初めて開いたときに鳴らすかどうか聞くよ。設定タブでON・OFFと音の大きさを変えられる（この端末だけの設定）", "Added sound effects. You're asked whether to turn them on the first time you open the game. Turn them on/off and set the volume in Settings (saved on this device only)"),
+    L("天体を観測すると、その天体の絵と説明が真ん中に出るようにした。図鑑でも、記録した天体を押すと見られる", "Observing a celestial body now shows its picture and description in the middle of the screen. You can also tap recorded bodies in the catalog to see them"),
+    L("まだ図鑑にない天体が宇宙の絵に出ているときは、物質が先に進んでも、絵だけ少しの間（最大6秒）そのままにするようにした。すぐ次の絵に変わってしまって、観測が間に合わないことがあったため", "If a body not yet in your catalog is showing in the universe picture, the picture now waits a little (up to 6 seconds) even if your matter has moved on, so you have time to observe it"),
   ] },
   { v: 11, date: "11/29", items: [
-    "セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める",
-    "書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした",
+    L("セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める", "Made the exported save text much shorter (about 2,000 characters even after long play; starts with \"COSMOS3:\"). Older exported text still loads as before"),
+    L("書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした", "If exported save text is cut off or has a wrong character, you're now told before it loads"),
   ], fixes: [
-    "流れ星・UFO・探査機が重ならないようにした。来る場所と向きも毎回ばらばらに",
-    "パソコンなど大きい画面で、流れ星やUFOなどが速すぎたのを直した",
+    L("流れ星・UFO・探査機が重ならないようにした。来る場所と向きも毎回ばらばらに", "Shooting stars, UFOs, and probes no longer overlap. Where they come from and which way they go is now random every time"),
+    L("パソコンなど大きい画面で、流れ星やUFOなどが速すぎたのを直した", "Fixed shooting stars, UFOs, and such moving too fast on big screens like PCs"),
   ] },
   { v: 10, date: "11/29", items: [
-    "宇宙の絵の天体をタップすると「観測」できるようにした。まだ観測していない天体には照準が出る。観測すると「宇宙の図鑑」に記録されて、1つにつき塵の産出 +1%（設定タブから図鑑が見られる）",
-    "ときどき探査機（小惑星探査機・外宇宙探査機・宇宙望遠鏡）やUFOが飛んでくるようになった。タップすると図鑑に記録",
-    "最初の超新星爆発のあと、宇宙の絵の右上に「超新星爆発の名残」が見えるようになった。星屑を集めるほど育って、ブラックホールを作れるようになると脈打つ",
-    "彗星をつかまえると、星屑 ×2 か「流星群」のどちらかが起きるようにした。流星群では25秒のあいだ流れ星がたくさん流れてくる",
-    "まだ開いていない「？？？」のタブを押すと、開き方を教えてくれるようにした",
+    L("宇宙の絵の天体をタップすると「観測」できるようにした。まだ観測していない天体には照準が出る。観測すると「宇宙の図鑑」に記録されて、1つにつき塵の産出 +1%（設定タブから図鑑が見られる）", "Tap celestial bodies in the universe picture to \"observe\" them. Bodies you haven't observed yet show a target. Observed bodies go into the \"Cosmic catalog\", and each one gives +1% dust production (open the catalog from Settings)"),
+    L("ときどき探査機（小惑星探査機・外宇宙探査機・宇宙望遠鏡）やUFOが飛んでくるようになった。タップすると図鑑に記録", "Probes (asteroid probe, deep space probe, space telescope) and UFOs sometimes fly by now. Tap them to record them in the catalog"),
+    L("最初の超新星爆発のあと、宇宙の絵の右上に「超新星爆発の名残」が見えるようになった。星屑を集めるほど育って、ブラックホールを作れるようになると脈打つ", "After your first supernova, a \"supernova remnant\" appears at the top right of the universe picture. It grows as you collect stardust, and pulses when you can create a black hole"),
+    L("彗星をつかまえると、星屑 ×2 か「流星群」のどちらかが起きるようにした。流星群では25秒のあいだ流れ星がたくさん流れてくる", "Catching a comet now gives either stardust ×2 or a \"meteor shower\". During a meteor shower, lots of shooting stars fly by for 25 seconds"),
+    L("まだ開いていない「？？？」のタブを押すと、開き方を教えてくれるようにした", "Tapping a locked \"???\" tab now tells you how to open it"),
   ] },
   { v: 9, date: "11/29", items: [
-    "スマホでも、下にスクロールしたときにタブ（物質・超新星・ブラックホール…）が上に残るようにした。下の方でタブを切り替えると、新しいタブの一番上から表示される",
+    L("スマホでも、下にスクロールしたときにタブ（物質・超新星・ブラックホール…）が上に残るようにした。下の方でタブを切り替えると、新しいタブの一番上から表示される", "On phones too, the tabs (Matter, Supernova, Black Hole…) now stay at the top when you scroll down. Switching tabs further down shows the new tab from the top"),
   ] },
   { v: 8, date: "11/29", items: [
-    "言葉を見直した。物質を「買う」→「形成」、物質が下の段を「生む」→「産出」、「買えるだけ買う」→「まとめて形成」、「自動購入」→「自動形成」",
-    "「超新星を起こす」→「超新星爆発を起こす」、「ブラックホールを起こす」→「ブラックホールを作る」",
-    "降着円盤の「周」を「回転」にした（「周回」は超新星から次の超新星までの1回分のことなので、まぎれないように）",
+    L("言葉を見直した。物質を「買う」→「形成」、物質が下の段を「生む」→「産出」、「買えるだけ買う」→「まとめて形成」、「自動購入」→「自動形成」", "Reworded things: matter is \"formed\" instead of \"bought\", matter \"produces\" the tier below, \"buy max\" is now \"Form all\", and \"auto-buy\" is now \"Auto-form\""),
+    L("「超新星を起こす」→「超新星爆発を起こす」、「ブラックホールを起こす」→「ブラックホールを作る」", "\"Trigger a supernova\" is now \"Go supernova\", and \"Trigger a black hole\" is now \"Create a black hole\""),
+    L("降着円盤の「周」を「回転」にした（「周回」は超新星から次の超新星までの1回分のことなので、まぎれないように）", "A disk \"lap\" is now a \"turn\" (a \"run\" means the time from one supernova to the next, so this keeps them apart)"),
   ] },
   { v: 7, date: "11/29", items: [
-    "ブラックホールを起こす前に、ブラックホールタブの「次の節目」の？だけが残っていたのを直した",
+    L("ブラックホールを起こす前に、ブラックホールタブの「次の節目」の？だけが残っていたのを直した", "Fixed a lone \"?\" for \"next milestone\" staying on the Black Hole tab before your first black hole"),
   ] },
   { v: 6, date: "11/29", items: [
-    "法則カードを8種類追加（近い節目・明るい星雲・長い直列・そろう軌道・彗星の宇宙・早い星雲・直列の宇宙・なごりの宇宙）。全部で18種類",
-    "ガチャの最初の1回は、レア以上が確定するようにした",
-    "「回る円盤」で、流れ星も少し早く来るようにした（ブラックホールの前でも効く）",
-    "設定タブに「宇宙の記録」を追加。遊んだ時間・回数・初めて届いたとき・一番の記録が見られる。「宇宙の手引き」もボタンから開くようにした",
+    L("法則カードを8種類追加（近い節目・明るい星雲・長い直列・そろう軌道・彗星の宇宙・早い星雲・直列の宇宙・なごりの宇宙）。全部で18種類", "Added 8 law cards (Near Milestones, Bright Nebula, Long Alignment, Synced Orbits, Comet Universe, Early Nebula, Aligned Universe, Lingering Universe). 18 in total"),
+    L("ガチャの最初の1回は、レア以上が確定するようにした", "Your first card draw is now guaranteed to be Rare or better"),
+    L("「回る円盤」で、流れ星も少し早く来るようにした（ブラックホールの前でも効く）", "\"Spinning Disks\" now also makes shooting stars come a little sooner (works before black holes too)"),
+    L("設定タブに「宇宙の記録」を追加。遊んだ時間・回数・初めて届いたとき・一番の記録が見られる。「宇宙の手引き」もボタンから開くようにした", "Added \"Records\" to Settings: time played, counts, when you first reached each stage, and your best records. The \"Cosmic guide\" now opens from a button too"),
   ] },
   { v: 5, date: "11/29", items: [
-    "降着円盤が新しくなった。円盤の1周は「刻」で数える。回っている円盤が全部同時に1周し終わると「直列」が起きて、しばらく円盤の力が3倍になる",
-    "「円盤を加速」をなくして、質量ショップで「部品」を買えるようにした。部品は円盤に1つずつ付けられて、回り方や強さが変わる（加速の軸・重り・共鳴の石、ブラックホール5回で上級の部品も）",
-    "ブラックホール周期の節目を追加。周期で集めた星屑が増えると、流れ星が2倍になったり、5つ目の物質「星雲」や彗星が出てきたりする（その周期の間だけ）",
-    "星雲を一度でも出すと、星屑ショップの自動購入がLv5（星雲も自動で買う）まで上げられるようになる",
-    "説明を整理。画面には一言だけ置いて、詳しい説明は「？」から。新しい仕組みが初めて出たときは解説カードが1回出る。設定タブの「宇宙の手引き」で全部読める",
+    L("降着円盤が新しくなった。円盤の1周は「刻」で数える。回っている円盤が全部同時に1周し終わると「直列」が起きて、しばらく円盤の力が3倍になる", "Accretion disks are new. A disk turn is counted in \"ticks\". When every spinning disk finishes a turn at the same time, an \"alignment\" happens and disk power is ×3 for a while"),
+    L("「円盤を加速」をなくして、質量ショップで「部品」を買えるようにした。部品は円盤に1つずつ付けられて、回り方や強さが変わる（加速の軸・重り・共鳴の石、ブラックホール5回で上級の部品も）", "Removed \"Speed up disk\" and added \"parts\" to the Mass shop. Each disk can hold one part, which changes how it spins and how strong it is (Swift Axle, Weight, Resonance Stone, plus an advanced part after 5 black holes)"),
+    L("ブラックホール周期の節目を追加。周期で集めた星屑が増えると、流れ星が2倍になったり、5つ目の物質「星雲」や彗星が出てきたりする（その周期の間だけ）", "Added black hole cycle milestones. As you collect stardust in a cycle, shooting stars double, and the 5th matter \"Nebula\" and comets appear (for that cycle only)"),
+    L("星雲を一度でも出すと、星屑ショップの自動購入がLv5（星雲も自動で買う）まで上げられるようになる", "Once you've had a nebula, auto-buy in the Stardust shop can go up to Lv5 (auto-buys nebulas too)"),
+    L("説明を整理。画面には一言だけ置いて、詳しい説明は「？」から。新しい仕組みが初めて出たときは解説カードが1回出る。設定タブの「宇宙の手引き」で全部読める", "Tidied up explanations. The screen shows just a short line, with details behind \"?\". The first time a new feature appears, an explainer card shows once. Read everything in the \"Cosmic guide\" in Settings"),
   ] },
   { v: 4, date: "11/28", items: [
-    "超新星・ブラックホール・ビッグクランチのタブに「最近の〜」の履歴を追加。タップで開くと、かかった時間ともらえた量が見られる（この版から記録を始める）",
+    L("超新星・ブラックホール・ビッグクランチのタブに「最近の〜」の履歴を追加。タップで開くと、かかった時間ともらえた量が見られる（この版から記録を始める）", "Added \"Recent …\" history to the Supernova, Black Hole, and Big Crunch tabs. Open one to see how long it took and how much you got (recorded from this version on)"),
   ] },
   { v: 3, date: "11/28", items: [
-    "はじめての超新星の前に、起こすと何がいいのか（もらえる星屑・買える強化・粘りすぎると損なこと）を超新星タブに出すようにした。1回起こすと消える",
+    L("はじめての超新星の前に、起こすと何がいいのか（もらえる星屑・買える強化・粘りすぎると損なこと）を超新星タブに出すようにした。1回起こすと消える", "Before your first supernova, the Supernova tab now explains why to trigger one (the stardust you get, what you can buy, and why waiting too long hurts). It disappears after your first one"),
   ] },
   { v: 2, date: "11/28", items: [
-    "セーブの書き出しの文字列を、大文字・小文字が変わっても読み込める形にした（「COSMOS2:」から始まる）。前の「COSMOS1:」の文字列もそのまま読み込める",
+    L("セーブの書き出しの文字列を、大文字・小文字が変わっても読み込める形にした（「COSMOS2:」から始まる）。前の「COSMOS1:」の文字列もそのまま読み込める", "Exported save text now loads even if upper/lowercase gets changed (starts with \"COSMOS2:\"). Older \"COSMOS1:\" text still loads"),
   ] },
   { v: 1, date: "11/28", items: [
-    "アップデートのお知らせを出すようにした。遊んでいる途中に新しい版が出たら、画面の下に「更新する」の案内が出る",
-    "輝き・重力の値段を見直した（レベルが上がるほど高くなる）",
-    "ビッグクランチと法則カードを追加。条件は「1回の周回で塵1e50」と「質量を35持っていること」",
-    "ブラックホールに必要な星屑が、回数に応じて増えるようにした（最初は30、そのあと200→400→800）",
-    "残光は「前の周回の長さの1/3（最大60秒）」だけ続くようにした",
-    "流れ星を追加（タップするといいことがある）。PCなど横に広い画面では2列で表示",
+    L("アップデートのお知らせを出すようにした。遊んでいる途中に新しい版が出たら、画面の下に「更新する」の案内が出る", "Added update notices. If a new version comes out while you're playing, an \"Update\" prompt appears at the bottom of the screen"),
+    L("輝き・重力の値段を見直した（レベルが上がるほど高くなる）", "Rebalanced the prices of Glow and Gravity (they now get pricier as the level goes up)"),
+    L("ビッグクランチと法則カードを追加。条件は「1回の周回で塵1e50」と「質量を35持っていること」", "Added the Big Crunch and law cards. You need 1e50 dust in a single run and 35 mass in hand"),
+    L("ブラックホールに必要な星屑が、回数に応じて増えるようにした（最初は30、そのあと200→400→800）", "The stardust needed for a black hole now grows with each one (30 at first, then 200 → 400 → 800)"),
+    L("残光は「前の周回の長さの1/3（最大60秒）」だけ続くようにした", "Afterglow now lasts 1/3 of your previous run (up to 60 seconds)"),
+    L("流れ星を追加（タップするといいことがある）。PCなど横に広い画面では2列で表示", "Added shooting stars (tap them for something nice). Shown in two columns on wide screens like PCs"),
   ] },
 ];
 
 // ===== バランス調整用の定数（ここをいじって遊び心地を変える） =====
 // base = 最初の1個の値段、r = 1個買うごとに値段が何倍になるか、prod = 1個が毎秒生む量
 const TIERS = [
-  { name: "岩",   makes: "塵",   base: 10,   r: 1.15, prod: 1 },
-  { name: "惑星", makes: "岩",   base: 200,  r: 1.20, prod: 0.4 },
-  { name: "恒星", makes: "惑星", base: 5000, r: 1.25, prod: 0.2 },
-  { name: "銀河", makes: "恒星", base: 2e5,  r: 1.30, prod: 0.1 },
+  { name: L("岩", "Rock"),   makes: L("塵", "dust"),   base: 10,   r: 1.15, prod: 1 },
+  { name: L("惑星", "Planet"), makes: L("岩", "rocks"),   base: 200,  r: 1.20, prod: 0.4 },
+  { name: L("恒星", "Star"), makes: L("惑星", "planets"), base: 5000, r: 1.25, prod: 0.2 },
+  { name: L("銀河", "Galaxy"), makes: L("恒星", "stars"), base: 2e5,  r: 1.30, prod: 0.1 },
   // 5つ目は、ブラックホール周期の節目（条件の1/16）で、その周期の間だけ出てくる
-  { name: "星雲", makes: "銀河", base: 2e6,  r: 1.35, prod: 0.05 },
+  { name: L("星雲", "Nebula"), makes: L("銀河", "galaxies"), base: 2e6,  r: 1.35, prod: 0.05 },
 ];
 // ===== ブラックホール周期の節目 =====
 const COMET_CHANCE = 0.2; // 節目のあと、流れ星が彗星になる確率
@@ -101,9 +119,9 @@ const SHOWER_REWARD = 15; // 流星群の流れ星を1つつかまえるごと�
 // その周期で集めた星屑が、ブラックホールの条件の何割かを超えると、周期の間だけ何かが出てくる
 // 星屑は周期の後半に一気に増えるので、割合は 1/64・1/16・1/4 と離しておく（時間で見るとだいたい等間隔になる）
 const CYCLE_MS = [
-  { id: "stars2", frac: 1 / 64, name: "流れ星が2倍", desc: "流れ星が2倍の頻度で来る" },
-  { id: "nebula", frac: 1 / 16, name: "星雲",       desc: "5つ目の物質「星雲」が形成できるようになる（銀河を産出する）" },
-  { id: "comet",  frac: 1 / 4,  name: "彗星",       desc: "ときどき流れ星の代わりに彗星が来る。つかまえると、星屑 ×2 か流星群のどちらかが起きる" },
+  { id: "stars2", frac: 1 / 64, name: L("流れ星が2倍", "Double shooting stars"), desc: L("流れ星が2倍の頻度で来る", "Shooting stars come twice as often") },
+  { id: "nebula", frac: 1 / 16, name: L("星雲", "Nebula"), desc: L("5つ目の物質「星雲」が形成できるようになる（銀河を産出する）", "You can form a 5th matter, \"Nebula\" (produces galaxies)") },
+  { id: "comet",  frac: 1 / 4,  name: L("彗星", "Comets"), desc: L("ときどき流れ星の代わりに彗星が来る。つかまえると、星屑 ×2 か流星群のどちらかが起きる", "Sometimes a comet comes instead of a shooting star. Catch it for either stardust ×2 or a meteor shower") },
 ];
 // 倍率UPの節目：最初は10個。そこから間隔が25, 50, 75…と広がる（10, 35, 85, 160, 260…）
 const FIRST_MILESTONE = 10;
@@ -137,9 +155,9 @@ const massNextAt = g => massBase() * Math.pow(2, g + 1 - lawMassBonus()); // 質
 const KOKU_SEC = 8;                                   // 1刻の秒数（法則カードなし）。8秒で本編と同じくらいの長さになる（ロボットの計算で1回目のビッグクランチまで約12時間）
 const ALIGN_KOKU = 6;                                 // 直列が続く刻数
 const RINGS = [
-  { name: "内側の円盤", koku: 2,  per: 0.1,  target: "塵の産出" },
-  { name: "中間の円盤", koku: 6,  per: 0.04, target: "惑星・恒星・銀河の産出" },
-  { name: "外側の円盤", koku: 24, per: 0.07, target: "超新星で手に入る星屑" },
+  { name: L("内側の円盤", "Inner disk"), koku: 2,  per: 0.1,  target: L("塵の産出", "dust production") },
+  { name: L("中間の円盤", "Middle disk"), koku: 6,  per: 0.04, target: L("惑星・恒星・銀河の産出", "planet, star & galaxy production") },
+  { name: L("外側の円盤", "Outer disk"), koku: 24, per: 0.07, target: L("超新星で手に入る星屑", "stardust from supernovas") },
 ];
 // 円盤に付ける部品（各円盤に1つ。同じ部品は1つしか持てない）
 // 基本の3つは周期を「半分」か「2倍」にするだけなので、直列は崩れない。
@@ -148,34 +166,34 @@ const RINGS = [
 const ODD_UNLOCK_BH = 5; // はみ出し歯車が出てくるブラックホールの回数
 // short：画面に出す一言／eff：レベルごとの数字（詳しい説明は手引きの「部品」）
 const PARTS = [
-  { id: "p_fast",   name: "加速の軸",     costs: [3, 5, 7],
-    short: "速く回る。直列が起きやすくなる",
-    eff: lv => `1回転の効果 ×${(0.4 + 0.1 * lv).toFixed(1)}` },
-  { id: "p_weight", name: "重り",         costs: [4, 6, 8], needs: "ring1",
-    short: "ゆっくり回って、大きく育つ",
-    eff: lv => `1回転の効果 ×${2 + lv}` },
-  { id: "p_reso",   name: "共鳴の石",     costs: [5, 7, 9], needs: "ring2",
-    short: "円盤を止めて、直列のときに力を解き放つ",
-    eff: lv => `直列のとき ×${3 + 2 * lv}` },
-  { id: "p_odd",    name: "はみ出し歯車", costs: [5, 7, 9], unlock: () => S.blackholes >= ODD_UNLOCK_BH, advanced: true,
-    short: "回転数がたくさんたまる。付ける場所で直列がずれる",
-    eff: lv => `回転数 ×${1 + lv}` },
+  { id: "p_fast",   name: L("加速の軸", "Swift Axle"),     costs: [3, 5, 7],
+    short: L("速く回る。直列が起きやすくなる", "Spins faster. Alignments happen more often"),
+    eff: lv => L(`1回転の効果 ×${(0.4 + 0.1 * lv).toFixed(1)}`, `Effect per turn ×${(0.4 + 0.1 * lv).toFixed(1)}`) },
+  { id: "p_weight", name: L("重り", "Weight"),         costs: [4, 6, 8], needs: "ring1",
+    short: L("ゆっくり回って、大きく育つ", "Spins slowly and grows big"),
+    eff: lv => L(`1回転の効果 ×${2 + lv}`, `Effect per turn ×${2 + lv}`) },
+  { id: "p_reso",   name: L("共鳴の石", "Resonance Stone"),     costs: [5, 7, 9], needs: "ring2",
+    short: L("円盤を止めて、直列のときに力を解き放つ", "Stops the disk, then unleashes its power during alignments"),
+    eff: lv => L(`直列のとき ×${3 + 2 * lv}`, `×${3 + 2 * lv} during alignments`) },
+  { id: "p_odd",    name: L("はみ出し歯車", "Odd Gear"), costs: [5, 7, 9], unlock: () => S.blackholes >= ODD_UNLOCK_BH, advanced: true,
+    short: L("回転数がたくさんたまる。付ける場所で直列がずれる", "Builds up lots of turns. Can throw alignments off depending on where it goes"),
+    eff: lv => L(`回転数 ×${1 + lv}`, `Turns ×${1 + lv}`) },
 ];
 const partById = id => PARTS.find(p => p.id === id);
 const partName = id => `${partById(id).name}${mlvl(id) > 1 ? " Lv" + mlvl(id) : ""}`;
 // 質量ショップ（cost(lv)、max、needs = 先に必要な強化）
 const MUPGRADES = [
-  { id: "ring1",    name: "中間の円盤",       desc: `2つ目の円盤ができる。${RINGS[1].koku}刻で1回転し、1回転ごとに${RINGS[1].target}が +${RINGS[1].per}倍`, max: 1,
-    cost: () => 2,                   effect: lv => lv ? "あり" : "なし" },
-  { id: "ring2",    name: "外側の円盤",       desc: `3つ目の円盤ができる。${RINGS[2].koku}刻で1回転し、1回転ごとに${RINGS[2].target}が +${RINGS[2].per}倍`, max: 1, needs: "ring1",
-    cost: () => 4,                   effect: lv => lv ? "あり" : "なし" },
-  ...PARTS.map(p => ({ id: p.id, name: `部品：${p.name}`, desc: `${p.advanced ? "上級の部品。" : ""}${p.short}<button class="help-q" data-help="parts" aria-label="部品の説明">？</button>`,
+  { id: "ring1",    name: L("中間の円盤", "Middle disk"), desc: L(`2つ目の円盤ができる。${RINGS[1].koku}刻で1回転し、1回転ごとに${RINGS[1].target}が +${RINGS[1].per}倍`, `Adds a 2nd disk. It turns once every ${RINGS[1].koku} ticks, and each turn gives +${RINGS[1].per}× ${RINGS[1].target}`), max: 1,
+    cost: () => 2,                   effect: lv => lv ? L("あり", "Yes") : L("なし", "No") },
+  { id: "ring2",    name: L("外側の円盤", "Outer disk"), desc: L(`3つ目の円盤ができる。${RINGS[2].koku}刻で1回転し、1回転ごとに${RINGS[2].target}が +${RINGS[2].per}倍`, `Adds a 3rd disk. It turns once every ${RINGS[2].koku} ticks, and each turn gives +${RINGS[2].per}× ${RINGS[2].target}`), max: 1, needs: "ring1",
+    cost: () => 4,                   effect: lv => lv ? L("あり", "Yes") : L("なし", "No") },
+  ...PARTS.map(p => ({ id: p.id, name: L(`部品：${p.name}`, `Part: ${p.name}`), desc: `${p.advanced ? L("上級の部品。", "Advanced part. ") : ""}${p.short}<button class="help-q" data-help="parts" aria-label="${L("部品の説明", "About parts")}">${L("？", "?")}</button>`,
     max: 3, part: true, needs: p.needs, unlock: p.unlock,
-    cost: lv => p.costs[lv], effect: lv => lv ? p.eff(lv) : "なし" })),
-  { id: "autoNova", name: "自動超新星",       desc: "恒星が決めた段階に届いたら、自動で超新星爆発を起こす", max: 1,
-    cost: () => 2,                   effect: lv => lv ? "あり" : "なし" },
-  { id: "keepAuto", name: "自動形成の記憶",   desc: "ブラックホールを作っても、星屑ショップの自動形成が残る", max: 1,
-    cost: () => 2,                   effect: lv => lv ? "残る" : "残らない" },
+    cost: lv => p.costs[lv], effect: lv => lv ? p.eff(lv) : L("なし", "None") })),
+  { id: "autoNova", name: L("自動超新星", "Auto-supernova"), desc: L("恒星が決めた段階に届いたら、自動で超新星爆発を起こす", "Automatically goes supernova when your stars reach the stage you set"), max: 1,
+    cost: () => 2,                   effect: lv => lv ? L("あり", "Yes") : L("なし", "No") },
+  { id: "keepAuto", name: L("自動形成の記憶", "Auto-form memory"), desc: L("ブラックホールを作っても、星屑ショップの自動形成が残る", "Keeps Auto-form from the Stardust shop when you create a black hole"), max: 1,
+    cost: () => 2,                   effect: lv => lv ? L("残る", "Kept") : L("残らない", "Not kept") },
 ];
 const freshMup = () => Object.fromEntries(MUPGRADES.map(u => [u.id, 0]));
 const mlvl = id => (S.mup && S.mup[id]) || 0;
@@ -265,31 +283,31 @@ const GACHA_COST = 1;            // ガチャ1回に使う宇宙の種
 const PITY = 10;                 // この回数のうちにエピックが出なければ、10回目はエピック確定
 const LAW_MAX = 5;               // カードの最大レベル（ダブるとレベルが上がる）
 const RARITY = {
-  c: { name: "コモン",   weight: 65 },
-  r: { name: "レア",     weight: 27 },
-  e: { name: "エピック", weight: 8 },
+  c: { name: L("コモン", "Common"), weight: 65 },
+  r: { name: L("レア", "Rare"), weight: 27 },
+  e: { name: L("エピック", "Epic"), weight: 8 },
 };
 // good / bad は説明文。効果そのものは下の law〜 関数で計算する
 const LAWS = [
-  { id: "dense",  rar: "c", name: "濃い塵",     good: lv => `塵の産出 ×${1 + lv}` },
-  { id: "spin",   rar: "c", name: "回る円盤",   good: lv => `1刻が短くなる（円盤の回転 ×${(1 + 0.2 * lv).toFixed(1)}）。流れ星も少し早く来る` },
-  { id: "meteor", rar: "c", name: "流れ星の夜", good: lv => `流れ星が出る間隔 ×${Math.pow(0.85, lv).toFixed(2)}` },
-  { id: "cheap",  rar: "c", name: "安い星",     good: lv => `値上がり幅 −${5 * lv}%` },
-  { id: "heavy",  rar: "r", name: "重い宇宙",   good: lv => `節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}`, bad: "値上がり幅 +30%" },
-  { id: "light",  rar: "r", name: "速い光",     good: lv => `惑星・恒星・銀河の産出 ×${2 + lv}`, bad: "岩の産出 ×0.5" },
-  { id: "cold",   rar: "r", name: "冷えた宇宙", good: lv => `1刻が短くなる（円盤の回転 ×${(2 + 0.5 * lv).toFixed(1)}）`, bad: "星屑ショップで残光が買えない" },
-  { id: "young",  rar: "e", name: "若い宇宙",   good: lv => `超新星の星屑 ×${2 + lv}`, bad: "超新星に必要な恒星 ×10" },
-  { id: "swell",  rar: "e", name: "膨らむ宇宙", good: lv => `ブラックホールの質量 +${lv}`, bad: "ブラックホールに必要な星屑 ×2" },
-  { id: "silent", rar: "e", name: "静かな宇宙", good: lv => `塵の産出 ×${5 + 2 * lv}`, bad: "自動形成が効かない" },
+  { id: "dense",  rar: "c", name: L("濃い塵", "Dense Dust"), good: lv => L(`塵の産出 ×${1 + lv}`, `Dust production ×${1 + lv}`) },
+  { id: "spin",   rar: "c", name: L("回る円盤", "Spinning Disks"), good: lv => L(`1刻が短くなる（円盤の回転 ×${(1 + 0.2 * lv).toFixed(1)}）。流れ星も少し早く来る`, `Shorter ticks (disk spin ×${(1 + 0.2 * lv).toFixed(1)}). Shooting stars come a little sooner too`) },
+  { id: "meteor", rar: "c", name: L("流れ星の夜", "Night of Shooting Stars"), good: lv => L(`流れ星が出る間隔 ×${Math.pow(0.85, lv).toFixed(2)}`, `Time between shooting stars ×${Math.pow(0.85, lv).toFixed(2)}`) },
+  { id: "cheap",  rar: "c", name: L("安い星", "Cheap Stars"), good: lv => L(`値上がり幅 −${5 * lv}%`, `Price growth −${5 * lv}%`) },
+  { id: "heavy",  rar: "r", name: L("重い宇宙", "Heavy Universe"), good: lv => L(`節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}`, `Milestone multiplier ×${(1.2 + 0.1 * lv).toFixed(1)}`), bad: L("値上がり幅 +30%", "Price growth +30%") },
+  { id: "light",  rar: "r", name: L("速い光", "Fast Light"), good: lv => L(`惑星・恒星・銀河の産出 ×${2 + lv}`, `Planet, star & galaxy production ×${2 + lv}`), bad: L("岩の産出 ×0.5", "Rock production ×0.5") },
+  { id: "cold",   rar: "r", name: L("冷えた宇宙", "Cold Universe"), good: lv => L(`1刻が短くなる（円盤の回転 ×${(2 + 0.5 * lv).toFixed(1)}）`, `Shorter ticks (disk spin ×${(2 + 0.5 * lv).toFixed(1)})`), bad: L("星屑ショップで残光が買えない", "No Afterglow in the Stardust shop") },
+  { id: "young",  rar: "e", name: L("若い宇宙", "Young Universe"), good: lv => L(`超新星の星屑 ×${2 + lv}`, `Supernova stardust ×${2 + lv}`), bad: L("超新星に必要な恒星 ×10", "Stars needed for a supernova ×10") },
+  { id: "swell",  rar: "e", name: L("膨らむ宇宙", "Swelling Universe"), good: lv => L(`ブラックホールの質量 +${lv}`, `Black hole mass +${lv}`), bad: L("ブラックホールに必要な星屑 ×2", "Stardust needed for a black hole ×2") },
+  { id: "silent", rar: "e", name: L("静かな宇宙", "Silent Universe"), good: lv => L(`塵の産出 ×${5 + 2 * lv}`, `Dust production ×${5 + 2 * lv}`), bad: L("自動形成が効かない", "Auto-form is disabled") },
   // ここから下はバージョン6で追加（直列・部品・周期の節目・星雲・彗星につながるカード）
-  { id: "near",     rar: "c", name: "近い節目",   good: lv => `周期の節目に必要な星屑 ×${Math.pow(0.8, lv).toFixed(2)}` },
-  { id: "bright",   rar: "c", name: "明るい星雲", good: lv => `星雲の産出 ×${1 + lv}` },
-  { id: "longal",   rar: "c", name: "長い直列",   good: lv => `直列が続く時間 +${lv}刻` },
-  { id: "sync",     rar: "r", name: "そろう軌道", good: lv => `直列のときの倍率 ×3 → ×${4 + lv}`, bad: "円盤の1回転ごとの効果 ×0.7" },
-  { id: "cometu",   rar: "r", name: "彗星の宇宙", good: lv => `彗星になる確率 ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`, bad: "流れ星が出る間隔 ×1.5" },
-  { id: "earlyneb", rar: "r", name: "早い星雲",   good: lv => `星雲が周期の最初から出てくる。星雲の産出 ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`, bad: "ブラックホールに必要な星屑 ×1.5" },
-  { id: "alignu",   rar: "e", name: "直列の宇宙", good: lv => `直列中に起こした超新星の星屑 ×${2 + lv}`, bad: "直列していないとき、円盤の効果がない" },
-  { id: "remnant",  rar: "e", name: "なごりの宇宙", good: lv => `超新星爆発を起こしても、物質（岩〜銀河）が${5 + 5 * lv}%残る`, bad: "超新星の星屑 ×0.5" },
+  { id: "near",     rar: "c", name: L("近い節目", "Near Milestones"), good: lv => L(`周期の節目に必要な星屑 ×${Math.pow(0.8, lv).toFixed(2)}`, `Stardust needed for cycle milestones ×${Math.pow(0.8, lv).toFixed(2)}`) },
+  { id: "bright",   rar: "c", name: L("明るい星雲", "Bright Nebula"), good: lv => L(`星雲の産出 ×${1 + lv}`, `Nebula production ×${1 + lv}`) },
+  { id: "longal",   rar: "c", name: L("長い直列", "Long Alignment"), good: lv => L(`直列が続く時間 +${lv}刻`, `Alignments last +${lv} ticks`) },
+  { id: "sync",     rar: "r", name: L("そろう軌道", "Synced Orbits"), good: lv => L(`直列のときの倍率 ×3 → ×${4 + lv}`, `Alignment multiplier ×3 → ×${4 + lv}`), bad: L("円盤の1回転ごとの効果 ×0.7", "Disk effect per turn ×0.7") },
+  { id: "cometu",   rar: "r", name: L("彗星の宇宙", "Comet Universe"), good: lv => L(`彗星になる確率 ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`, `Comet chance ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`), bad: L("流れ星が出る間隔 ×1.5", "Time between shooting stars ×1.5") },
+  { id: "earlyneb", rar: "r", name: L("早い星雲", "Early Nebula"), good: lv => L(`星雲が周期の最初から出てくる。星雲の産出 ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`, `Nebulas appear from the start of each cycle. Nebula production ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`), bad: L("ブラックホールに必要な星屑 ×1.5", "Stardust needed for a black hole ×1.5") },
+  { id: "alignu",   rar: "e", name: L("直列の宇宙", "Aligned Universe"), good: lv => L(`直列中に起こした超新星の星屑 ×${2 + lv}`, `Stardust from supernovas during alignments ×${2 + lv}`), bad: L("直列していないとき、円盤の効果がない", "Disks do nothing outside alignments") },
+  { id: "remnant",  rar: "e", name: L("なごりの宇宙", "Lingering Universe"), good: lv => L(`超新星爆発を起こしても、物質（岩〜銀河）が${5 + 5 * lv}%残る`, `${5 + 5 * lv}% of your matter (rocks to galaxies) remains after a supernova`), bad: L("超新星の星屑 ×0.5", "Supernova stardust ×0.5") },
 ];
 const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
@@ -320,28 +338,28 @@ const cometChance = () => law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHAN
 const lawNoAuto  = () => law("silent") > 0;
 // ビッグクランチの回数でもらえるマイルストーン
 const CRUNCH_MILESTONES = [
-  { at: 1, text: "法則カードとガチャが解放。法則の枠 2つ" },
-  { at: 1, text: "2回目のビッグクランチから、自動化（自動形成・自動超新星・自動形成の記憶）が消えなくなる" },
-  { at: 3, text: "法則の枠 +1（3つ）" },
-  { at: 5, text: "法則の枠 +1（4つ）" },
+  { at: 1, text: L("法則カードとガチャが解放。法則の枠 2つ", "Unlocks law cards and card draws. 2 law slots") },
+  { at: 1, text: L("2回目のビッグクランチから、自動化（自動形成・自動超新星・自動形成の記憶）が消えなくなる", "From your 2nd Big Crunch on, automation (Auto-form, Auto-supernova, Auto-form memory) is kept") },
+  { at: 3, text: L("法則の枠 +1（3つ）", "+1 law slot (3)") },
+  { at: 5, text: L("法則の枠 +1（4つ）", "+1 law slot (4)") },
 ];
 
 // ===== 星屑ショップ =====
 // cost(lv) = 次のレベルの値段、max = 最大レベル（なしなら無限）
 const UPGRADES = [
-  { id: "glow",     name: "岩の輝き",   desc: "岩が産出する塵が増える",
-    cost: lv => Math.ceil(Math.pow(1.7, lv)),     effect: lv => `塵の産出 ×${1 + lv}` },
-  { id: "gravity",  name: "重力",       desc: "節目の倍率が強くなる",
-    cost: lv => Math.ceil(2 * Math.pow(1.7, lv)), effect: lv => `節目1つごと ×${milestoneMultAt(lv).toFixed(2)}` },
-  { id: "afterglow", name: "残光",      desc: `超新星の直後、塵の産出が一時的に跳ね上がる。前の周回の長さの1/3だけ続く（最大${AFTERGLOW_TIME}秒）`, max: 5,
-    cost: lv => 1 + lv,               effect: lv => lv === 0 ? "なし" : `直後の塵の産出 ×${afterglowPeakAt(lv)}` },
-  { id: "compress", name: "圧縮",       desc: "1個ごとの値上がりがゆるやかになる", max: 5,
-    cost: lv => 5 * Math.pow(2, lv),  effect: lv => `値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%` },
+  { id: "glow",     name: L("岩の輝き", "Rock Glow"), desc: L("岩が産出する塵が増える", "Rocks produce more dust"),
+    cost: lv => Math.ceil(Math.pow(1.7, lv)),     effect: lv => L(`塵の産出 ×${1 + lv}`, `Dust production ×${1 + lv}`) },
+  { id: "gravity",  name: L("重力", "Gravity"), desc: L("節目の倍率が強くなる", "Makes milestone multipliers stronger"),
+    cost: lv => Math.ceil(2 * Math.pow(1.7, lv)), effect: lv => L(`節目1つごと ×${milestoneMultAt(lv).toFixed(2)}`, `×${milestoneMultAt(lv).toFixed(2)} per milestone`) },
+  { id: "afterglow", name: L("残光", "Afterglow"), desc: L(`超新星の直後、塵の産出が一時的に跳ね上がる。前の周回の長さの1/3だけ続く（最大${AFTERGLOW_TIME}秒）`, `Right after a supernova, dust production spikes for a while. Lasts 1/3 of your previous run (up to ${AFTERGLOW_TIME} sec)`), max: 5,
+    cost: lv => 1 + lv,               effect: lv => lv === 0 ? L("なし", "None") : L(`直後の塵の産出 ×${afterglowPeakAt(lv)}`, `Dust production right after ×${afterglowPeakAt(lv)}`) },
+  { id: "compress", name: L("圧縮", "Compression"), desc: L("1個ごとの値上がりがゆるやかになる", "Prices rise more slowly with each one you form"), max: 5,
+    cost: lv => 5 * Math.pow(2, lv),  effect: lv => L(`値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%`, `Price growth −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%`) },
   // 星雲を一度でも出すと、Lv5（星雲も自動で形成）まで上げられるようになる
-  { id: "auto",     name: "自動形成",   desc: "下の段から順に、自動で形成してくれるようになる", get max() { return S && S.nebulaSeen ? 5 : 4; },
-    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? "なし" : TIERS.slice(0, lv).map(t => t.name).join("・") },
-  { id: "memory",   name: "恒星の記憶", desc: "超新星でもらえる星屑が増える。端数は確率で+1", max: 3,
-    cost: lv => [20, 50, 120][lv],    effect: lv => `獲得する星屑 ×${memMultAt(lv)}` },
+  { id: "auto",     name: L("自動形成", "Auto-form"), desc: L("下の段から順に、自動で形成してくれるようになる", "Automatically forms matter, starting from the lowest tier"), get max() { return S && S.nebulaSeen ? 5 : 4; },
+    cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? L("なし", "None") : TIERS.slice(0, lv).map(t => t.name).join(L("・", ", ")) },
+  { id: "memory",   name: L("恒星の記憶", "Stellar Memory"), desc: L("超新星でもらえる星屑が増える。端数は確率で+1", "More stardust from supernovas. Fractions have a chance to round up"), max: 3,
+    cost: lv => [20, 50, 120][lv],    effect: lv => L(`獲得する星屑 ×${memMultAt(lv)}`, `Stardust gained ×${memMultAt(lv)}`) },
 ];
 const freshUp = () => Object.fromEntries(UPGRADES.map(u => [u.id, 0]));
 const lvl = id => S.up[id] || 0;
@@ -493,7 +511,7 @@ function clampState() {
   S.rings = (S.rings || [0, 0, 0]).map(x => safeNum(x));
   if (hit && !capWarned) {
     capWarned = true;
-    toast("数字が上限（1e300）に届いたので、そこで止めています");
+    toast(L("数字が上限（1e300）に届いたので、そこで止めています", "Numbers hit the cap (1e300), so they stop there"));
   }
 }
 
@@ -619,8 +637,8 @@ function supernova(silent, auto) {
   }
   markFirst("nova");
   if (!silent && !auto) toast(S.supernovas === 0
-    ? `はじめての超新星！ 星屑 +${fmt(g)}。下の星屑ショップで強化を買おう`
-    : `超新星！ 星屑 +${fmt(g)}`);
+    ? L(`はじめての超新星！ 星屑 +${fmt(g)}。下の星屑ショップで強化を買おう`, `Your first supernova! +${fmt(g)} stardust. Buy upgrades in the Stardust shop below`)
+    : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`));
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
     cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
@@ -644,7 +662,7 @@ const runRate = () => S.runTime > 0 && snGain() > 0 ? snExpected() / S.runTime *
 // ヒントはブラックホールを作ったあと、設定でONのときだけ（最初は自分でタイミングを決めてほしいので）
 const hintActive = () => S.blackholes > 0 && S.hintOn !== false;
 const pastPeak = () => S.runLastBase >= 2 && S.runJumpRate < S.runBestRate * 0.98;
-const fmtTime = sec => `${Math.floor(sec / 60)}分${String(Math.floor(sec % 60)).padStart(2, "0")}秒`;
+const fmtTime = sec => L(`${Math.floor(sec / 60)}分${String(Math.floor(sec % 60)).padStart(2, "0")}秒`, `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`);
 
 // 自動超新星：基準に届いていたら起こす
 function autoNova(silent) {
@@ -671,9 +689,9 @@ function blackhole() {
     up, autoOn: S.autoOn, novaSeen: true, autoLost,
   });
   S = Object.assign(freshState(), keep);
-  const msg = S.blackholes === ODD_UNLOCK_BH ? `ブラックホール！ 質量 +${fmt(g)}。質量ショップに上級の部品「はみ出し歯車」が出てきた` : `ブラックホール！ 質量 +${fmt(g)}`;
+  const msg = S.blackholes === ODD_UNLOCK_BH ? L(`ブラックホール！ 質量 +${fmt(g)}。質量ショップに上級の部品「はみ出し歯車」が出てきた`, `Black hole! +${fmt(g)} mass. The advanced part "Odd Gear" is now in the Mass shop`) : L(`ブラックホール！ 質量 +${fmt(g)}`, `Black hole! +${fmt(g)} mass`);
   // 自動形成が消えたときの1行は見落とされないように、説明カードなどが閉じてから出す（最初のブラックホールでは説明カードが出るため）
-  if (autoLost > 0) toastWhenFree(`${msg}\n自動形成もリセットされた。星屑ショップで買い直せるよ`, 6000);
+  if (autoLost > 0) toastWhenFree(`${msg}\n` + L("自動形成もリセットされた。星屑ショップで買い直せるよ", "Auto-form was reset too. You can buy it again in the Stardust shop"), 6000);
   else toast(msg);
   flash(true);
   save();
@@ -706,7 +724,7 @@ function bigCrunch() {
   markFirst("crunch");
   resetUniverse({ seeds: S.seeds + g, crunches: S.crunches + 1 });
   if (choose) { S.choosing = true; S.lawDraft = S.laws.slice(); }
-  toast(`ビッグクランチ！ 宇宙の種 +${fmt(g)}`);
+  toast(L(`ビッグクランチ！ 宇宙の種 +${fmt(g)}`, `Big Crunch! +${fmt(g)} universe seeds`));
   flash(true);
   save();
   buildTiers();
@@ -717,7 +735,7 @@ function rebuildUniverse() {
   if (!draftChanged()) return;
   const laws = currentDraft().slice();
   resetUniverse({ laws, lawDraft: null });
-  toast("新しい法則で宇宙を作り直した");
+  toast(L("新しい法則で宇宙を作り直した", "Rebuilt the universe with the new laws"));
   flash(true);
   save();
   buildTiers();
@@ -745,7 +763,7 @@ function showUpdateNotice() {
   if (notes.length) {
     const h = document.createElement("p");
     h.className = "notice-reset";
-    h.textContent = "進み具合に関わる変更があります";
+    h.textContent = L("進み具合に関わる変更があります", "Some changes affect your progress");
     box.appendChild(h);
     const ul = document.createElement("ul");
     ul.className = "notice-list reset";
@@ -755,7 +773,7 @@ function showUpdateNotice() {
   news.forEach(c => {
     const h = document.createElement("p");
     h.className = "notice-ver num";
-    h.textContent = `バージョン ${c.v}（${c.date}）`;
+    h.textContent = L(`バージョン ${c.v}（${c.date}）`, `Version ${c.v} (${c.date})`);
     box.appendChild(h);
     const ul = document.createElement("ul");
     ul.className = "notice-list";
@@ -842,7 +860,7 @@ function buyMassUpgrade(u) {
     const back = S.autoLost;
     S.up.auto = Math.max(lvl("auto"), back);
     S.autoLost = 0;
-    toast(`自動形成の記憶：ブラックホールで消えた自動形成が戻った（Lv${back}）`);
+    toast(L(`自動形成の記憶：ブラックホールで消えた自動形成が戻った（Lv${back}）`, `Auto-form memory: the auto-form you lost to the black hole is back (Lv${back})`));
   }
   sfx("shop");
   save();
@@ -1014,7 +1032,7 @@ function applySave(d) {
         // 旧価格で育った今の周回（塵が桁違いに多い）も、ここでやり直しにする
         const tri = n => n * (n + 1) / 2;
         const refund = tri(S.up.glow || 0) + tri(S.up.gravity || 0);
-        if (refund > 0 || S.dust > 10) migrationNotes.push(`輝き・重力の値段が変わったため、輝き・重力をLv0に戻し、星屑 ${fmt(refund)} を払い戻しました。今の周回（塵と岩〜銀河）もやり直しになっています。`);
+        if (refund > 0 || S.dust > 10) migrationNotes.push(L(`輝き・重力の値段が変わったため、輝き・重力をLv0に戻し、星屑 ${fmt(refund)} を払い戻しました。今の周回（塵と岩〜銀河）もやり直しになっています。`, `Glow and Gravity prices changed, so they were reset to Lv0 and ${fmt(refund)} stardust was refunded. Your current run (dust and rocks to galaxies) was restarted too.`));
         S.stardust += refund;
         S.up.glow = 0; S.up.gravity = 0;
         const f = freshState();
@@ -1031,7 +1049,7 @@ function applySave(d) {
       if (d.firstPullDone === undefined) S.firstPullDone = Object.keys(S.cards || {}).length > 0;
       // 円盤が刻になる前のセーブ：周回数はそのままだけど、1周ごとの効果が変わったことを知らせる
       if (d.koku === undefined && (d.blackholes > 0) && Array.isArray(d.rings) && d.rings.some(x => x > 0)) {
-        migrationNotes.push("降着円盤の仕組みが変わりました（刻・直列・部品）。円盤の回転数はそのままですが、中間と外側の円盤の1回転ごとの効果が変わったので、円盤の倍率が少し下がることがあります。");
+        migrationNotes.push(L("降着円盤の仕組みが変わりました（刻・直列・部品）。円盤の回転数はそのままですが、中間と外側の円盤の1回転ごとの効果が変わったので、円盤の倍率が少し下がることがあります。", "Accretion disks work differently now (ticks, alignments, parts). Your turns are kept, but the middle and outer disks give a different amount per turn, so disk multipliers may drop a little."));
       }
       if (typeof S.cometBoost !== "number") S.cometBoost = S.cometBoost ? 1 : 0;
       while (S.amt.length < TIERS.length) S.amt.push(0);
@@ -1051,7 +1069,7 @@ function applySave(d) {
         S.equip = S.equip.map(e => e === "p_meteor" ? null : e);
         if (r > 0) {
           S.mass += r;
-          migrationNotes.push(`「円盤を加速」がなくなって部品に変わったので、加速に使った質量 ${fmt(r)} を返しました。`);
+          migrationNotes.push(L(`「円盤を加速」がなくなって部品に変わったので、加速に使った質量 ${fmt(r)} を返しました。`, `"Speed up disk" was replaced by parts, so the ${fmt(r)} mass you spent on it was refunded.`));
         }
       }
       if (d.cycleStardust === undefined) S.cycleStardust = S.stardustTotal; // ブラックホール追加前のセーブ
@@ -1059,28 +1077,28 @@ function applySave(d) {
         let r = 0;
         for (let lv = 0; lv < Math.min(S.up.compress, 5); lv++) r += 1 + lv;
         S.stardust += r;
-        migrationNotes.push(`圧縮の値段が変わったため、圧縮をLv0に戻し、星屑 ${fmt(r)} を払い戻しました。`);
+        migrationNotes.push(L(`圧縮の値段が変わったため、圧縮をLv0に戻し、星屑 ${fmt(r)} を払い戻しました。`, `Compression prices changed, so it was reset to Lv0 and ${fmt(r)} stardust was refunded.`));
         S.up.compress = 0;
       }
       if (!d.memV2 && S.up.memory > 0) {
         let r = 0;
         for (let lv = 0; lv < S.up.memory; lv++) r += 4 * Math.pow(4, lv);
         S.stardust += r;
-        migrationNotes.push(`恒星の記憶の仕組みが変わったため、恒星の記憶をLv0に戻し、星屑 ${fmt(r)} を払い戻しました。`);
+        migrationNotes.push(L(`恒星の記憶の仕組みが変わったため、恒星の記憶をLv0に戻し、星屑 ${fmt(r)} を払い戻しました。`, `Stellar Memory works differently now, so it was reset to Lv0 and ${fmt(r)} stardust was refunded.`));
         S.up.memory = 0;
       }
       if (S.up.compress > 5) {
         let r = 0;
         for (let lv = 5; lv < S.up.compress; lv++) r += 3 * Math.pow(2, lv);
         S.stardust += r;
-        migrationNotes.push(`圧縮の上限がLv5になったため、超えた分の星屑 ${fmt(r)} を払い戻しました。`);
+        migrationNotes.push(L(`圧縮の上限がLv5になったため、超えた分の星屑 ${fmt(r)} を払い戻しました。`, `Compression now caps at Lv5, so ${fmt(r)} stardust for the extra levels was refunded.`));
         S.up.compress = 5;
       }
       if (d.up && d.up.primal) { // 廃止した「原始の塵」の分は星屑で払い戻す
         let r = 0;
         for (let lv = 0; lv < d.up.primal; lv++) r += Math.pow(3, lv);
         S.stardust += r;
-        migrationNotes.push(`「原始の塵」をなくしたため、星屑 ${fmt(r)} を払い戻しました。`);
+        migrationNotes.push(L(`「原始の塵」をなくしたため、星屑 ${fmt(r)} を払い戻しました。`, `"Primal Dust" was removed, so ${fmt(r)} stardust was refunded.`));
         delete S.up.primal;
       }
       if (!d.stardustTotal) S.stardustTotal = S.stardust; // 前の版のセーブから引き継ぐとき
@@ -1326,17 +1344,142 @@ function applyOfflineInner(seconds) {
   }
   const gained = S.dust - before;
   if (S.supernovas > novasBefore) {
-    toast(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`);
+    toast(L(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`, `${S.supernovas - novasBefore} supernovas happened while you were away`));
     return;
   }
   if (gained > 0) {
-    const mins = sec >= 3600 ? (sec / 3600).toFixed(1) + "時間" : Math.max(1, Math.round(sec / 60)) + "分";
-    toast(`留守中（${mins}）に塵が +${fmt(gained)}`);
+    const mins = sec >= 3600 ? (sec / 3600).toFixed(1) + L("時間", " h") : Math.max(1, Math.round(sec / 60)) + L("分", " min");
+    toast(L(`留守中（${mins}）に塵が +${fmt(gained)}`, `While you were away (${mins}): +${fmt(gained)} dust`));
   }
 }
 
 // ===== UI =====
 const $ = id => document.getElementById(id);
+
+// ===== HTMLに書いてある文章の英語 =====
+// 起動時に、文字の部分と aria-label などを、この表で置き換える（日本語のときは何もしない）
+const HTML_EN = {
+  "宇宙インクリメンタル（仮）": "Cosmic Incremental (working title)",
+  "別のタブで開かれています": "Open in another tab",
+  "セーブが上書きされないように、このタブは止めてあります。": "This tab is paused so your save doesn't get overwritten.",
+  "このタブで遊ぶ": "Play in this tab",
+  "アップデートのお知らせ": "What's new",
+  "詳しく読む": "Read more",
+  "手引きにもどる": "Back to the guide",
+  "音を鳴らす？": "Turn on sound?",
+  "超新星爆発や流れ星をつかまえたときなどに、効果音が鳴るよ。あとから設定タブでも変えられる。": "Sound effects play for supernovas, catching shooting stars, and more. You can change this later in Settings.",
+  "鳴らす": "Sound on",
+  "鳴らさない": "No sound",
+  "ビッグクランチ": "Big Crunch",
+  "新しい宇宙の法則を選ぶ": "Choose the laws of your new universe",
+  "選んでいる間は、宇宙の時間は止まっている。": "Time in the universe is paused while you choose.",
+  "0 宇宙の種": "0 universe seeds",
+  "ガチャを引く": "Draw a card",
+  "この宇宙の法則": "Laws of this universe",
+  "この法則で宇宙を始める": "Start the universe with these laws",
+  "前回と同じ法則で始める": "Start with the same laws as last time",
+  "新しいバージョンがあります": "A new version is available",
+  "更新する": "Update",
+  "塵": "dust",
+  "毎秒 0": "0 / sec",
+  "このブラウザではセーブできていません。": "Your progress isn't being saved in this browser.",
+  "閉じると進み具合が消えます。設定タブの「書き出す」で控えを取っておくか、別のブラウザで開いてね。": "It will be lost when you close the page. Make a backup with \"Export\" in Settings, or try another browser.",
+  "書き出しへ": "Go to export",
+  "タップ！": "Tap!",
+  "物質": "Matter",
+  "？？？": "???",
+  "設定": "Settings",
+  "？": "?",
+  "＋": "+",
+  "自動形成 ON": "Auto-form ON",
+  "まとめて形成": "Form all",
+  "0 星屑": "0 stardust",
+  "恒星を集めて起こすと、物質がリセットされて星屑が手に入る。星屑で強化を買おう。": "Collect stars to go supernova. Your matter resets and you get stardust. Spend it on upgrades.",
+  "超新星爆発を起こすといいこと": "Why go supernova?",
+  "超新星爆発を起こす": "Go supernova",
+  "自動超新星": "Auto-supernova",
+  "最近の超新星": "Recent supernovas",
+  "星屑ショップ": "Stardust shop",
+  "0 質量": "0 mass",
+  "星屑を集めて作ると、星屑ショップまでリセットされて質量が手に入る。": "Collect stardust to create a black hole. Even the Stardust shop resets, and you get mass.",
+  "ブラックホールを作る": "Create a black hole",
+  "最近のブラックホール": "Recent black holes",
+  "降着円盤": "Accretion disks",
+  "部品を付け替える": "Change parts",
+  "やめる": "Cancel",
+  "これに付け替える": "Apply these parts",
+  "質量ショップ": "Mass shop",
+  "1回の周回で塵を大量に貯めて、質量を持っていると起こせる。全部リセットされて、宇宙の種が手に入る。": "Needs a huge amount of dust in a single run, plus mass in hand. Everything resets, and you get universe seeds.",
+  "ビッグクランチを起こす": "Trigger the Big Crunch",
+  "最近のビッグクランチ": "Recent Big Crunches",
+  "マイルストーン": "Milestones",
+  "ガチャ": "Card draw",
+  "法則": "Laws",
+  "カードを選ぶと次の宇宙の下書きになる。": "Picking cards drafts your next universe.",
+  "この法則で宇宙を作り直す": "Rebuild the universe with these laws",
+  "下書きを元に戻す": "Reset the draft",
+  "宇宙の手引き": "Cosmic guide",
+  "宇宙の記録": "Records",
+  "宇宙の図鑑": "Cosmic catalog",
+  "更新履歴": "Changelog",
+  "数字の表記": "Number format",
+  "略記は K / M / B…、指数は 1.23e45": "Short is K / M / B…, scientific is 1.23e45",
+  "一覧": "list",
+  "略記": "Short",
+  "指数": "Scientific",
+  "効果音": "Sound effects",
+  "超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定": "Play sounds for supernovas, shooting stars, and so on. Saved on this device only",
+  "音の大きさ": "Volume",
+  "画面のフラッシュ": "Screen flash",
+  "手で超新星爆発やビッグクランチを起こしたとき、ブラックホールを作ったときに画面を光らせるか。自動超新星では光らない": "Flash the screen when you trigger a supernova or Big Crunch yourself, or create a black hole. Auto-supernovas don't flash",
+  "法則を選ぶ画面": "Law selection screen",
+  "ビッグクランチのあとに、ガチャと法則を選ぶ画面を出すか。OFFなら前回と同じ法則でそのまま始まる": "Show the card draw and law selection screen after a Big Crunch. When OFF, the new universe starts with the same laws",
+  "起こしどきのヒント": "Timing hint",
+  "「粘るより超新星爆発を起こした方が速そう」を出すか。ブラックホールを作ると出るようになる": "Show \"Going supernova now looks faster than waiting\". Appears after your first black hole",
+  "開発用スピード": "Dev speed",
+  "バランス確認用。遊んでいる間だけ速くなる": "For balance testing. Only speeds up while the page is open",
+  "セーブデータの書き出し・読み込み": "Export / import save",
+  "「書き出す」で今のセーブが下の欄に出て、コピーされる。別の端末やページで欄に貼り付けて「読み込む」と続きから遊べる": "\"Export\" puts your save in the box below and copies it. Paste it on another device or page and press \"Import\" to continue from there",
+  "書き出す": "Export",
+  "読み込む": "Import",
+  "セーブデータを消す": "Delete save data",
+  "最初からやり直す": "Start over from the beginning",
+  "消去": "Delete",
+  "直列": "Alignment",
+  // aria-label など
+  "今の宇宙の様子": "Your universe right now",
+  "訪問者": "Visitor",
+  "流れ星をつかまえる": "Catch the shooting star",
+  "物質と節目の説明": "About matter and milestones",
+  "超新星の説明": "About supernovas",
+  "基準を下げる": "Lower the threshold",
+  "基準を上げる": "Raise the threshold",
+  "ブラックホールと降着円盤": "Black hole and accretion disks",
+  "ブラックホールの説明": "About black holes",
+  "周期の節目の説明": "About cycle milestones",
+  "降着円盤の説明": "About accretion disks",
+  "直列の説明": "About alignment",
+  "部品の説明": "About parts",
+  "ビッグクランチの説明": "About the Big Crunch",
+  "法則カードの説明": "About law cards",
+  "ここにセーブの文字列が出る／貼り付ける": "Your save text appears here / paste one here",
+};
+function applyHtmlLang() {
+  if (!EN) return;
+  document.documentElement.lang = "en";
+  document.title = HTML_EN[document.title] || document.title;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const n of nodes) {
+    const t = n.nodeValue.trim();
+    if (t && HTML_EN[t] !== undefined) n.nodeValue = n.nodeValue.replace(t, HTML_EN[t]);
+  }
+  for (const a of ["aria-label", "title", "placeholder", "alt"]) {
+    document.querySelectorAll(`[${a}]`).forEach(e => { const v = e.getAttribute(a); if (HTML_EN[v] !== undefined) e.setAttribute(a, HTML_EN[v]); });
+  }
+}
+applyHtmlLang();
 const tierEls = [];
 
 function buildTiers() {
@@ -1353,14 +1496,14 @@ function buildTiers() {
     row.className = "tier";
     row.innerHTML = `
       <div>
-        <div class="tier-name"><span class="tname"></span><span class="mult num"></span><span class="auto-chip" hidden>自動</span></div>
+        <div class="tier-name"><span class="tname"></span><span class="mult num"></span><span class="auto-chip" hidden>${L("自動", "Auto")}</span></div>
         <div class="tier-info num info"></div>
         <div class="tier-progress"><span></span></div>
         <div class="tier-info num ms"></div>
       </div>
       <div class="tier-buttons">
-        <button class="buy primary one"><span class="num">1個</span><small class="num"></small></button>
-        <button class="buy ten"><span class="num">10個</span><small class="num"></small></button>
+        <button class="buy primary one"><span class="num">${L("1個", "×1")}</span><small class="num"></small></button>
+        <button class="buy ten"><span class="num">${L("10個", "×10")}</span><small class="num"></small></button>
         <button class="buy max"><span class="num"></span><small class="num"></small></button>
       </div>`;
     row.querySelector(".one").addEventListener("click", () => { buy(i, 1); render(); });
@@ -1401,7 +1544,7 @@ function buildShop() {
       <div class="up-name">${u.name}<span class="lv num"></span></div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
-      <button class="buy sd"><span>強化</span><small class="num"></small></button>`;
+      <button class="buy sd"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
     row.querySelector("button.buy").addEventListener("click", () => { buyUpgrade(u); render(); });
     wrap.appendChild(row);
     shopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
@@ -1416,10 +1559,10 @@ function renderShop() {
     el.lv.textContent = u.max !== undefined ? `Lv ${lv} / ${u.max}` : `Lv ${lv}`;
     const blocked = upgradeBlocked(u);
     el.row.classList.toggle("blocked", blocked);
-    if (blocked) el.effect.textContent = "冷えた宇宙の法則で買えない";
-    else el.effect.innerHTML = maxed ? `<b>${u.effect(lv)}</b>（最大）` : `${u.effect(lv)} → <b>${u.effect(lv + 1)}</b>`;
+    if (blocked) el.effect.textContent = L("冷えた宇宙の法則で買えない", "Unavailable under the Cold Universe law");
+    else el.effect.innerHTML = maxed ? `<b>${u.effect(lv)}</b>${L("（最大）", " (max)")}` : `${u.effect(lv)} → <b>${u.effect(lv + 1)}</b>`;
     const c = u.cost(lv);
-    el.cost.textContent = `${fmt(c)} 星屑`;
+    el.cost.textContent = L(`${fmt(c)} 星屑`, `${fmt(c)} stardust`);
     el.btn.disabled = blocked || maxed || S.stardust < c;
   });
 }
@@ -1449,7 +1592,7 @@ function buildBH() {
       <div class="up-name">${u.name}<span class="lv num"></span></div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
-      <button class="buy mass"><span>強化</span><small class="num"></small></button>`;
+      <button class="buy mass"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
     // 説明の中に？ボタンがあるので、強化ボタンは .buy で探す
     row.querySelector("button.buy").addEventListener("click", () => { buyMassUpgrade(u); render(); });
     mw.appendChild(row);
@@ -1460,17 +1603,17 @@ function buildBH() {
 function showAlignBanner() {
   if (S.flashOn === false) return; // 演出オフの設定に従う
   const b = $("alignBanner");
-  $("alignBannerSub").textContent = resoOn() ? `円盤の力 ×${ALIGN_BASE()}・共鳴 ×${RESO_MULT()}` : `円盤の力 ×${ALIGN_BASE()}`;
+  $("alignBannerSub").textContent = resoOn() ? L(`円盤の力 ×${ALIGN_BASE()}・共鳴 ×${RESO_MULT()}`, `Disk power ×${ALIGN_BASE()} · Resonance ×${RESO_MULT()}`) : L(`円盤の力 ×${ALIGN_BASE()}`, `Disk power ×${ALIGN_BASE()}`);
   b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
 }
 function renderAlignChip() {
   const cc = $("cometChip");
   cc.hidden = !(S.cometBoost > 0) && !shower;
-  if (shower) cc.textContent = `流星群 ${showerLeft()}秒・${shower.caught}個`;
-  else if (!cc.hidden) cc.textContent = `彗星 ×2 あと${S.cometBoost}回`;
+  if (shower) cc.textContent = L(`流星群 ${showerLeft()}秒・${shower.caught}個`, `Meteor shower ${showerLeft()}s · ${shower.caught} caught`);
+  else if (!cc.hidden) cc.textContent = L(`彗星 ×2 あと${S.cometBoost}回`, `Comet ×2, ${S.cometBoost} left`);
   const chip = $("alignChip");
   chip.hidden = !aligned();
-  if (aligned()) chip.textContent = `直列中 ×${alignMult()}`;
+  if (aligned()) chip.textContent = L(`直列中 ×${alignMult()}`, `Aligned ×${alignMult()}`);
 }
 function renderAlign() {
   const box = $("alignBox");
@@ -1480,13 +1623,13 @@ function renderAlign() {
   const bar = $("alignBar"), txt = $("alignText");
   box.classList.toggle("on", aligned());
   if (aligned()) {
-    txt.innerHTML = `<b>直列中！</b> 円盤の上乗せ分が ×${ALIGN_BASE()}${resoOn() ? `（共鳴の石の円盤は ×${RESO_MULT()}）` : ""}`;
+    txt.innerHTML = L(`<b>直列中！</b> 円盤の上乗せ分が ×${ALIGN_BASE()}${resoOn() ? `（共鳴の石の円盤は ×${RESO_MULT()}）` : ""}`, `<b>Aligned!</b> Disk bonuses ×${ALIGN_BASE()}${resoOn() ? ` (×${RESO_MULT()} on the disk with the Resonance Stone)` : ""}`);
     bar.style.width = Math.min(100, S.alignLeft / alignLen() * 100) + "%";
   } else if (!a) {
-    txt.textContent = "円盤が2つ以上回ると、全部が同時に1回転し終わったときに「直列」が起きる";
+    txt.textContent = L("円盤が2つ以上回ると、全部が同時に1回転し終わったときに「直列」が起きる", "With 2 or more disks spinning, an \"alignment\" happens when they all finish a turn at the same time");
     bar.style.width = "0";
   } else {
-    txt.innerHTML = `次の直列まで（${a.every}刻ごと）`;
+    txt.innerHTML = L(`次の直列まで（${a.every}刻ごと）`, `Until the next alignment (every ${a.every} ticks)`);
     bar.style.width = Math.max(0, Math.min(100, (1 - a.left / a.every) * 100)) + "%";
   }
 }
@@ -1513,7 +1656,7 @@ function applyEquip() {
   S.equip = draftEquip.slice();
   draftEquip = null;
   draftTaken = {};
-  if (changed) { sfx("equip"); toast("部品を付け替えた！ 付け替えた円盤は、区切りのいい刻から回り出す"); save(); }
+  if (changed) { sfx("equip"); toast(L("部品を付け替えた！ 付け替えた円盤は、区切りのいい刻から回り出す", "Parts changed! Changed disks start spinning again at the next clean tick")); save(); }
 }
 function setDraft(i, id) {
   const prev = draftEquip[i];
@@ -1536,7 +1679,7 @@ function renderPartEditor(force) {
   const owned = ownedParts();
   $("partOpen").parentElement.hidden = !!draftEquip || !S.blackholes;
   $("partOpen").disabled = owned.length === 0;
-  $("partOpen").textContent = owned.length ? "部品を付け替える" : "部品を付け替える（質量ショップで部品を買うと使える）";
+  $("partOpen").textContent = owned.length ? L("部品を付け替える", "Change parts") : L("部品を付け替える（質量ショップで部品を買うと使える）", "Change parts (buy parts in the Mass shop first)");
   const ed = $("partEditor");
   ed.hidden = !draftEquip;
   if (!draftEquip) return;
@@ -1548,36 +1691,36 @@ function renderPartEditor(force) {
   const rows = act.map(i => {
     const opts = [null, ...owned.map(p => p.id)].map(id => {
       const on = draftEquip[i] === id;
-      const name = id ? partName(id) : "なし";
+      const name = id ? partName(id) : L("なし", "None");
       return `<button class="chip${on ? " on" : ""}" data-i="${i}" data-id="${id || ""}">${name}</button>`;
     }).join("");
     const id = draftEquip[i];
     const p = periodWith(i, id), base = RINGS[i].koku;
     const lapGain = +(RINGS[i].per * lapValueWith(id)).toFixed(2);
     // 選んでいる部品の説明と、この円盤でどうなるか
-    const what = id ? `<b>${partName(id)}</b>：${partById(id).short}` : "<b>部品なし</b>";
+    const what = id ? `<b>${partName(id)}</b>${L("：", ": ")}${partById(id).short}` : L("<b>部品なし</b>", "<b>No part</b>");
     const up = RINGS[i].per * ringLaps(i);
     const am = alignMultWith(i, draftEquip);
     const res = (stoppedWith(i, draftEquip)
-      ? `→ この円盤は <b>止まる</b>（${RINGS[i].target} ×${(1 + up).toFixed(2)} のまま）`
-      : `→ この円盤は <b>${p}刻で1回転</b>${p !== base ? `（部品なしだと${base}刻）` : ""}、1回転ごとに${RINGS[i].target} <b>+${lapGain}</b>`)
-      + `<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? "（共鳴）" : ""}`;
-    return `<div class="pe-row"><div class="pe-name">${RINGS[i].name}<span class="pe-per num">${p}刻で1回転</span></div><div class="chips">${opts}</div>`
+      ? L(`→ この円盤は <b>止まる</b>（${RINGS[i].target} ×${(1 + up).toFixed(2)} のまま）`, `→ This disk <b>stops</b> (${RINGS[i].target} stays ×${(1 + up).toFixed(2)})`)
+      : L(`→ この円盤は <b>${p}刻で1回転</b>${p !== base ? `（部品なしだと${base}刻）` : ""}、1回転ごとに${RINGS[i].target} <b>+${lapGain}</b>`, `→ This disk <b>turns every ${p} ticks</b>${p !== base ? ` (${base} without a part)` : ""}, each turn gives ${RINGS[i].target} <b>+${lapGain}</b>`))
+      + L(`<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? "（共鳴）" : ""}`, `<br>→ At current turns, during an alignment <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? " (resonance)" : ""}`);
+    return `<div class="pe-row"><div class="pe-name">${RINGS[i].name}<span class="pe-per num">${L(`${p}刻で1回転`, `1 turn / ${p} ticks`)}</span></div><div class="chips">${opts}</div>`
       + `<p class="pe-what">${what}<br>${res}</p></div>`;
   }).join("");
   // 直列の間隔の比較
   const nowL = alignEvery(alignRings().map(ringPeriodK));
   const newL = alignEvery(alignRingsWith(draftEquip).map(i => periodWith(i, draftEquip[i])));
-  const cmp = !newL ? "回っている円盤が2つ以上ないと直列は起きない"
-    : (nowL === newL ? `直列は <b>${newL}刻ごと</b>（今と同じ）`
-    : `直列は ${nowL}刻ごと → <b>${newL}刻ごと</b>${newL < nowL ? "（増える）" : "（減る）"}`)
-      + `<br><span class="pe-sub">直列している時間：だいたい ${Math.round(Math.min(alignLen(), newL / 2) / newL * 100)}%</span>`;
+  const cmp = !newL ? L("回っている円盤が2つ以上ないと直列は起きない", "Alignments need at least 2 spinning disks")
+    : (nowL === newL ? L(`直列は <b>${newL}刻ごと</b>（今と同じ）`, `Alignment <b>every ${newL} ticks</b> (same as now)`)
+    : L(`直列は ${nowL}刻ごと → <b>${newL}刻ごと</b>${newL < nowL ? "（増える）" : "（減る）"}`, `Alignment every ${nowL} ticks → <b>every ${newL} ticks</b>${newL < nowL ? " (more often)" : " (less often)"}`))
+      + L(`<br><span class="pe-sub">直列している時間：だいたい ${Math.round(Math.min(alignLen(), newL / 2) / newL * 100)}%</span>`, `<br><span class="pe-sub">Time spent aligned: about ${Math.round(Math.min(alignLen(), newL / 2) / newL * 100)}%</span>`);
   // 刻の表（各円盤が1周し終わる刻に印、全部そろう刻はピンク）
   const cols = Math.max(12, Math.min(48, newL || 24));
   let grid = `<div class="pe-grid" style="grid-template-columns: 64px repeat(${cols}, minmax(0, 1fr))">`;
   act.forEach(i => {
     const p = periodWith(i, draftEquip[i]), st = stoppedWith(i, draftEquip);
-    grid += `<span class="pe-gl">${RINGS[i].name.replace("の円盤", "")}${st ? "（止）" : ""}</span>`;
+    grid += `<span class="pe-gl">${RINGS[i].name.replace(L("の円盤", " disk"), "")}${st ? L("（止）", " (stop)") : ""}</span>`;
     for (let t = 1; t <= cols; t++) {
       const hit = !st && t % p === 0, al = !st && newL && t % newL === 0;
       grid += `<span class="pe-c${hit ? (al ? " al" : " hit") : ""}"></span>`;
@@ -1587,10 +1730,10 @@ function renderPartEditor(force) {
   for (let t = 1; t <= cols; t++) grid += `<span class="pe-n num">${t % 6 === 0 ? t : ""}</span>`;
   grid += `</div>`;
   const changedN = act.filter(i => draftEquip[i] !== S.equip[i]).length;
-  const list = `<details class="pe-list"><summary>持っている部品の効果</summary><ul>${owned.map(p => `<li><b>${partName(p.id)}</b>：${p.short}（${p.eff(mlvl(p.id))}）</li>`).join("")}</ul><button class="action pe-help" data-help="parts">部品のくわしい説明</button></details>`;
+  const list = `<details class="pe-list"><summary>${L("持っている部品の効果", "Your parts")}</summary><ul>${owned.map(p => `<li><b>${partName(p.id)}</b>${L("：", ": ")}${p.short}${L(`（${p.eff(mlvl(p.id))}）`, ` (${p.eff(mlvl(p.id))})`)}</li>`).join("")}</ul><button class="action pe-help" data-help="parts">${L("部品のくわしい説明", "More about parts")}</button></details>`;
   $("peBody").innerHTML = list + rows + `<p class="pe-cmp">${cmp}</p>` + grid
-    + `<p class="pe-note">${cols < newL ? `表は最初の${cols}刻だけ。` : ""}紫は1回転し終わる刻、ピンクは全部そろう刻（直列）。`
-    + (changedN ? `付け替えた円盤（${changedN}つ）は、区切りのいい刻まで止まって回り直す。回りかけの1回転はなくなる。` : "") + `</p>`;
+    + `<p class="pe-note">${cols < newL ? L(`表は最初の${cols}刻だけ。`, `The table shows the first ${cols} ticks only. `) : ""}${L("紫は1回転し終わる刻、ピンクは全部そろう刻（直列）。", "Purple marks a finished turn, pink marks when all disks line up (alignment). ")}`
+    + (changedN ? L(`付け替えた円盤（${changedN}つ）は、区切りのいい刻まで止まって回り直す。回りかけの1回転はなくなる。`, `Changed disks (${changedN}) stop until the next clean tick, then start over. Any turn in progress is lost.`) : "") + `</p>`;
   $("peBody").querySelectorAll(".chip").forEach(b => b.onclick = () => setDraft(+b.dataset.i, b.dataset.id || null));
   $("partApply").disabled = changedN === 0;
 }
@@ -1599,34 +1742,34 @@ let pullAnimAt = 0;
 function renderCrunch() {
   if (S.blackholes >= 3 || S.crunches > 0) S.crunchSeen = true;
   const tab = $("crunchTab");
-  tab.textContent = S.crunchSeen ? "ビッグクランチ" : "？？？";
+  tab.textContent = S.crunchSeen ? L("ビッグクランチ", "Big Crunch") : L("？？？", "???");
   tab.classList.toggle("locked", !S.crunchSeen);
   const ready = crunchReady();
   if (ready && !S.crunchNotified) {
     S.crunchNotified = true;
-    toast(`ビッグクランチを起こせるようになった！（宇宙の種 +${seedGainFor(S.runPeak)}）`);
+    toast(L(`ビッグクランチを起こせるようになった！（宇宙の種 +${seedGainFor(S.runPeak)}）`, `You can trigger the Big Crunch! (+${seedGainFor(S.runPeak)} universe seeds)`));
   }
   tab.classList.toggle("ready", ready);
   if ($("panel-crunch").hidden) return;
 
-  $("crSeeds").textContent = `${fmt(S.seeds)} 宇宙の種`;
+  $("crSeeds").textContent = L(`${fmt(S.seeds)} 宇宙の種`, `${fmt(S.seeds)} universe seeds`);
   const lg = S.runPeak > 1 ? Math.log10(S.runPeak) : 0;
   $("crBar").style.width = Math.min(100, lg / Math.log10(CRUNCH_REQ) * 100) + "%";
   const g = seedGainFor(S.runPeak);
   $("crProgress").textContent = (g > 0 ? "✓ " : "") + (g > 0
-    ? `この周回の塵の最高 ${fmt(S.runPeak)}。種がもう1つ増えるまで 塵 ${fmt(Math.pow(10, 50 + 10 * (g - 2)))}`
-    : `この周回の塵の最高 ${fmt(S.runPeak)} / ${fmt(CRUNCH_REQ)}`);
+    ? L(`この周回の塵の最高 ${fmt(S.runPeak)}。種がもう1つ増えるまで 塵 ${fmt(Math.pow(10, 50 + 10 * (g - 2)))}`, `Most dust this run ${fmt(S.runPeak)}. One more seed at ${fmt(Math.pow(10, 50 + 10 * (g - 2)))} dust`)
+    : L(`この周回の塵の最高 ${fmt(S.runPeak)} / ${fmt(CRUNCH_REQ)}`, `Most dust this run ${fmt(S.runPeak)} / ${fmt(CRUNCH_REQ)}`));
   $("crMassBar").style.width = Math.min(100, S.mass / CRUNCH_MASS * 100) + "%";
-  $("crMass").textContent = (crunchMassOk() ? "✓ " : "") + `持っている質量 ${fmt(S.mass)} / ${CRUNCH_MASS}（質量ショップで使うと減る）`;
+  $("crMass").textContent = (crunchMassOk() ? "✓ " : "") + L(`持っている質量 ${fmt(S.mass)} / ${CRUNCH_MASS}（質量ショップで使うと減る）`, `Mass in hand ${fmt(S.mass)} / ${CRUNCH_MASS} (spending it in the Mass shop lowers it)`);
   const btn = $("crBtn");
   btn.disabled = !crunchReady();
-  if (!crunchArmed) btn.textContent = g > 0 ? `ビッグクランチを起こす（宇宙の種 +${fmt(g)}）` : "ビッグクランチを起こす";
+  if (!crunchArmed) btn.textContent = g > 0 ? L(`ビッグクランチを起こす（宇宙の種 +${fmt(g)}）`, `Trigger the Big Crunch (+${fmt(g)} universe seeds)`) : L("ビッグクランチを起こす", "Trigger the Big Crunch");
 
   $("crMilestones").innerHTML = "";
   CRUNCH_MILESTONES.forEach(m => {
     const li = document.createElement("li");
     li.className = S.crunches >= m.at ? "done" : "";
-    li.textContent = `${m.at}回：${m.text}`;
+    li.textContent = L(`${m.at}回：${m.text}`, `${m.at}: ${m.text}`);
     $("crMilestones").appendChild(li);
   });
 
@@ -1641,19 +1784,19 @@ function renderCrunch() {
   $("rebuildBox").hidden = !changed;
   if (changed) {
     $("rebuildDiff").textContent = draftDiffText();
-    $("rebuildLoss").textContent = `作り直すと、物質・星屑・星屑ショップ・質量・質量ショップ・円盤がリセットされる（宇宙の種はもらえない）。自動化は${keepAutomationNow() ? "残る" : "消える"}。`;
-    if (!rebuildArmed) $("rebuildBtn").textContent = "この法則で宇宙を作り直す";
+    $("rebuildLoss").textContent = L(`作り直すと、物質・星屑・星屑ショップ・質量・質量ショップ・円盤がリセットされる（宇宙の種はもらえない）。自動化は${keepAutomationNow() ? "残る" : "消える"}。`, `Rebuilding resets matter, stardust, the Stardust shop, mass, the Mass shop, and the disks (you get no universe seeds). Automation is ${keepAutomationNow() ? "kept" : "lost"}.`);
+    if (!rebuildArmed) $("rebuildBtn").textContent = L("この法則で宇宙を作り直す", "Rebuild the universe with these laws");
   }
 }
 
 function renderGacha(btn, pityEl, resultEl) {
   btn.disabled = S.seeds < GACHA_COST;
-  btn.textContent = S.seeds < GACHA_COST ? "宇宙の種がない（ビッグクランチでもらえる）" : `ガチャを引く（宇宙の種 ${GACHA_COST}・残り ${fmt(S.seeds)}）`;
+  btn.textContent = S.seeds < GACHA_COST ? L("宇宙の種がない（ビッグクランチでもらえる）", "No universe seeds (you get them from Big Crunches)") : L(`ガチャを引く（宇宙の種 ${GACHA_COST}・残り ${fmt(S.seeds)}）`, `Draw a card (${GACHA_COST} seed · ${fmt(S.seeds)} left)`);
   const left = PITY - S.pity;
-  pityEl.textContent = `あと ${left} 回のうちにエピックが出なければ、${left}回目はエピック確定`;
+  pityEl.textContent = L(`あと ${left} 回のうちにエピックが出なければ、${left}回目はエピック確定`, left === 1 ? "Your next draw is a guaranteed Epic" : `If no Epic shows up in the next ${left} draws, the last of them is a guaranteed Epic`);
   if (S.lastPull) {
     const l = lawById(S.lastPull.id);
-    const label = S.lastPull.result === "new" ? "NEW!" : S.lastPull.result === "up" ? `Lv ${S.lastPull.lv - 1} → ${S.lastPull.lv}` : "最大レベルなので種を返した";
+    const label = S.lastPull.result === "new" ? "NEW!" : S.lastPull.result === "up" ? `Lv ${S.lastPull.lv - 1} → ${S.lastPull.lv}` : L("最大レベルなので種を返した", "Already max level, seed refunded");
     resultEl.hidden = false;
     resultEl.className = `pull-result law rar-${l.rar}` + (performance.now() - pullAnimAt < 700 ? " pop" : "");
     resultEl.innerHTML = "";
@@ -1665,14 +1808,14 @@ function renderGacha(btn, pityEl, resultEl) {
 function renderLawList(list, titleEl, inChooser) {
   const draft = currentDraft();
   titleEl.textContent = inChooser
-    ? `この宇宙の法則（${draft.length} / ${lawSlots()}）`
-    : `法則（${draft.length} / ${lawSlots()}）`;
+    ? L(`この宇宙の法則（${draft.length} / ${lawSlots()}）`, `Laws of this universe (${draft.length} / ${lawSlots()})`)
+    : L(`法則（${draft.length} / ${lawSlots()}）`, `Laws (${draft.length} / ${lawSlots()})`);
   list.innerHTML = "";
   const owned = LAWS.filter(l => S.cards[l.id]);
   if (owned.length === 0) {
     const p = document.createElement("p");
     p.className = "sn-text";
-    p.textContent = "まだ法則カードを持っていない。宇宙の種でガチャを引こう。";
+    p.textContent = L("まだ法則カードを持っていない。宇宙の種でガチャを引こう。", "You have no law cards yet. Spend universe seeds to draw some.");
     list.appendChild(p);
   }
   owned.forEach(l => {
@@ -1684,13 +1827,13 @@ function renderLawList(list, titleEl, inChooser) {
     if (active) {
       const tag = document.createElement("span");
       tag.className = "law-now";
-      tag.textContent = "今の宇宙";
+      tag.textContent = L("今の宇宙", "Current");
       body.querySelector(".law-head").appendChild(tag);
     }
     row.appendChild(body);
     const b = document.createElement("button");
     b.className = "buy law-btn";
-    b.textContent = on ? "外す" : "選ぶ";
+    b.textContent = on ? L("外す", "Remove") : L("選ぶ", "Pick");
     b.disabled = !on && draft.length >= lawSlots();
     b.addEventListener("click", () => { toggleLaw(l.id); render(); if (S.choosing) renderChooser(); });
     row.appendChild(b);
@@ -1699,7 +1842,7 @@ function renderLawList(list, titleEl, inChooser) {
 }
 function draftDiffText() {
   const d = currentDraft();
-  const add = d.filter(id => !S.laws.includes(id)).map(id => `＋ ${lawById(id).name}`);
+  const add = d.filter(id => !S.laws.includes(id)).map(id => `${L("＋", "+")} ${lawById(id).name}`);
   const del = S.laws.filter(id => !d.includes(id)).map(id => `− ${lawById(id).name}`);
   return add.concat(del).join("　");
 }
@@ -1716,11 +1859,11 @@ function closeChooser() {
 }
 function renderChooser() {
   if (!S.choosing) return;
-  $("chSeeds").textContent = `${fmt(S.seeds)} 宇宙の種`;
+  $("chSeeds").textContent = L(`${fmt(S.seeds)} 宇宙の種`, `${fmt(S.seeds)} universe seeds`);
   renderGacha($("chPull"), $("chPity"), $("chResult"));
   renderLawList($("chList"), $("chSlots"), true);
-  const prev = S.laws.length ? S.laws.map(id => lawById(id).name).join("・") : "法則なし";
-  $("chSame").textContent = `前回と同じ法則で始める（${prev}）`;
+  const prev = S.laws.length ? S.laws.map(id => lawById(id).name).join(L("・", ", ")) : L("法則なし", "no laws");
+  $("chSame").textContent = L(`前回と同じ法則で始める（${prev}）`, `Start with the same laws as last time (${prev})`);
 }
 
 function lawCardBody(l, lv, label) {
@@ -1734,11 +1877,11 @@ function lawCardBody(l, lv, label) {
   const meta = document.createElement("span");
   meta.className = "law-meta num";
   // 引いた結果のカードは「Lv 1 → 2」などをレベルの代わりに出す（同じことを2回書かない）
-  meta.textContent = label && label !== "NEW!" ? `${RARITY[l.rar].name} ・ ${label}` : `${RARITY[l.rar].name} ・ Lv ${lv}` + (label ? ` ・ ${label}` : "");
+  meta.textContent = label && label !== "NEW!" ? `${RARITY[l.rar].name} ${L("・", "·")} ${label}` : `${RARITY[l.rar].name} ${L("・", "·")} Lv ${lv}` + (label ? ` ${L("・", "·")} ${label}` : "");
   head.append(name, meta);
   const good = document.createElement("div");
   good.className = "law-good num";
-  good.textContent = `＋ ${l.good(lv)}`;
+  good.textContent = `${L("＋", "+")} ${l.good(lv)}`;
   d.append(head, good);
   if (l.bad) {
     const bad = document.createElement("div");
@@ -1752,35 +1895,35 @@ function lawCardBody(l, lv, label) {
 function renderBH() {
   if (S.cycleStardust >= bhReq() / 2 || S.blackholes > 0) S.bhSeen = true;
   const tab = $("bhTab");
-  tab.textContent = S.bhSeen ? "ブラックホール" : "？？？";
+  tab.textContent = S.bhSeen ? L("ブラックホール", "Black Hole") : L("？？？", "???");
   tab.classList.toggle("locked", !S.bhSeen);
   // ブラックホールを作れるようになったら知らせる（周期ごとに1回）。起こせる間はタブに印を付ける
   const ready = massGainFor(S.cycleStardust) > 0;
   if (ready && !S.bhNotified) {
     S.bhNotified = true;
-    toast(`ブラックホールを作れるようになった！（質量 +${fmt(massGainFor(S.cycleStardust))}）`);
+    toast(L(`ブラックホールを作れるようになった！（質量 +${fmt(massGainFor(S.cycleStardust))}）`, `You can create a black hole! (+${fmt(massGainFor(S.cycleStardust))} mass)`));
   }
   tab.classList.toggle("ready", ready);
   if ($("panel-bh").hidden) return;
 
-  $("bhMass").textContent = `${fmt(S.mass)} 質量`;
+  $("bhMass").textContent = L(`${fmt(S.mass)} 質量`, `${fmt(S.mass)} mass`);
   $("bhBar").style.width = Math.min(100, S.cycleStardust / bhReq() * 100) + "%";
   renderCycleMs();
   const g = massGainFor(S.cycleStardust);
   $("bhProgress").textContent = g > 0
-    ? `この周期で手に入れた星屑 ${fmt(S.cycleStardust)}。質量がもう1つ増えるまで あと ${fmt(Math.ceil(massNextAt(g) - S.cycleStardust))}`
-    : `この周期で手に入れた星屑 ${fmt(S.cycleStardust)} / ${bhReq()}`;
+    ? L(`この周期で手に入れた星屑 ${fmt(S.cycleStardust)}。質量がもう1つ増えるまで あと ${fmt(Math.ceil(massNextAt(g) - S.cycleStardust))}`, `Stardust gained this cycle ${fmt(S.cycleStardust)}. ${fmt(Math.ceil(massNextAt(g) - S.cycleStardust))} more for +1 mass`)
+    : L(`この周期で手に入れた星屑 ${fmt(S.cycleStardust)} / ${bhReq()}`, `Stardust gained this cycle ${fmt(S.cycleStardust)} / ${bhReq()}`);
   const btn = $("bhBtn");
   btn.disabled = g === 0;
-  btn.textContent = g > 0 ? `ブラックホールを作る（質量 +${fmt(g)}）` : "ブラックホールを作る";
+  btn.textContent = g > 0 ? L(`ブラックホールを作る（質量 +${fmt(g)}）`, `Create a black hole (+${fmt(g)} mass)`) : L("ブラックホールを作る", "Create a black hole");
 
   RINGS.forEach((r, i) => {
     const el = ringEls[i];
     const on = ringActive(i);
     el.row.classList.toggle("locked", !on);
     if (!on) {
-      const how = i === 0 ? "ブラックホールを作るとできる" : "質量ショップで解放";
-      el.effect.textContent = `${how}。${r.koku}刻で1回転し、1回転ごとに${r.target}が +${r.per}倍`;
+      const how = i === 0 ? L("ブラックホールを作るとできる", "Appears when you create a black hole") : L("質量ショップで解放", "Unlock in the Mass shop");
+      el.effect.textContent = L(`${how}。${r.koku}刻で1回転し、1回転ごとに${r.target}が +${r.per}倍`, `${how}. Turns once every ${r.koku} ticks, each turn gives +${r.per}× ${r.target}`);
       el.laps.textContent = "";
       el.bar.style.width = "0";
       return;
@@ -1789,10 +1932,10 @@ function renderBH() {
     const stopped = stoppedWith(i, S.equip);
     const paused = !stopped && S.koku < S.ringPause[i];
     el.effect.innerHTML = (stopped
-      ? `${r.target} <b>×${ringMult(i).toFixed(2)}</b>（止まっている。直列のときに強くなる）`
-      : `${r.target} <b>×${ringMult(i).toFixed(2)}</b>（${pk}刻で1回転、1回転ごとに +${+(r.per * lapValueWith(part)).toFixed(2)}）`)
-      + `<br><span class="part-tag">${part ? "部品：" + partName(part) : "部品なし"}${paused ? "・付け替え中（もうすぐ回り出す）" : ""}</span>`;
-    el.laps.textContent = `${ringLaps(i)} 回転`;
+      ? L(`${r.target} <b>×${ringMult(i).toFixed(2)}</b>（止まっている。直列のときに強くなる）`, `${r.target} <b>×${ringMult(i).toFixed(2)}</b> (stopped; powers up during alignments)`)
+      : L(`${r.target} <b>×${ringMult(i).toFixed(2)}</b>（${pk}刻で1回転、1回転ごとに +${+(r.per * lapValueWith(part)).toFixed(2)}）`, `${r.target} <b>×${ringMult(i).toFixed(2)}</b> (1 turn / ${pk} ticks, +${+(r.per * lapValueWith(part)).toFixed(2)} per turn)`))
+      + `<br><span class="part-tag">${part ? L("部品：", "Part: ") + partName(part) : L("部品なし", "No part")}${paused ? L("・付け替え中（もうすぐ回り出す）", " · changing (starts spinning soon)") : ""}</span>`;
+    el.laps.textContent = L(`${ringLaps(i)} 回転`, `${ringLaps(i)} turns`);
     el.bar.style.width = (paused || stopped) ? "0" : (((S.koku % pk) / pk) * 100) + "%";
   });
   renderAlign();
@@ -1806,10 +1949,10 @@ function renderBH() {
     el.row.hidden = !!locked;
     el.row.classList.toggle("maxed", maxed);
     el.lv.textContent = u.max > 1 ? `Lv ${lv} / ${u.max}` : "";
-    el.effect.innerHTML = maxed ? `<b>${u.effect(lv)}</b>${u.max > 1 ? "（最大）" : ""}` : `${u.effect(lv)} → <b>${u.effect(lv + 1)}</b>`;
-    if (u.id === "keepAuto" && !maxed && S.autoLost > lvl("auto")) el.effect.innerHTML += `<br>今買うと、消えた自動形成もLv${S.autoLost}に戻る`;
+    el.effect.innerHTML = maxed ? `<b>${u.effect(lv)}</b>${u.max > 1 ? L("（最大）", " (max)") : ""}` : `${u.effect(lv)} → <b>${u.effect(lv + 1)}</b>`;
+    if (u.id === "keepAuto" && !maxed && S.autoLost > lvl("auto")) el.effect.innerHTML += L(`<br>今買うと、消えた自動形成もLv${S.autoLost}に戻る`, `<br>Buying it now also restores your lost Auto-form to Lv${S.autoLost}`);
     const c = u.cost(lv);
-    el.cost.textContent = `${fmt(c)} 質量`;
+    el.cost.textContent = L(`${fmt(c)} 質量`, `${fmt(c)} mass`);
     el.btn.disabled = maxed || S.mass < c;
   });
 }
@@ -1822,152 +1965,201 @@ function renderFirstNova() {
   if (box.hidden || $("panel-nova").hidden) return;
   const g = snGain();
   const items = [];
-  items.push("<b>星屑とショップの強化は消えない。</b>次の周回は強化が付いた状態で始まるから、今の周回より速く進む");
+  items.push(L("<b>星屑とショップの強化は消えない。</b>次の周回は強化が付いた状態で始まるから、今の周回より速く進む", "<b>Stardust and shop upgrades are kept.</b> Your next run starts with those upgrades, so it goes faster than this one"));
   if (g > 0) {
     const can = UPGRADES.filter(u => !upgradeBlocked(u) && u.cost(lvl(u.id)) <= S.stardust + g)
-      .map(u => `${u.name}（${fmt(u.cost(lvl(u.id)))}星屑：${u.effect(lvl(u.id) + 1)}）`);
-    items.push(`今起こすと<b>星屑 +${snGainText()}</b>。それで買えるもの：${can.length ? can.join("、") : "まだない"}`);
+      .map(u => L(`${u.name}（${fmt(u.cost(lvl(u.id)))}星屑：${u.effect(lvl(u.id) + 1)}）`, `${u.name} (${fmt(u.cost(lvl(u.id)))} stardust: ${u.effect(lvl(u.id) + 1)})`));
+    items.push(L(`今起こすと<b>星屑 +${snGainText()}</b>。それで買えるもの：${can.length ? can.join("、") : "まだない"}`, `Going now gives <b>+${snGainText()} stardust</b>. You could buy: ${can.length ? can.join(", ") : "nothing yet"}`));
   } else {
-    items.push(`恒星を ${fmt(snReq())} 集めると起こせる`);
+    items.push(L(`恒星を ${fmt(snReq())} 集めると起こせる`, `Possible once you have ${fmt(snReq())} stars`));
   }
-  items.push("星屑は恒星が10倍になるごとに1つずつしか増えない。<b>長く粘るより、早めに起こして強化を重ねたほうが速い</b>");
+  items.push(L("星屑は恒星が10倍になるごとに1つずつしか増えない。<b>長く粘るより、早めに起こして強化を重ねたほうが速い</b>", "Stardust only goes up by 1 each time your stars grow ×10. <b>Going early and stacking upgrades beats waiting a long time</b>"));
   $("firstNovaList").innerHTML = items.map(t => `<li>${t}</li>`).join("");
 }
 
 function goalText() {
-  if (S.bought[0] === 0) return `まずは<strong>岩</strong>を1つ形成しよう（${fmt(price(0))} 塵）`;
+  if (S.bought[0] === 0) return L(`まずは<strong>岩</strong>を1つ形成しよう（${fmt(price(0))} 塵）`, `First, form a <strong>rock</strong> (${fmt(price(0))} dust)`);
   for (let i = 1; i < TIERS.length; i++) {
     if (!tierShown(i)) break;
     if (S.bought[i] === 0) {
       return S.dust >= price(i)
-        ? `<strong>${TIERS[i].name}</strong>が形成できるようになった`
-        : `<strong>${TIERS[i].name}</strong>まで あと ${fmt(price(i) - S.dust)} 塵`;
+        ? L(`<strong>${TIERS[i].name}</strong>が形成できるようになった`, `You can now form a <strong>${TIERS[i].name.toLowerCase()}</strong>`)
+    : L(`<strong>${TIERS[i].name}</strong>まで あと ${fmt(price(i) - S.dust)} 塵`, `${fmt(price(i) - S.dust)} more dust to your first <strong>${TIERS[i].name.toLowerCase()}</strong>`);
     }
   }
   const g = snGain();
-  if (g === 0) return `超新星まで 恒星あと <strong>${fmt(snReq() - S.amt[2])}</strong>`;
+  if (g === 0) return L(`超新星まで 恒星あと <strong>${fmt(snReq() - S.amt[2])}</strong>`, `<strong>${fmt(snReq() - S.amt[2])}</strong> more stars to a supernova`);
   // 一度も超新星爆発を起こしていない人には、起こすと何がいいのかを伝える
-  if (S.supernovas === 0) return `<strong>超新星</strong>で星屑 +${snGainText()} → 強化を買うと次の周回が速くなる`;
-  if (hintActive() && pastPeak()) return `粘るより<strong>超新星爆発を起こした方が速そう</strong>（星屑 +${snGainText()}）`;
-  return `超新星爆発を起こすと 星屑 <strong>+${snGainText()}</strong>`;
+  if (S.supernovas === 0) return L(`<strong>超新星</strong>で星屑 +${snGainText()} → 強化を買うと次の周回が速くなる`, `A <strong>supernova</strong> gives +${snGainText()} stardust → upgrades make your next run faster`);
+  if (hintActive() && pastPeak()) return L(`粘るより<strong>超新星爆発を起こした方が速そう</strong>（星屑 +${snGainText()}）`, `<strong>Going supernova now looks faster</strong> than waiting (+${snGainText()} stardust)`);
+  return L(`超新星爆発を起こすと 星屑 <strong>+${snGainText()}</strong>`, `Go supernova for <strong>+${snGainText()}</strong> stardust`);
 }
 
 // ===== 説明（？・手引き・解説カード） =====
 // 画面には一言だけ置いて、詳しい説明は「？」から開く。新しい仕組みが初めて出たときだけ、解説カードを1回出す。
 // unlock：手引きに出てくる条件（まだなら「？？？」）／trigger：解説カードを出す条件（初めて満たしたときに1回だけ）
 const HELP = [
-  { id: "matter", title: "物質と節目",
+  { id: "matter", title: L("物質と節目", "Matter and milestones"),
     unlock: () => true,
     trigger: () => S.supernovas === 0 && S.stardustTotal === 0,
-    card: "上の段の物質は、1つ下の段の物質を自動で産出する。岩は塵を、惑星は岩を、恒星は惑星を産出する。同じ物質を決まった数そろえる（節目）と、その物質の産出が2倍になる。",
-    body: `
+    card: L("上の段の物質は、1つ下の段の物質を自動で産出する。岩は塵を、惑星は岩を、恒星は惑星を産出する。同じ物質を決まった数そろえる（節目）と、その物質の産出が2倍になる。", "Each tier of matter automatically produces the tier below it. Rocks produce dust, planets produce rocks, stars produce planets. Form enough of the same matter (a milestone) and its production doubles."),
+    body: L(`
 <p><b>上の段が下の段を産出する</b><br>岩は塵を、惑星は岩を、恒星は惑星を、銀河は恒星を、毎秒産出する。上の段を形成すると、下の段が勝手に増えていく。</p>
 <p><b>値段</b><br>同じ物質を1つ形成するごとに、次の値段が少し上がる。</p>
 <p><b>節目</b><br>同じ物質を10個、35個、85個…とそろえるたびに、その物質の産出が2倍になる。節目の間隔はだんだん広がる。星屑ショップの「重力」で、節目の倍率を強くできる。</p>
-<p><b>まとめて形成</b><br>そのとき一番安いものから順に、形成できるだけ形成する。</p>` },
-  { id: "nova", title: "超新星と星屑",
+<p><b>まとめて形成</b><br>そのとき一番安いものから順に、形成できるだけ形成する。</p>`, `
+<p><b>Upper tiers produce lower tiers</b><br>Every second, rocks produce dust, planets produce rocks, stars produce planets, and galaxies produce stars. Form an upper tier and the tier below grows on its own.</p>
+<p><b>Prices</b><br>Each time you form the same matter, the next one costs a little more.</p>
+<p><b>Milestones</b><br>Every time you reach 10, 35, 85… of the same matter, its production doubles. Milestones get further apart as you go. "Gravity" in the Stardust shop makes milestone multipliers stronger.</p>
+<p><b>Form all</b><br>Forms as much as you can, always picking the cheapest option first.</p>`) },
+  { id: "nova", title: L("超新星と星屑", "Supernovas and stardust"),
     unlock: () => S.novaSeen,
     trigger: () => S.supernovas > 0 || snGain() > 0,
-    card: "恒星を500集めると、超新星爆発を起こせる。物質はリセットされるけど、星屑が手に入る。星屑で強化を買うと、次の周回がずっと速くなる。",
-    body: `
+    card: L("恒星を500集めると、超新星爆発を起こせる。物質はリセットされるけど、星屑が手に入る。星屑で強化を買うと、次の周回がずっと速くなる。", "Collect 500 stars and you can go supernova. Your matter resets, but you get stardust. Spend it on upgrades and your next run goes much faster."),
+    body: L(`
 <p><b>起こすと</b><br>塵と物質（岩〜銀河）がリセットされて、星屑が手に入る。星屑と星屑ショップの強化は残る。</p>
 <p><b>もらえる星屑</b><br>恒星500で1つ。そこから恒星が10倍になるごとに+1（5000で2つ、5万で3つ…）。長く粘っても星屑はゆっくりしか増えないので、早めに起こして強化を重ねるほうが速いことが多い。</p>
 <p><b>毎分の星屑</b><br>超新星タブに、今起こしたときの「1分あたりの星屑」が出る。この数字が下がり始めたら起こしどき。</p>
-<p><b>自動超新星</b><br>質量ショップで買える。恒星が決めた段階に届いたら、自動で起こしてくれる。</p>` },
-  { id: "star", title: "流れ星",
+<p><b>自動超新星</b><br>質量ショップで買える。恒星が決めた段階に届いたら、自動で起こしてくれる。</p>`, `
+<p><b>What happens</b><br>Dust and matter (rocks to galaxies) reset, and you get stardust. Stardust and Stardust shop upgrades are kept.</p>
+<p><b>Stardust you get</b><br>1 for 500 stars, then +1 each time your stars grow ×10 (2 at 5,000, 3 at 50,000…). Stardust grows slowly even if you wait a long time, so going early and stacking upgrades is often faster.</p>
+<p><b>Stardust per minute</b><br>The Supernova tab shows how much stardust per minute you'd get by going now. When this number starts dropping, it's a good time to go.</p>
+<p><b>Auto-supernova</b><br>Available in the Mass shop. It goes supernova for you when your stars reach the stage you set.</p>`) },
+  { id: "star", title: L("流れ星", "Shooting stars"),
     unlock: () => (S.starsCaught || 0) > 0,
-    body: `
+    body: L(`
 <p>遊んでいる間だけ、ときどき宇宙を流れ星が横切る。タップすると、どれか1つが起きる。</p>
 <p>・追い風：${WIND_TIME}秒間、塵の産出 ×${WIND_MULT}<br>・塵の雨：60秒分の塵がもらえる<br>・軌道の加速：降着円盤がそれぞれ3回転進む（ブラックホールのあと）</p>
-<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、ときどき彗星が来るようになったりする。</p>` },
-  { id: "bh", title: "ブラックホールと質量",
+<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、ときどき彗星が来るようになったりする。</p>`, `
+<p>While you're playing, shooting stars sometimes cross the universe. Tap one and one of these happens:</p>
+<p>· Tailwind: dust production ×${WIND_MULT} for ${WIND_TIME} seconds<br>· Dust shower: get 60 seconds' worth of dust<br>· Orbit boost: each accretion disk moves forward 3 turns (after black holes)</p>
+<p>Black hole cycle milestones can double shooting stars, and sometimes bring comets.</p>`) },
+  { id: "bh", title: L("ブラックホールと質量", "Black holes and mass"),
     unlock: () => S.bhSeen || S.blackholes > 0,
     trigger: () => S.blackholes > 0 || S.crunches > 0 || massGainFor(S.cycleStardust) > 0,
-    card: "星屑を集めると、ブラックホールを作れる。星屑と星屑ショップの強化もリセットされるけど、質量が手に入る。質量は質量ショップで使う。",
-    body: `
+    card: L("星屑を集めると、ブラックホールを作れる。星屑と星屑ショップの強化もリセットされるけど、質量が手に入る。質量は質量ショップで使う。", "Collect stardust and you can create a black hole. Stardust and Stardust shop upgrades reset too, but you get mass. Spend mass in the Mass shop."),
+    body: L(`
 <p><b>作ると</b><br>物質・星屑・星屑ショップの強化がリセットされて、質量が手に入る。質量と質量ショップは残る。</p>
 <p><b>もらえる質量</b><br>「この周期で手に入れた星屑の合計」で決まる。星屑ショップで使った星屑も数に入る。合計が2倍になるごとに質量が+1。</p>
 <p><b>作れる条件</b><br>この周期で手に入れた星屑が、決まった量に届くこと。1回目は30で、回数が増えると多くなる。</p>
-<p><b>周期</b><br>ブラックホールから次のブラックホールまでを「周期」と呼ぶ。周期の途中で節目が来ると、その周期の間だけ新しいものが出てくる。</p>` },
-  { id: "disks", title: "降着円盤と刻",
+<p><b>周期</b><br>ブラックホールから次のブラックホールまでを「周期」と呼ぶ。周期の途中で節目が来ると、その周期の間だけ新しいものが出てくる。</p>`, `
+<p><b>What happens</b><br>Matter, stardust, and Stardust shop upgrades reset, and you get mass. Mass and the Mass shop are kept.</p>
+<p><b>Mass you get</b><br>Depends on the total stardust you gained this cycle. Stardust you spent in the Stardust shop counts too. Each time the total doubles, you get +1 mass.</p>
+<p><b>Requirement</b><br>Gain a set amount of stardust this cycle. It's 30 the first time and goes up with each black hole.</p>
+<p><b>Cycles</b><br>The time from one black hole to the next is a "cycle". Milestones during a cycle bring new things, for that cycle only.</p>`) },
+  { id: "disks", title: L("降着円盤と刻", "Accretion disks and ticks"),
     unlock: () => S.blackholes > 0 || S.crunches > 0,
     trigger: () => S.blackholes > 0 || S.crunches > 0,
-    card: "ブラックホールのまわりに降着円盤ができた。円盤は回るたびに強くなる。回転数は超新星爆発では消えず、ブラックホールで0に戻る。",
-    body: `
+    card: L("ブラックホールのまわりに降着円盤ができた。円盤は回るたびに強くなる。回転数は超新星爆発では消えず、ブラックホールで0に戻る。", "An accretion disk formed around the black hole. Disks get stronger with every turn. Turns are kept through supernovas, and reset to 0 with a black hole."),
+    body: L(`
 <p><b>円盤</b><br>内側の円盤は塵の産出、中間の円盤は惑星・恒星・銀河の産出、外側の円盤は超新星の星屑を強くする。1回転するたびに倍率が上がる。中間と外側は質量ショップで手に入る。</p>
 <p><b>刻</b><br>円盤の1回転の長さは「刻」で数える。内側は2刻、中間は6刻、外側は24刻で1回転する。法則カードによっては、刻そのものが短くなる。</p>
-<p><b>回転数</b><br>超新星爆発では消えない。ブラックホールを作ると0に戻る。</p>` },
-  { id: "align", title: "直列",
+<p><b>回転数</b><br>超新星爆発では消えない。ブラックホールを作ると0に戻る。</p>`, `
+<p><b>Disks</b><br>The inner disk boosts dust production, the middle disk boosts planet, star & galaxy production, and the outer disk boosts stardust from supernovas. Each turn raises the multiplier. The middle and outer disks come from the Mass shop.</p>
+<p><b>Ticks</b><br>A disk turn is measured in "ticks". The inner disk turns every 2 ticks, the middle every 6, and the outer every 24. Some law cards make ticks shorter.</p>
+<p><b>Turns</b><br>Kept through supernovas. Reset to 0 when you create a black hole.</p>`) },
+  { id: "align", title: L("直列", "Alignment"),
     unlock: () => S.blackholes > 0 && mlvl("ring1") > 0,
     trigger: () => (S.alignCount || 0) > 0,
-    card: "直列が起きた！ 回っている円盤が全部、同時に1回転し終わると「直列」。しばらくの間、円盤の上乗せ分が3倍になる。",
-    body: `
+    card: L("直列が起きた！ 回っている円盤が全部、同時に1回転し終わると「直列」。しばらくの間、円盤の上乗せ分が3倍になる。", "Alignment! When every spinning disk finishes a turn at the same time, that's an \"alignment\". For a while, disk bonuses are ×3."),
+    body: L(`
 <p><b>起きる条件</b><br>回っている円盤が2つ以上あって、全部が同時に1回転し終わったとき。たとえば2刻・6刻・24刻なら、24刻ごとにそろう。</p>
 <p><b>効果</b><br>6刻のあいだ、円盤の上乗せ分が3倍になる（内側が ×21 なら ×61）。共鳴の石を付けた円盤は、もっと大きくなる。</p>
 <p><b>長さ</b><br>直列は、直列の間隔の半分より長くは続かない。</p>
-<p><b>次の直列</b><br>ブラックホールタブの「次の直列まで」のゲージで分かる。</p>` },
-  { id: "parts", title: "部品",
+<p><b>次の直列</b><br>ブラックホールタブの「次の直列まで」のゲージで分かる。</p>`, `
+<p><b>When it happens</b><br>When 2 or more disks are spinning and they all finish a turn at the same time. For example, with 2, 6, and 24 ticks, they line up every 24 ticks.</p>
+<p><b>Effect</b><br>For 6 ticks, disk bonuses are ×3 (an inner disk at ×21 becomes ×61). A disk with the Resonance Stone gets even more.</p>
+<p><b>Length</b><br>An alignment never lasts longer than half the time between alignments.</p>
+<p><b>Next alignment</b><br>Check the "Until the next alignment" gauge on the Black Hole tab.</p>`) },
+  { id: "parts", title: L("部品", "Parts"),
     unlock: () => S.blackholes > 0,
     trigger: () => PARTS.some(p => mlvl(p.id) > 0),
-    card: "部品を手に入れた！ 円盤に1つずつ付けられて、回り方や強さが変わる。「部品を付け替える」から付けてみよう。",
-    body: `
+    card: L("部品を手に入れた！ 円盤に1つずつ付けられて、回り方や強さが変わる。「部品を付け替える」から付けてみよう。", "You got a part! Each disk can hold one, and it changes how the disk spins and how strong it is. Try \"Change parts\"."),
+    body: L(`
 <p><b>付け方</b><br>円盤1つに部品1つ。同じ部品は1つしか付けられない。付け替えた円盤は、区切りのいい刻まで止まってから回り直す（回りかけの1回転はなくなる）。</p>
 <p><b>加速の軸</b><br>1回転にかかる時間が半分になるけど、1回転ごとの効果も小さくなる。直列が起きやすくなる。</p>
 <p><b>重り</b><br>1回転に2倍の時間がかかるけど、1回転ごとの効果が3倍。円盤がよく育つ。</p>
 <p><b>共鳴の石</b><br>付けた円盤は止まる。直列のとき、この円盤の力が ×5（ほかは ×3）。止まった円盤は直列の判定から外れるので、残りの円盤がそろいやすくなる。</p>
 <p><b>はみ出し歯車（上級）</b><br>1回転が1刻長くなるけど、回転数が2倍たまる。付ける場所によっては直列が崩れる。</p>
-<p><b>考え方の目安</b><br>周期の前半は重りや加速で円盤を育てる。後半は、一番育った円盤に共鳴の石を付けて、直列で力を解き放つ。付け替え画面で、直列のときの倍率を見比べられる。</p>` },
-  { id: "cycle", title: "周期の節目",
+<p><b>考え方の目安</b><br>周期の前半は重りや加速で円盤を育てる。後半は、一番育った円盤に共鳴の石を付けて、直列で力を解き放つ。付け替え画面で、直列のときの倍率を見比べられる。</p>`, `
+<p><b>Equipping</b><br>One part per disk. You can only use each part once. A disk you change stops until the next clean tick, then starts again (any turn in progress is lost).</p>
+<p><b>Swift Axle</b><br>Halves the time per turn, but each turn gives less. Alignments happen more often.</p>
+<p><b>Weight</b><br>Each turn takes twice as long, but gives 3× as much. Great for growing a disk.</p>
+<p><b>Resonance Stone</b><br>The disk stops. During alignments, this disk's power is ×5 (others are ×3). A stopped disk doesn't count for alignments, so the other disks line up more easily.</p>
+<p><b>Odd Gear (advanced)</b><br>Each turn takes 1 tick longer, but builds up 2× the turns. Depending on where you put it, it can throw alignments off.</p>
+<p><b>A rule of thumb</b><br>Early in a cycle, grow your disks with the Weight or Swift Axle. Later, put the Resonance Stone on your most-grown disk and unleash its power during alignments. The parts screen lets you compare alignment multipliers.</p>`) },
+  { id: "cycle", title: L("周期の節目", "Cycle milestones"),
     unlock: () => S.blackholes > 0,
     trigger: () => msCount() > 0,
-    card: "周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを作ると消えて、次の周期でまた順番に出てくる。",
-    body: `
+    card: L("周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを作ると消えて、次の周期でまた順番に出てくる。", "Cycle milestone! As you collect stardust this cycle, new things appear for the rest of the cycle. They vanish when you create a black hole, then come back one by one in the next cycle."),
+    body: L(`
 <p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
 <p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が形成できる（銀河を産出する）。一度でも出すと、自動形成がLv5まで上げられるようになって、星雲も自動で形成できる<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると、次の${COMET_NOVAS}回の超新星の星屑 ×2（残っていれば足される）か、${SHOWER_TIME}秒の流星群のどちらかが起きる。流星群の流れ星は、1つつかまえるごとに塵の産出${SHOWER_REWARD}秒分</p>
-<p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>` },
-  { id: "crunch", title: "ビッグクランチ",
+<p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>`, `
+<p>When the stardust you collected this cycle passes a certain share of the black hole requirement, something new appears for the rest of the cycle.</p>
+<p>· 1/64: shooting stars come twice as often<br>· 1/16: you can form a 5th matter, "Nebula" (produces galaxies). Once you've had one, Auto-form can go up to Lv5 and form nebulas too<br>· 1/4: ${Math.round(COMET_CHANCE * 100)}% of shooting stars become comets. Catch one for either stardust ×2 on your next ${COMET_NOVAS} supernovas (stacks with any left) or a ${SHOWER_TIME}-second meteor shower. Each shooting star caught during a shower gives ${SHOWER_REWARD} seconds of dust production</p>
+<p>The next milestone is shown under the gauge on the Black Hole tab.</p>`) },
+  { id: "crunch", title: L("ビッグクランチ", "Big Crunch"),
     unlock: () => S.crunchSeen,
     trigger: () => S.crunchSeen,
-    card: "ビッグクランチ：宇宙を一点に潰して作り直す。条件は「1回の周回で塵を大量に貯める」と「質量を持っておく」の2つ。宇宙の種が手に入る。",
-    body: `
+    card: L("ビッグクランチ：宇宙を一点に潰して作り直す。条件は「1回の周回で塵を大量に貯める」と「質量を持っておく」の2つ。宇宙の種が手に入る。", "Big Crunch: crush the universe to a point and rebuild it. You need a huge amount of dust in a single run, and mass in hand. You get universe seeds."),
+    body: L(`
 <p><b>起こすと</b><br>物質・星屑・質量・ショップ・円盤がすべてリセットされて、宇宙の種が手に入る。</p>
 <p><b>条件1：1回の周回で塵 1e50</b><br>超新星爆発をはさまない1回の周回で貯める必要がある。自動超新星を止めて、1回の周回をじっくり育てよう。塵がさらに100億倍になるごとに、種が+1。</p>
-<p><b>条件2：質量を${CRUNCH_MASS}持っている</b><br>質量ショップで使うと減る。どこかで「貯める側」に切り替えよう。</p>` },
-  { id: "laws", title: "法則カードとガチャ",
+<p><b>条件2：質量を${CRUNCH_MASS}持っている</b><br>質量ショップで使うと減る。どこかで「貯める側」に切り替えよう。</p>`, `
+<p><b>What happens</b><br>Matter, stardust, mass, shops, and disks all reset, and you get universe seeds.</p>
+<p><b>Requirement 1: 1e50 dust in a single run</b><br>It has to be one run with no supernova in between. Turn off auto-supernova and grow one run carefully. Every further ×10 billion dust gives +1 seed.</p>
+<p><b>Requirement 2: ${CRUNCH_MASS} mass in hand</b><br>Spending mass in the Mass shop lowers it. At some point, switch to saving it up.</p>`) },
+  { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
     unlock: () => S.crunches > 0,
     trigger: () => S.crunches > 0 && !S.choosing,
-    card: "宇宙の種でガチャを引くと、法則カードが出る。カードを付けると、次の宇宙のルールが変わる。いいことと悪いことがセットのカードもある。",
-    body: `
+    card: L("宇宙の種でガチャを引くと、法則カードが出る。カードを付けると、次の宇宙のルールが変わる。いいことと悪いことがセットのカードもある。", "Spend universe seeds to draw law cards. Equipped cards change the rules of your next universe. Some cards come with both an upside and a downside."),
+    body: L(`
 <p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。最初の1回はレア以上が確定。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
 <p><b>法則の枠</b><br>付けられるカードの数には限りがある。ビッグクランチの回数で増える。</p>
-<p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>` },
-  { id: "obs", title: "観測と図鑑",
+<p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>`, `
+<p><b>Card draws</b><br>${GACHA_COST} universe seed per draw. Your first draw is guaranteed Rare or better. If no Epic shows up in ${PITY} draws, the ${PITY}th is a guaranteed Epic. Drawing a card you have raises its level (up to Lv${LAW_MAX}).</p>
+<p><b>Law slots</b><br>You can only equip so many cards. You get more slots with more Big Crunches.</p>
+<p><b>Changing laws</b><br>Picking cards makes a "draft" for your next universe. To use it, rebuild the universe with those laws (everything resets, like a Big Crunch). If an equipped card levels up, that applies right away.</p>`) },
+  { id: "obs", title: L("観測と図鑑", "Observing and the catalog"),
     unlock: () => S.bought[1] > 0 || S.supernovas > 0,
     trigger: () => S.bought[1] > 0 || S.supernovas > 0,
-    card: "宇宙の絵に照準が出ている天体は、タップすると「観測」できる。観測すると図鑑に記録されて、塵の産出が少し上がる。物質が育つと、新しい天体が見えてくる。",
-    body: `
+    card: L("宇宙の絵に照準が出ている天体は、タップすると「観測」できる。観測すると図鑑に記録されて、塵の産出が少し上がる。物質が育つと、新しい天体が見えてくる。", "Tap a body with a target on it in the universe picture to \"observe\" it. Observed bodies go into the catalog and slightly raise dust production. As your matter grows, new bodies come into view."),
+    body: L(`
 <p><b>観測</b><br>まだ観測していない天体が見えていると、そこに照準が出る。タップすると図鑑に記録される。同じ天体は1回だけ。押し間違えても何も起きない。</p>
 <p><b>ごほうび</b><br>1つ記録するごとに、塵の産出 +${Math.round(OBS_BONUS * 100)}%（ずっと残る）。</p>
 <p><b>見つけ方</b><br>物質を形成して節目を越えると、絵が変わって新しい天体が見えてくる。流れ星や彗星は、つかまえると記録される。ごくたまに、探査機やめずらしいものが飛んでくることも。</p>
-<p><b>図鑑</b><br>設定タブの「宇宙の図鑑」で見られる。まだ見つけていない天体は「？？？」。</p>` },
-  { id: "numbers", title: "数字の読み方",
+<p><b>図鑑</b><br>設定タブの「宇宙の図鑑」で見られる。まだ見つけていない天体は「？？？」。</p>`, `
+<p><b>Observing</b><br>When a body you haven't observed is visible, a target appears on it. Tap it to record it in the catalog. Each body counts once. Tapping the wrong spot does nothing.</p>
+<p><b>Reward</b><br>Each recorded body gives +${Math.round(OBS_BONUS * 100)}% dust production (permanently).</p>
+<p><b>Finding them</b><br>Form matter and pass milestones, and the picture changes to show new bodies. Shooting stars and comets are recorded when you catch them. Once in a while, probes and other rare things fly by.</p>
+<p><b>Catalog</b><br>Open "Cosmic catalog" in Settings. Bodies you haven't found yet show as "???".</p>`) },
+  { id: "numbers", title: L("数字の読み方", "Reading numbers"),
     unlock: () => true,
     // 表は SUF（略記の一覧）から作るので、略記を増やしたら自動で表も増える
     get body() {
       const rows = SUF.slice(1).map((u, g) => `<tr><td class="num">1.00${u}</td><td class="num">1.00e${(g + 1) * 3}</td></tr>`).join("");
-      return `
+      return L(`
 <p>大きな数は、設定タブの「数字の表記」で<b>略記</b>（1.23M など）か<b>指数</b>（1.23e6 など）を選べる。</p>
 <table class="num-table"><thead><tr><th>略記</th><th>指数で書くと</th></tr></thead><tbody>${rows}</tbody></table>
 <p><b>e のうしろの数字は「0がいくつ付くか」</b><br>1.23e45 なら、1.23 のあとに0が45個くらい付く大きさ。</p>
 <p>K（千）・M（百万）・B（十億）・T（兆）から先は、0が3つずつ増えていく。</p>
-<p>Dc より大きくなると、略記を選んでいても指数で表示される。</p>`;
+<p>Dc より大きくなると、略記を選んでいても指数で表示される。</p>`, `
+<p>In Settings, "Number format" lets you choose <b>short</b> (like 1.23M) or <b>scientific</b> (like 1.23e6) for big numbers.</p>
+<table class="num-table"><thead><tr><th>Short</th><th>Scientific</th></tr></thead><tbody>${rows}</tbody></table>
+<p><b>The number after e is "how many zeros"</b><br>1.23e45 means 1.23 followed by roughly 45 zeros.</p>
+<p>After K (thousand), M (million), B (billion), and T (trillion), each step adds 3 more zeros.</p>
+<p>Past Dc, numbers are shown in scientific format even if you picked short.</p>`);
     } },
-  { id: "offline", title: "留守中",
+  { id: "offline", title: L("留守中", "While you're away"),
     unlock: () => true,
-    body: `
+    body: L(`
 <p>ページを閉じていた間も、最大24時間分まで進む。自動形成と自動超新星も、留守中に動く。</p>
 <p>流れ星と直列の演出は、遊んでいる間だけ。留守中も円盤は回って、直列の効果は入る。</p>
-<p>セーブはこのブラウザに保存される。別の端末に移すときや控えを取るときは、設定タブの「書き出す」を使おう。</p>` },
+<p>セーブはこのブラウザに保存される。別の端末に移すときや控えを取るときは、設定タブの「書き出す」を使おう。</p>`, `
+<p>Progress continues while the page is closed, for up to 24 hours. Auto-form and auto-supernova keep working while you're away.</p>
+<p>Shooting stars and alignment effects only show while you're playing. Disks keep turning while you're away, and alignment bonuses still apply.</p>
+<p>Your save is stored in this browser. To move to another device or make a backup, use "Export" in Settings.</p>`) },
 ];
 const helpById = id => HELP.find(h => h.id === id);
 let helpQueue = [], helpOpen = null;
@@ -2010,41 +2202,41 @@ let helpFromGuide = false;
 function openGuide() {
   helpOpen = "guide";
   helpFromGuide = false;
-  $("helpTitle").textContent = "宇宙の手引き";
+  $("helpTitle").textContent = L("宇宙の手引き", "Cosmic guide");
   $("helpCard").hidden = true;
   $("helpMore").hidden = true;
   $("helpBack").hidden = true;
   $("helpBody").hidden = false;
   $("helpBody").innerHTML = `<div class="guide-list">${HELP.map(h => h.unlock()
     ? `<button class="guide-item" data-help="${h.id}" data-from-guide="1">${h.title}</button>`
-    : `<button class="guide-item locked" disabled>？？？</button>`).join("")}</div>`;
+    : `<button class="guide-item locked" disabled>${L("？？？", "???")}</button>`).join("")}</div>`;
   $("helpModal").hidden = false;
 }
 // 設定タブの「宇宙の記録」
 function openStats() {
   helpOpen = "stats";
-  $("helpTitle").textContent = "宇宙の記録";
+  $("helpTitle").textContent = L("宇宙の記録", "Records");
   $("helpCard").hidden = true;
   $("helpMore").hidden = true;
   $("helpBack").hidden = true;
   $("helpBody").hidden = false;
   const st = S.stats, tot = st.total || {}, best = st.best || {};
   const row = (k, v) => `<tr><th>${k}</th><td class="num">${v}</td></tr>`;
-  const firstText = f => !f ? "まだ" : f.old ? "記録なし" : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">うち開いていた ${fmtDur(f.play)}</span>`;
+  const firstText = f => !f ? L("まだ", "Not yet") : f.old ? L("記録なし", "Not recorded") : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">${L("うち開いていた", "open for")} ${fmtDur(f.play)}</span>`;
   // まだ出てきていないものは名前も数字も「？？？」（ネタバレしない）
   const seen = { bh: S.bhSeen || S.blackholes > 0 || S.crunches > 0, crunch: S.crunchSeen || S.crunches > 0,
     align: (tot.aligns || 0) > 0 || S.crunches > 0, gacha: S.crunches > 0 };
-  const srow = (ok, k, v) => ok ? row(k, v) : row("？？？", "？？？");
+  const srow = (ok, k, v) => ok ? row(k, v) : row(L("？？？", "???"), L("？？？", "???"));
   $("helpBody").innerHTML = `
-<h3 class="stat-h">遊んだ時間</h3>
-<table class="stat-t">${row("開いていた時間", fmtDur(st.play))}${row("閉じていた時間（留守中）", fmtDur(st.away))}${row("合計", fmtDur(st.play + st.away))}</table>
-<h3 class="stat-h">回数</h3>
-<table class="stat-t">${row("超新星", fmt(S.supernovas))}${srow(seen.bh, "ブラックホール", fmt(tot.bh || 0))}${srow(seen.crunch, "ビッグクランチ", fmt(S.crunches || 0))}${srow(seen.align, "直列", fmt(tot.aligns || 0))}${row("流れ星をつかまえた", fmt(S.starsCaught || 0))}${srow(seen.gacha, "ガチャ", fmt(tot.pulls || 0))}</table>
-<h3 class="stat-h">初めて届いたとき<span class="stat-sub">（遊び始めてから）</span></h3>
-<table class="stat-t">${row("超新星", firstText(st.first.nova))}${srow(seen.bh, "ブラックホール", firstText(st.first.bh))}${srow(seen.crunch, "ビッグクランチ", firstText(st.first.crunch))}</table>
-<h3 class="stat-h">一番の記録</h3>
-<table class="stat-t">${row("超新星の毎分の星屑", best.novaRate ? fmt(best.novaRate) : "まだ")}${srow(seen.bh, "一番短いブラックホール周期", best.bhCycle ? fmtDur(best.bhCycle) : "まだ")}</table>
-<p class="stat-note">遊んだ時間と「初めて届いたとき」はバージョン4から、そのほかの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。「？？？」はまだ出てきていないもの。</p>`;
+<h3 class="stat-h">${L("遊んだ時間", "Time played")}</h3>
+<table class="stat-t">${row(L("開いていた時間", "Time open"), fmtDur(st.play))}${row(L("閉じていた時間（留守中）", "Time closed (away)"), fmtDur(st.away))}${row(L("合計", "Total"), fmtDur(st.play + st.away))}</table>
+<h3 class="stat-h">${L("回数", "Counts")}</h3>
+<table class="stat-t">${row(L("超新星", "Supernovas"), fmt(S.supernovas))}${srow(seen.bh, L("ブラックホール", "Black holes"), fmt(tot.bh || 0))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunches"), fmt(S.crunches || 0))}${srow(seen.align, L("直列", "Alignments"), fmt(tot.aligns || 0))}${row(L("流れ星をつかまえた", "Shooting stars caught"), fmt(S.starsCaught || 0))}${srow(seen.gacha, L("ガチャ", "Card draws"), fmt(tot.pulls || 0))}</table>
+<h3 class="stat-h">${L("初めて届いたとき", "First reached")}<span class="stat-sub">${L("（遊び始めてから）", " (since you started)")}</span></h3>
+<table class="stat-t">${row(L("超新星", "Supernova"), firstText(st.first.nova))}${srow(seen.bh, L("ブラックホール", "Black hole"), firstText(st.first.bh))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunch"), firstText(st.first.crunch))}</table>
+<h3 class="stat-h">${L("一番の記録", "Best records")}</h3>
+<table class="stat-t">${row(L("超新星の毎分の星屑", "Supernova stardust per minute"), best.novaRate ? fmt(best.novaRate) : L("まだ", "Not yet"))}${srow(seen.bh, L("一番短いブラックホール周期", "Shortest black hole cycle"), best.bhCycle ? fmtDur(best.bhCycle) : L("まだ", "Not yet"))}</table>
+<p class="stat-note">${L("遊んだ時間と「初めて届いたとき」はバージョン4から、そのほかの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。「？？？」はまだ出てきていないもの。", "Time played and \"first reached\" are counted from version 4; other counts and best records from version 6. \"Not recorded\" means you got there before recording started. \"???\" means it hasn't appeared yet.")}</p>`;
   $("helpModal").hidden = false;
 }
 
@@ -2052,16 +2244,16 @@ function openStats() {
 // 今までの更新を全部見られる（お知らせは新しいものしか出ないので）。バージョンを上げない小さな直しは fixes に
 function openHistory() {
   helpOpen = "history";
-  $("helpTitle").textContent = "更新履歴";
+  $("helpTitle").textContent = L("更新履歴", "Changelog");
   $("helpCard").hidden = true;
   $("helpMore").hidden = true;
   $("helpBack").hidden = true;
   $("helpBody").hidden = false;
   const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const li = list => `<ul class="notice-list">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
-  $("helpBody").innerHTML = `<p class="stat-note history-now">いまのバージョン：${GAME_VERSION}</p>` + CHANGELOG.map(c =>
-    `<p class="notice-ver num">バージョン ${c.v}（${c.date}）${c.v === GAME_VERSION ? '<span class="tag">いま</span>' : ""}</p>${li(c.items)}` +
-    (c.fixes && c.fixes.length ? `<p class="history-fix">小さな直し</p>${li(c.fixes)}` : "")).join("");
+  $("helpBody").innerHTML = `<p class="stat-note history-now">${L("いまのバージョン：", "Current version: ")}${GAME_VERSION}</p>` + CHANGELOG.map(c =>
+    `<p class="notice-ver num">${L(`バージョン ${c.v}（${c.date}）`, `Version ${c.v} (${c.date})`)}${c.v === GAME_VERSION ? `<span class="tag">${L("いま", "now")}</span>` : ""}</p>${li(c.items)}` +
+    (c.fixes && c.fixes.length ? `<p class="history-fix">${L("小さな直し", "Small fixes")}</p>${li(c.fixes)}` : "")).join("");
   $("helpModal").hidden = false;
   $("helpBody").scrollTop = 0;
 }
@@ -2069,11 +2261,11 @@ function openHistory() {
 // ===== 履歴の表示 =====
 const fmtDur = sec => {
   sec = Math.max(0, Math.round(sec));
-  if (sec < 60) return `${sec}秒`;
+  if (sec < 60) return L(`${sec}秒`, `${sec}s`);
   if (sec < 3600) return fmtTime(sec);
-  return `${Math.floor(sec / 3600)}時間${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}分`;
+  return L(`${Math.floor(sec / 3600)}時間${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}分`, `${Math.floor(sec / 3600)}h ${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}m`);
 };
-const HIST_EMPTY = { nova: "まだ記録がない。次の超新星から記録される", bh: "まだ記録がない。次のブラックホールから記録される", crunch: "まだ記録がない。次のビッグクランチから記録される" };
+const HIST_EMPTY = { nova: L("まだ記録がない。次の超新星から記録される", "Nothing yet. Recording starts with your next supernova"), bh: L("まだ記録がない。次のブラックホールから記録される", "Nothing yet. Recording starts with your next black hole"), crunch: L("まだ記録がない。次のビッグクランチから記録される", "Nothing yet. Recording starts with your next Big Crunch") };
 function histTable(kind) {
   const list = S.hist[kind] || [];
   if (!list.length) return `<p class="hist-empty">${HIST_EMPTY[kind]}</p>`;
@@ -2083,21 +2275,21 @@ function histTable(kind) {
     const perMin = e => e.t > 0 ? e.g / e.t * 60 : 0;
     const normal = list.filter(e => !e.away);
     const best = normal.length >= 2 ? Math.max(...normal.map(perMin)) : -1;
-    head = ["回", "時間", "星屑", "毎分"];
+    head = [L("回", "#"), L("時間", "Time"), L("星屑", "Stardust"), L("毎分", "/min")];
     rows = list.map(e => e.away
-      ? tr([`留守中<span class="tag">${e.n}回</span>`, `平均 ${fmtDur(e.t / e.n)}`, `+${fmt(e.g)}`, perMin(e).toFixed(2)])
-      : tr([`${e.no}回目${e.auto ? '<span class="tag">自動</span>' : ""}`, fmtDur(e.t), `+${fmt(e.g)}`, perMin(e).toFixed(2)],
+      ? tr([L(`留守中<span class="tag">${e.n}回</span>`, `Away<span class="tag">×${e.n}</span>`), L(`平均 ${fmtDur(e.t / e.n)}`, `avg ${fmtDur(e.t / e.n)}`), `+${fmt(e.g)}`, perMin(e).toFixed(2)])
+      : tr([`${L(`${e.no}回目`, `#${e.no}`)}${e.auto ? `<span class="tag">${L("自動", "auto")}</span>` : ""}`, fmtDur(e.t), `+${fmt(e.g)}`, perMin(e).toFixed(2)],
            perMin(e) === best ? "best" : ""));
     if (normal.length >= 2) {
       const t = normal.reduce((a, e) => a + e.t, 0), g = normal.reduce((a, e) => a + e.g, 0);
-      foot = `留守中を除いた${normal.length}回の平均：${fmtDur(t / normal.length)}・毎分 ${(g / t * 60).toFixed(2)} 星屑。太字は毎分が一番よかった回`;
+      foot = L(`留守中を除いた${normal.length}回の平均：${fmtDur(t / normal.length)}・毎分 ${(g / t * 60).toFixed(2)} 星屑。太字は毎分が一番よかった回`, `Average of ${normal.length} (excluding away): ${fmtDur(t / normal.length)} · ${(g / t * 60).toFixed(2)} stardust/min. Bold is the best per-minute run`);
     }
   } else if (kind === "bh") {
-    head = ["回", "時間", "超新星", "質量"];
-    rows = list.map(e => tr([`${e.no}回目`, fmtDur(e.t), `${e.novas}回`, `+${fmt(e.g)}`]));
+    head = [L("回", "#"), L("時間", "Time"), L("超新星", "Novas"), L("質量", "Mass")];
+    rows = list.map(e => tr([L(`${e.no}回目`, `#${e.no}`), fmtDur(e.t), L(`${e.novas}回`, `${e.novas}`), `+${fmt(e.g)}`]));
   } else {
-    head = ["回", "時間", "ブラックホール", "宇宙の種"];
-    rows = list.map(e => tr([`${e.no}回目`, fmtDur(e.t), `${e.bhs}回`, `+${fmt(e.g)}`]));
+    head = [L("回", "#"), L("時間", "Time"), L("ブラックホール", "Black holes"), L("宇宙の種", "Seeds")];
+    rows = list.map(e => tr([L(`${e.no}回目`, `#${e.no}`), fmtDur(e.t), L(`${e.bhs}回`, `${e.bhs}`), `+${fmt(e.g)}`]));
   }
   return `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
     + (foot ? `<p class="hist-foot">${foot}</p>` : "");
@@ -2126,8 +2318,8 @@ function renderCycleMs() {
   const next = CYCLE_MS.find(m => !msOn(m.id));
   $("bhMsRow").hidden = !S.blackholes; // ブラックホールの前は、節目の行ごと（？も）隠す
   $("bhMsText").innerHTML = !S.blackholes ? ""
-    : next ? `次の節目：<b>${next.name}</b>（この周期の星屑 ${fmt(Math.ceil(bhReq() * next.frac))}）`
-    : `節目はぜんぶ出ている：${CYCLE_MS.map(m => m.name).join("・")}`;
+    : next ? L(`次の節目：<b>${next.name}</b>（この周期の星屑 ${fmt(Math.ceil(bhReq() * next.frac))}）`, `Next milestone: <b>${next.name}</b> (at ${fmt(Math.ceil(bhReq() * next.frac))} stardust this cycle)`)
+    : L(`節目はぜんぶ出ている：${CYCLE_MS.map(m => m.name).join("・")}`, `All milestones reached: ${CYCLE_MS.map(m => m.name).join(", ")}`);
 }
 
 // 節目に届いたら知らせる（超新星で星屑が入ったときに届く）
@@ -2135,7 +2327,7 @@ function checkCycleMs() {
   if (!S.nebulaSeen && msOn("nebula")) {
     S.nebulaSeen = true;
     buildShop(); // 自動形成の上限が変わるので作り直す
-    toast("5つ目の物質「星雲」が出てきた。星屑ショップの自動形成がLv5まで上げられるようになった（星雲も自動で形成）");
+    toast(L("5つ目の物質「星雲」が出てきた。星屑ショップの自動形成がLv5まで上げられるようになった（星雲も自動で形成）", "A 5th matter, \"Nebula\", appeared. Auto-form in the Stardust shop can now go up to Lv5 (forms nebulas too)"));
     if (S.cycleMsSeen < 2) S.cycleMsSeen = 2; // 同じ節目のお知らせを重ねて出さない
     return;
   }
@@ -2143,7 +2335,7 @@ function checkCycleMs() {
   if (n > (S.cycleMsSeen || 0)) {
     const m = CYCLE_MS[n - 1];
     S.cycleMsSeen = n;
-    toast(`周期の節目！ ${m.desc}`);
+    toast(L(`周期の節目！ ${m.desc}`, `Cycle milestone! ${m.desc}`));
   }
 }
 function render() {
@@ -2157,15 +2349,15 @@ function render() {
   $("dust").textContent = fmt(S.dust);
   const ag = afterglowMult(0);
   const extras = [];
-  if (ag > 1) extras.push(`残光 ×${ag.toFixed(1)} あと${Math.ceil(S.afterglow)}秒`);
-  if (S.windBoost > 0) extras.push(`追い風 ×${WIND_MULT} あと${Math.ceil(S.windBoost)}秒`);
-  $("rate").textContent = `毎秒 ${fmt(dustPerSec(), true)}` + (extras.length ? `（${extras.join("、")}）` : "");
+  if (ag > 1) extras.push(L(`残光 ×${ag.toFixed(1)} あと${Math.ceil(S.afterglow)}秒`, `afterglow ×${ag.toFixed(1)}, ${Math.ceil(S.afterglow)}s left`));
+  if (S.windBoost > 0) extras.push(L(`追い風 ×${WIND_MULT} あと${Math.ceil(S.windBoost)}秒`, `tailwind ×${WIND_MULT}, ${Math.ceil(S.windBoost)}s left`));
+  $("rate").textContent = L(`毎秒 ${fmt(dustPerSec(), true)}`, `${fmt(dustPerSec(), true)} / sec`) + (extras.length ? L(`（${extras.join("、")}）`, ` (${extras.join(", ")})`) : "");
   const sd = $("sdChip");
   sd.hidden = S.stardust === 0;
-  sd.textContent = `星屑 ${fmt(S.stardust)}`;
+  sd.textContent = L(`星屑 ${fmt(S.stardust)}`, `${fmt(S.stardust)} stardust`);
   const mc = $("massChip");
   mc.hidden = S.massTotal === 0;
-  mc.textContent = `質量 ${fmt(S.mass)}`;
+  mc.textContent = L(`質量 ${fmt(S.mass)}`, `${fmt(S.mass)} mass`);
   $("goal").innerHTML = goalText();
 
   TIERS.forEach((t, i) => {
@@ -2177,9 +2369,9 @@ function render() {
     el.flow.hidden = !open;
     el.auto.hidden = !(open && autoActive(i));
     if (!open) {
-      el.name.textContent = "？？？";
+      el.name.textContent = L("？？？", "???");
       el.mult.textContent = "";
-      el.info.textContent = `${TIERS[i - 1].name}を1つ形成すると解放`;
+      el.info.textContent = L(`${TIERS[i - 1].name}を1つ形成すると解放`, `Unlocks when you form a ${TIERS[i - 1].name.toLowerCase()}`);
       el.ms.textContent = "";
       el.bar.style.width = "0";
       return;
@@ -2188,47 +2380,47 @@ function render() {
     const perSec = rateOf(i);
     el.name.textContent = t.name;
     el.mult.textContent = `×${fmt(mult(i), true)}`;
-    el.info.textContent = `${fmt(Math.floor(S.amt[i]))} 個 持っている`; // 内部は小数、表示は切り捨て
+    el.info.textContent = L(`${fmt(Math.floor(S.amt[i]))} 個 持っている`, `You have ${fmt(Math.floor(S.amt[i]))}`); // 内部は小数、表示は切り捨て
     if (S.amt[i] >= 1) {
-      el.flowText.textContent = `${t.name}が${t.makes}を産出している`;
-      el.flowRate.textContent = `毎秒 +${fmt(perSec, true)}`;
+      el.flowText.textContent = L(`${t.name}が${t.makes}を産出している`, `${plural(t.name)} are producing ${t.makes}`);
+      el.flowRate.textContent = L(`毎秒 +${fmt(perSec, true)}`, `+${fmt(perSec, true)} / sec`);
     } else {
-      el.flowText.textContent = `${t.name}を形成すると、${t.makes}が自動で増えていく`;
+      el.flowText.textContent = L(`${t.name}を形成すると、${t.makes}が自動で増えていく`, `Form a ${t.name.toLowerCase()} and ${t.makes} grow on their own`);
       el.flowRate.textContent = "";
     }
     const m = msInfo(b);
     el.bar.style.width = ((b - m.prev) / (m.next - m.prev) * 100) + "%";
-    const parts = [`節目 ×${fmt(msMult(i), true)}`];
-    if (glowMult(i) > 1) parts.push(`輝き ×${glowMult(i)}`);
-    if (afterglowMult(i) > 1) parts.push(`残光 ×${afterglowMult(i).toFixed(1)}`);
-    el.ms.textContent = `${b} / ${m.next} 個で次の節目（×${milestoneMult().toFixed(2)}）・ 内訳 ${parts.join(" × ")}`;
+    const parts = [L(`節目 ×${fmt(msMult(i), true)}`, `milestones ×${fmt(msMult(i), true)}`)];
+    if (glowMult(i) > 1) parts.push(L(`輝き ×${glowMult(i)}`, `glow ×${glowMult(i)}`));
+    if (afterglowMult(i) > 1) parts.push(L(`残光 ×${afterglowMult(i).toFixed(1)}`, `afterglow ×${afterglowMult(i).toFixed(1)}`));
+    el.ms.textContent = L(`${b} / ${m.next} 個で次の節目（×${milestoneMult().toFixed(2)}）・ 内訳 ${parts.join(" × ")}`, `${b} / ${m.next} to next milestone (×${milestoneMult().toFixed(2)}) · ${parts.join(" × ")}`);
     const p = price(i);
-    el.oneCost.textContent = `${fmt(p)} 塵`;
+    el.oneCost.textContent = L(`${fmt(p)} 塵`, `${fmt(p)} dust`);
     el.one.disabled = S.dust < p;
     const c10 = bulkCost(i, 10);
-    el.tenCost.textContent = `${fmt(c10)} 塵`;
+    el.tenCost.textContent = L(`${fmt(c10)} 塵`, `${fmt(c10)} dust`);
     el.ten.disabled = S.dust < c10;
     const n = maxAffordable(i);
-    el.maxLabel.textContent = n > 0 ? `最大 ${n}個` : "最大";
-    el.maxCost.textContent = n > 0 ? `${fmt(bulkCost(i, n))} 塵` : "—";
+    el.maxLabel.textContent = n > 0 ? L(`最大 ${n}個`, `Max ×${n}`) : L("最大", "Max");
+    el.maxCost.textContent = n > 0 ? L(`${fmt(bulkCost(i, n))} 塵`, `${fmt(bulkCost(i, n))} dust`) : "—";
     el.max.disabled = n === 0;
   });
 
   // 超新星タブ：恒星を初めて買うか、一度でも超新星爆発を起こしたら解放
   if (S.bought[2] > 0 || S.supernovas > 0) S.novaSeen = true;
   const novaTab = $("novaTab");
-  novaTab.textContent = S.novaSeen ? "超新星" : "？？？";
+  novaTab.textContent = S.novaSeen ? L("超新星", "Supernova") : L("？？？", "???");
   novaTab.classList.toggle("locked", !S.novaSeen);
   // 最初の1回だけ：起こせるようになったら知らせて、タブに印を付ける
   const firstReady = S.supernovas === 0 && snGain() > 0;
   novaTab.classList.toggle("ready", firstReady);
   if (firstReady && !firstNovaToasted) {
     firstNovaToasted = true;
-    toast("超新星爆発を起こせるようになった！ 超新星タブで、もらえる星屑と買える強化を見てみよう");
+    toast(L("超新星爆発を起こせるようになった！ 超新星タブで、もらえる星屑と買える強化を見てみよう", "You can go supernova! Check the Supernova tab to see the stardust you would get and what you could buy"));
   }
   renderFirstNova();
 
-  $("snStardust").textContent = `${fmt(S.stardust)} 星屑`;
+  $("snStardust").textContent = L(`${fmt(S.stardust)} 星屑`, `${fmt(S.stardust)} stardust`);
   // ゲージ：次に獲得量が+1されるまでの進み具合。恒星10倍ごとなので対数で測る（最初の1つ目までは普通に割合）
   const b0 = snBase();
   let ratio;
@@ -2240,28 +2432,28 @@ function render() {
   $("snBar").style.width = (Math.max(0, Math.min(1, ratio)) * 100) + "%";
   const g = snGain();
   $("snProgress").textContent = g > 0
-    ? `恒星 ${fmt(S.amt[2])}。星屑がもう1段階増えるまで 恒星 ${fmt(Math.ceil(snReq() * Math.pow(SN_GAIN_SCALE, snBase()) - S.amt[2]))}`
-    : `恒星 ${fmt(S.amt[2])} / ${fmt(snReq())}`;
+    ? L(`恒星 ${fmt(S.amt[2])}。星屑がもう1段階増えるまで 恒星 ${fmt(Math.ceil(snReq() * Math.pow(SN_GAIN_SCALE, snBase()) - S.amt[2]))}`, `Stars ${fmt(S.amt[2])}. ${fmt(Math.ceil(snReq() * Math.pow(SN_GAIN_SCALE, snBase()) - S.amt[2]))} more stars for the next stardust step`)
+    : L(`恒星 ${fmt(S.amt[2])} / ${fmt(snReq())}`, `Stars ${fmt(S.amt[2])} / ${fmt(snReq())}`);
   const btn = $("novaBtn");
   btn.disabled = g === 0;
-  btn.textContent = g > 0 ? `超新星爆発を起こす（星屑 +${snGainText()}）` : "超新星爆発を起こす";
+  btn.textContent = g > 0 ? L(`超新星爆発を起こす（星屑 +${snGainText()}）`, `Go supernova (+${snGainText()} stardust)`) : L("超新星爆発を起こす", "Go supernova");
   const hi = Math.ceil(snExpected());
   const rb = $("rateBox");
   rb.classList.toggle("idle", g === 0);
   if (g === 0) {
     rb.classList.remove("peak");
-    $("rateMain").textContent = `この周回 ${fmtTime(S.runTime)}`;
-    $("rateSub").textContent = "起こせるようになると毎分の星屑が出る";
+    $("rateMain").textContent = L(`この周回 ${fmtTime(S.runTime)}`, `This run ${fmtTime(S.runTime)}`);
+    $("rateSub").textContent = L("起こせるようになると毎分の星屑が出る", "Stardust/min shows once you can go");
   } else {
     const peak = hintActive() && pastPeak();
     rb.classList.toggle("peak", peak);
-    $("rateMain").textContent = `この周回 ${fmtTime(S.runTime)} ・ 毎分 ${runRate().toFixed(2)} 星屑`;
+    $("rateMain").textContent = L(`この周回 ${fmtTime(S.runTime)} ・ 毎分 ${runRate().toFixed(2)} 星屑`, `This run ${fmtTime(S.runTime)} · ${runRate().toFixed(2)} stardust/min`);
     $("rateSub").textContent = peak
-      ? `最高は毎分 ${S.runBestRate.toFixed(2)}。粘るより起こした方が速そう`
-      : `この周回の最高 毎分 ${S.runBestRate.toFixed(2)}`;
+      ? L(`最高は毎分 ${S.runBestRate.toFixed(2)}。粘るより起こした方が速そう`, `Best was ${S.runBestRate.toFixed(2)}/min. Going now looks faster than waiting`)
+      : L(`この周回の最高 毎分 ${S.runBestRate.toFixed(2)}`, `Best this run ${S.runBestRate.toFixed(2)}/min`);
   }
   $("snPreview").textContent = g > 0
-    ? `手持ちの星屑 ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}〜${fmt(S.stardust + hi)}`}`
+    ? L(`手持ちの星屑 ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}〜${fmt(S.stardust + hi)}`}`, `Stardust ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}–${fmt(S.stardust + hi)}`}`)
     : "\u00a0"; // 空でも1行分の高さを残す
   renderShop();
   renderBH();
@@ -2269,12 +2461,12 @@ function render() {
   // 自動超新星の設定
   const an = $("autoNovaRow");
   an.hidden = !mlvl("autoNova");
-  $("autoNovaDesc").textContent = `恒星が ${S.autoNovaAt} 段階目（${fmt(snReq() * Math.pow(SN_GAIN_SCALE, S.autoNovaAt - 1))}個）に届いたら自動で起こす`;
+  $("autoNovaDesc").textContent = L(`恒星が ${S.autoNovaAt} 段階目（${fmt(snReq() * Math.pow(SN_GAIN_SCALE, S.autoNovaAt - 1))}個）に届いたら自動で起こす`, `Goes off automatically when stars reach stage ${S.autoNovaAt} (${fmt(snReq() * Math.pow(SN_GAIN_SCALE, S.autoNovaAt - 1))})`);
   $("anToggle").textContent = S.autoNovaOn ? "ON" : "OFF";
   $("anToggle").setAttribute("aria-pressed", S.autoNovaOn);
   const ab = $("autoBtn");
   ab.hidden = lvl("auto") === 0;
-  ab.textContent = lawNoAuto() ? "自動形成（静かな宇宙で停止中）" : S.autoOn ? "自動形成 ON" : "自動形成 OFF";
+  ab.textContent = lawNoAuto() ? L("自動形成（静かな宇宙で停止中）", "Auto-form (off: Silent Universe)") : S.autoOn ? L("自動形成 ON", "Auto-form ON") : L("自動形成 OFF", "Auto-form OFF");
   ab.classList.toggle("on", S.autoOn && !lawNoAuto());
   ab.setAttribute("aria-pressed", S.autoOn);
 }
@@ -2282,9 +2474,9 @@ function render() {
 // まだ開いていないタブを押したときの一言
 function lockedTabText(k) {
   // 名前は出さず、開き方だけ（何が出てくるかは開いてからのお楽しみ）
-  if (k === "nova") return "？？？：恒星を1つ形成すると開く";
-  if (k === "bh") return `？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`;
-  if (k === "crunch") return S.bhSeen ? "？？？：ブラックホールを3回作ると開く" : "？？？：まだずっと先";
+  if (k === "nova") return L("？？？：恒星を1つ形成すると開く", "???: opens when you form a star");
+  if (k === "bh") return L(`？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`, `???: opens when you collect ${fmt(Math.ceil(bhReq() / 2))} stardust from supernovas`);
+  if (k === "crunch") return S.bhSeen ? L("？？？：ブラックホールを3回作ると開く", "???: opens after 3 black holes") : L("？？？：まだずっと先", "???: still a long way off");
   return "";
 }
 // タブ切り替え
@@ -2328,7 +2520,7 @@ $("crBtn").addEventListener("click", () => {
   // 全部リセットされるので、2回押しで確定
   if (!crunchArmed) {
     crunchArmed = true;
-    $("crBtn").textContent = "もう一度押すとビッグクランチ（全部リセット）";
+    $("crBtn").textContent = L("もう一度押すとビッグクランチ（全部リセット）", "Press again for the Big Crunch (resets everything)");
     setTimeout(() => { crunchArmed = false; render(); }, 4000);
     return;
   }
@@ -2346,7 +2538,7 @@ let rebuildArmed = false;
 $("rebuildBtn").addEventListener("click", () => {
   if (!rebuildArmed) {
     rebuildArmed = true;
-    $("rebuildBtn").textContent = "もう一度押すと作り直す（全部リセット）";
+    $("rebuildBtn").textContent = L("もう一度押すと作り直す（全部リセット）", "Press again to rebuild (resets everything)");
     setTimeout(() => { rebuildArmed = false; render(); }, 4000);
     return;
   }
@@ -2401,23 +2593,23 @@ $("soundVol").addEventListener("change", () => { sfxAt.milestone = 0; sfx("miles
 $("exportBtn").addEventListener("click", () => {
   const box = $("saveText");
   box.value = exportSave();
-  const fallback = () => { box.focus(); box.select(); toast("書き出しました。欄の文字を長押ししてコピーしてね"); };
+  const fallback = () => { box.focus(); box.select(); toast(L("書き出しました。欄の文字を長押ししてコピーしてね", "Exported. Long-press the text in the box to copy it")); };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(box.value).then(() => toast("書き出してコピーしました"), fallback);
+    navigator.clipboard.writeText(box.value).then(() => toast(L("書き出してコピーしました", "Exported and copied")), fallback);
   } else fallback();
 });
 let importArmed = false;
 $("importBtn").addEventListener("click", () => {
   const box = $("saveText");
-  if (!box.value.trim()) { toast("先に欄にセーブの文字列を貼り付けてね"); return; }
+  if (!box.value.trim()) { toast(L("先に欄にセーブの文字列を貼り付けてね", "Paste your save text into the box first")); return; }
   if (!importArmed) {
     importArmed = true;
-    $("importBtn").textContent = "今のセーブを上書きして読み込む";
-    setTimeout(() => { importArmed = false; $("importBtn").textContent = "読み込む"; }, 4000);
+    $("importBtn").textContent = L("今のセーブを上書きして読み込む", "Overwrite your current save and import");
+    setTimeout(() => { importArmed = false; $("importBtn").textContent = L("読み込む", "Import"); }, 4000);
     return;
   }
   importArmed = false;
-  $("importBtn").textContent = "読み込む";
+  $("importBtn").textContent = L("読み込む", "Import");
   try {
     importSave(box.value);
     shownStage = currentStage();
@@ -2426,12 +2618,12 @@ $("importBtn").addEventListener("click", () => {
     save();
     render();
     box.value = "";
-    toast(`読み込みました（星屑 ${fmt(S.stardust)}、超新星 ${S.supernovas}回）`);
+    toast(L(`読み込みました（星屑 ${fmt(S.stardust)}、超新星 ${S.supernovas}回）`, `Imported (${fmt(S.stardust)} stardust, ${S.supernovas} supernovas)`));
     if (migrationNotes.length) showUpdateNotice();
   } catch (e) {
-    if (e && e.message === "check") toast("読み込めませんでした。文字列の一部が欠けたり変わったりしているみたい。元のゲームで「書き出す」の文字列を全部コピーし直して、貼り付けてね");
-    else if (e && e.message === "case") toast("読み込めませんでした。文字の大文字・小文字が変わってしまっているみたい。元のゲームで「書き出す」をやり直して、新しい文字列を貼り付けてね");
-    else toast("読み込めませんでした。「COSMOS」から始まる文字列を全部貼り付けてね");
+    if (e && e.message === "check") toast(L("読み込めませんでした。文字列の一部が欠けたり変わったりしているみたい。元のゲームで「書き出す」の文字列を全部コピーし直して、貼り付けてね", "Could not import. Part of the text seems to be missing or changed. Copy the whole \"Export\" text from the original game again and paste it"));
+    else if (e && e.message === "case") toast(L("読み込めませんでした。文字の大文字・小文字が変わってしまっているみたい。元のゲームで「書き出す」をやり直して、新しい文字列を貼り付けてね", "Could not import. Upper/lowercase letters seem to have changed. Export again in the original game and paste the new text"));
+    else toast(L("読み込めませんでした。「COSMOS」から始まる文字列を全部貼り付けてね", "Could not import. Paste the whole text, starting with \"COSMOS\""));
   }
 });
 
@@ -2439,15 +2631,15 @@ let wipeArmed = false;
 $("wipe").addEventListener("click", async () => {
   if (!wipeArmed) {
     wipeArmed = true;
-    $("wipe").textContent = "もう一度押すと消去";
-    setTimeout(() => { wipeArmed = false; $("wipe").textContent = "消去"; }, 3000);
+    $("wipe").textContent = L("もう一度押すと消去", "Press again to delete");
+    setTimeout(() => { wipeArmed = false; $("wipe").textContent = L("消去", "Delete"); }, 3000);
     return;
   }
   wipeArmed = false;
-  $("wipe").textContent = "消去";
+  $("wipe").textContent = L("消去", "Delete");
   await wipe();
   render();
-  toast("セーブデータを消去しました");
+  toast(L("セーブデータを消去しました", "Save data deleted"));
 });
 
 // 説明カード・図鑑の絵・お知らせなどが開いている間は待って、閉じたら出す
@@ -2497,11 +2689,11 @@ window.addEventListener("scroll", () => renderNewMarks(), { passive: true });
 // 止まってそうなときだけ、1行で教える（それぞれ1回だけ。ポップアップにはしない）
 const STUCK_HINTS = [
   { id: "auto", when: () => lvl("auto") === 0 && S.supernovas >= 3 && S.stardust >= UPGRADES.find(u => u.id === "auto").cost(0),
-    text: "星屑ショップの「自動形成」で、物質を自動で形成できるようになるよ" },
+    text: L("星屑ショップの「自動形成」で、物質を自動で形成できるようになるよ", "Tip: \"Auto-form\" in the Stardust shop forms matter for you") },
   { id: "autoNova", when: () => S.blackholes >= 1 && !mlvl("autoNova") && S.mass >= 2 && S.bhNovas >= 30,
-    text: "質量ショップの「自動超新星」で、超新星爆発を自動で起こせるようになるよ" },
+    text: L("質量ショップの「自動超新星」で、超新星爆発を自動で起こせるようになるよ", "Tip: \"Auto-supernova\" in the Mass shop goes supernova for you") },
   { id: "ring1", when: () => S.blackholes >= 2 && !mlvl("ring1") && S.mass >= 2,
-    text: "質量ショップの「中間の円盤」で、2つ目の円盤が作れるよ。\n円盤がそろって同時に1回転すると「直列」が起きる" },
+    text: L("質量ショップの「中間の円盤」で、2つ目の円盤が作れるよ。\n円盤がそろって同時に1回転すると「直列」が起きる", "Tip: \"Middle disk\" in the Mass shop adds a 2nd disk.\nWhen disks finish a turn together, an \"alignment\" happens") },
 ];
 function checkStuckHints() {
   if (offlineRunning || pendingToast) return;
@@ -2793,29 +2985,29 @@ function drawRemnant(t, R, pos = REMNANT_POS) {
 // 1つの天体は1回だけ記録できる（何回押しても増えない・押し間違えても何も失わない）
 // where："center"＝真ん中の物質の絵、"remnant"＝生まれかけのブラックホール、"any"＝絵のどこでも、null＝タップ以外で記録
 const OBS = [
-  { id: "rock",     name: "岩",               desc: "塵が集まってできたかたまり",                       where: "center", on: () => shownStage === 1 },
-  { id: "bigrock",  name: "大きな岩",         desc: "岩の節目を3つ越えると、岩が大きく育つ",           where: "center", on: () => shownStage === 1 && msN(0) >= 3 },
-  { id: "planet",   name: "惑星",             desc: "岩が集まってできた星",                             where: "center", on: () => shownStage === 2 },
-  { id: "moon",     name: "衛星",             desc: "惑星のまわりを回る小さな星。惑星の節目で増える",   where: "center", on: () => shownStage === 2 && msN(1) >= 1 },
-  { id: "ring",     name: "惑星の輪",         desc: "惑星の節目を2つ越えるとできる",                   where: "center", on: () => shownStage === 2 && msN(1) >= 2 },
-  { id: "moons4",   name: "4つの衛星",        desc: "惑星の節目を4つ越えると、衛星が4つそろう",         where: "center", on: () => shownStage === 2 && msN(1) >= 4 },
-  { id: "star",     name: "恒星",             desc: "自分で光る星。まわりを惑星が回る",                 where: "center", on: () => shownStage === 3 },
-  { id: "orbits3",  name: "3つの軌道",        desc: "惑星を20個形成すると、恒星のまわりの軌道が3つになる", where: "center", on: () => shownStage === 3 && S.bought[1] >= 20 },
-  { id: "orbits6",  name: "6つの軌道",        desc: "惑星を50個形成すると、軌道が6つになる",            where: "center", on: () => shownStage === 3 && S.bought[1] >= 50 },
-  { id: "galaxy",   name: "銀河",             desc: "たくさんの恒星が渦を巻いて集まったもの",           where: "center", on: () => shownStage === 4 },
-  { id: "arms4",    name: "4本腕の銀河",      desc: "銀河の節目を2つ越えると、渦の腕が4本になる",       where: "center", on: () => shownStage === 4 && msN(3) >= 2 },
-  { id: "sparkle",  name: "瞬く星",           desc: "恒星の節目を越えると、銀河の中で星が瞬く",         where: "center", on: () => shownStage === 4 && msN(2) >= 1 },
-  { id: "nebula",   name: "星雲",             desc: "銀河の奥に広がる、色のついたガスの雲",             where: "any",    on: () => shownStage === 4 && S.bought[4] > 0 },
-  { id: "nebula5",  name: "五色の星雲",       desc: "星雲の節目を4つ越えると、雲が5色になる",           where: "any",    on: () => shownStage === 4 && msN(4) >= 4 },
-  { id: "remnant",  name: "超新星爆発の名残", desc: "集まるとブラックホールになる",                     where: "remnant", on: () => remnantShown() },
-  { id: "remnant2", name: "脈打つ名残",       desc: "ブラックホールを作れるくらい名残が集まった",       where: "remnant", on: () => remnantShown() && remnantProgress() >= 1 },
-  { id: "shooting", name: "流れ星",           desc: "ときどき宇宙を横切る。つかまえるといいことがある", where: null },
-  { id: "comet",    name: "彗星",             desc: "周期の節目のあと、ときどき流れ星の代わりに来る",   where: null },
-  { id: "shower",   name: "流星群",           desc: "彗星が残したちりから生まれる、たくさんの流れ星",   where: null },
-  { id: "probe_ast",  name: "小惑星探査機", desc: "岩のまわりをうろうろして、かけらを持ち帰ろうとしている（モデルは「はやぶさ」）", where: null },
-  { id: "probe_deep", name: "外宇宙探査機", desc: "大きなアンテナで、ずっと遠くへ旅を続けている（モデルは「ボイジャー」）",         where: null },
-  { id: "telescope",  name: "宇宙望遠鏡",   desc: "宇宙に浮かんで、遠くの銀河をじっと見ている（モデルは「ハッブル」）",           where: null },
-  { id: "ufo",        name: "UFO",          desc: "……見間違いではないはず",                                                    where: null },
+  { id: "rock",     name: L("岩", "Rock"),               desc: L("塵が集まってできたかたまり", "A clump made from gathered dust"),                       where: "center", on: () => shownStage === 1 },
+  { id: "bigrock",  name: L("大きな岩", "Big rock"),         desc: L("岩の節目を3つ越えると、岩が大きく育つ", "Pass 3 rock milestones and the rock grows big"),           where: "center", on: () => shownStage === 1 && msN(0) >= 3 },
+  { id: "planet",   name: L("惑星", "Planet"),             desc: L("岩が集まってできた星", "A world made from gathered rocks"),                             where: "center", on: () => shownStage === 2 },
+  { id: "moon",     name: L("衛星", "Moon"),             desc: L("惑星のまわりを回る小さな星。惑星の節目で増える", "A small body circling the planet. More appear with planet milestones"),   where: "center", on: () => shownStage === 2 && msN(1) >= 1 },
+  { id: "ring",     name: L("惑星の輪", "Planetary ring"),         desc: L("惑星の節目を2つ越えるとできる", "Forms after 2 planet milestones"),                   where: "center", on: () => shownStage === 2 && msN(1) >= 2 },
+  { id: "moons4",   name: L("4つの衛星", "Four moons"),        desc: L("惑星の節目を4つ越えると、衛星が4つそろう", "Pass 4 planet milestones to gather four moons"),         where: "center", on: () => shownStage === 2 && msN(1) >= 4 },
+  { id: "star",     name: L("恒星", "Star"),             desc: L("自分で光る星。まわりを惑星が回る", "A body that shines on its own, with planets circling it"),                 where: "center", on: () => shownStage === 3 },
+  { id: "orbits3",  name: L("3つの軌道", "Three orbits"),        desc: L("惑星を20個形成すると、恒星のまわりの軌道が3つになる", "Form 20 planets and the star gets 3 orbits"), where: "center", on: () => shownStage === 3 && S.bought[1] >= 20 },
+  { id: "orbits6",  name: L("6つの軌道", "Six orbits"),        desc: L("惑星を50個形成すると、軌道が6つになる", "Form 50 planets and there are 6 orbits"),            where: "center", on: () => shownStage === 3 && S.bought[1] >= 50 },
+  { id: "galaxy",   name: L("銀河", "Galaxy"),             desc: L("たくさんの恒星が渦を巻いて集まったもの", "Countless stars gathered in a swirl"),           where: "center", on: () => shownStage === 4 },
+  { id: "arms4",    name: L("4本腕の銀河", "Four-armed galaxy"),      desc: L("銀河の節目を2つ越えると、渦の腕が4本になる", "Pass 2 galaxy milestones and the spiral gets 4 arms"),       where: "center", on: () => shownStage === 4 && msN(3) >= 2 },
+  { id: "sparkle",  name: L("瞬く星", "Twinkling stars"),           desc: L("恒星の節目を越えると、銀河の中で星が瞬く", "Pass star milestones and stars twinkle inside the galaxy"),         where: "center", on: () => shownStage === 4 && msN(2) >= 1 },
+  { id: "nebula",   name: L("星雲", "Nebula"),             desc: L("銀河の奥に広がる、色のついたガスの雲", "A colorful cloud of gas spreading deep in the galaxy"),             where: "any",    on: () => shownStage === 4 && S.bought[4] > 0 },
+  { id: "nebula5",  name: L("五色の星雲", "Five-color nebula"),       desc: L("星雲の節目を4つ越えると、雲が5色になる", "Pass 4 nebula milestones and the cloud turns 5 colors"),           where: "any",    on: () => shownStage === 4 && msN(4) >= 4 },
+  { id: "remnant",  name: L("超新星爆発の名残", "Supernova remnant"), desc: L("集まるとブラックホールになる", "When enough gathers, it becomes a black hole"),                     where: "remnant", on: () => remnantShown() },
+  { id: "remnant2", name: L("脈打つ名残", "Pulsing remnant"),       desc: L("ブラックホールを作れるくらい名残が集まった", "Enough remnant has gathered to make a black hole"),       where: "remnant", on: () => remnantShown() && remnantProgress() >= 1 },
+  { id: "shooting", name: L("流れ星", "Shooting star"),           desc: L("ときどき宇宙を横切る。つかまえるといいことがある", "Crosses the universe now and then. Catch it for something nice"), where: null },
+  { id: "comet",    name: L("彗星", "Comet"),             desc: L("周期の節目のあと、ときどき流れ星の代わりに来る", "After a cycle milestone, sometimes comes instead of a shooting star"),   where: null },
+  { id: "shower",   name: L("流星群", "Meteor shower"),           desc: L("彗星が残したちりから生まれる、たくさんの流れ星", "Lots of shooting stars born from dust a comet left behind"),   where: null },
+  { id: "probe_ast",  name: L("小惑星探査機", "Asteroid probe"), desc: L("岩のまわりをうろうろして、かけらを持ち帰ろうとしている（モデルは「はやぶさ」）", "Hovering around the rocks, hoping to bring a fragment home (modeled on Hayabusa)"), where: null },
+  { id: "probe_deep", name: L("外宇宙探査機", "Deep space probe"), desc: L("大きなアンテナで、ずっと遠くへ旅を続けている（モデルは「ボイジャー」）", "Traveling ever farther with its big antenna (modeled on Voyager)"),         where: null },
+  { id: "telescope",  name: L("宇宙望遠鏡", "Space telescope"),   desc: L("宇宙に浮かんで、遠くの銀河をじっと見ている（モデルは「ハッブル」）", "Floating in space, gazing at distant galaxies (modeled on Hubble)"),           where: null },
+  { id: "ufo",        name: L("UFO", "UFO"),          desc: L("……見間違いではないはず", "...It was definitely not a trick of the eye"),                                                    where: null },
 ];
 const obsHas = id => !!(S.obs && S.obs[id]);
 // 記録して、新しく記録できたら true
@@ -2850,8 +3042,8 @@ $("universe").addEventListener("click", e => {
   if (onRemnant) {
     const need = Math.max(0, Math.ceil(bhReq() - S.cycleStardust));
     toast(need > 0
-      ? `超新星爆発の名残が集まっている。この周期で星屑をあと ${fmt(need)} 集めると、ブラックホールを作れる`
-      : "名残が十分に集まった。ブラックホールタブで、ブラックホールを作れる");
+      ? L(`超新星爆発の名残が集まっている。この周期で星屑をあと ${fmt(need)} 集めると、ブラックホールを作れる`, `The supernova remnant is gathering. Collect ${fmt(need)} more stardust this cycle to create a black hole`)
+      : L("名残が十分に集まった。ブラックホールタブで、ブラックホールを作れる", "Enough remnant has gathered. You can create a black hole on the Black Hole tab"));
   }
 });
 function obsCount() { return OBS.filter(o => obsHas(o.id)).length; }
@@ -2888,7 +3080,7 @@ function drawObsMarks(t) {
   ctx.fillStyle = colors["--accent"];
   ctx.font = "12px system-ui, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText(`観測できる天体：${n}`, W - 10, H - 34);
+  ctx.fillText(L(`観測できる天体：${n}`, `Observable: ${n}`), W - 10, H - 34);
   ctx.restore();
 }
 // タップした場所に小さな波紋（記録できたときは大きく）
@@ -2907,10 +3099,10 @@ function drawObsTap(now) {
 // ===== ときどき来る訪問者（UFO・探査機） =====
 // 遊んでいる間だけ、ごくたまにどれか1つが来る。探査機は物質の段階に合ったものだけ
 const VISITORS = {
-  ufo:        { stage: 0, dur: 14000, lines: ["UFOに手を振ったら、振り返してくれた気がする", "UFOは塵を少しだけ吸い込んで、どこかへ行ってしまった", "UFOがこちらを観測していた……？", "UFOのライトが3回点滅した。何かの合図かもしれない"] },
-  probe_ast:  { stage: 1, dur: 18000, lines: ["小惑星探査機が、岩のかけらをそっと拾っていった", "小惑星探査機が、こちらにカメラを向けた"] },
-  probe_deep: { stage: 3, dur: 16000, lines: ["外宇宙探査機が、遠くへ向かって飛んでいく。旅の無事を祈った", "外宇宙探査機のアンテナが、ふるさとの方を向いた"] },
-  telescope:  { stage: 4, dur: 20000, lines: ["宇宙望遠鏡が、銀河の写真を1枚撮った", "宇宙望遠鏡が、こちらの宇宙を記録している"] },
+  ufo:        { stage: 0, dur: 14000, lines: L(["UFOに手を振ったら、振り返してくれた気がする", "UFOは塵を少しだけ吸い込んで、どこかへ行ってしまった", "UFOがこちらを観測していた……？", "UFOのライトが3回点滅した。何かの合図かもしれない"], ["You waved at the UFO, and it seemed to wave back", "The UFO sucked up a little dust and flew off somewhere", "Was the UFO observing us...?", "The UFO flashed its lights 3 times. Maybe it was a signal"]) },
+  probe_ast:  { stage: 1, dur: 18000, lines: L(["小惑星探査機が、岩のかけらをそっと拾っていった", "小惑星探査機が、こちらにカメラを向けた"], ["The asteroid probe gently picked up a rock fragment", "The asteroid probe pointed its camera this way"]) },
+  probe_deep: { stage: 3, dur: 16000, lines: L(["外宇宙探査機が、遠くへ向かって飛んでいく。旅の無事を祈った", "外宇宙探査機のアンテナが、ふるさとの方を向いた"], ["The deep space probe flies off into the distance. You wished it a safe journey", "The deep space probe turned its antenna toward home"]) },
+  telescope:  { stage: 4, dur: 20000, lines: L(["宇宙望遠鏡が、銀河の写真を1枚撮った", "宇宙望遠鏡が、こちらの宇宙を記録している"], ["The space telescope took a photo of a galaxy", "The space telescope is recording our universe"]) },
 };
 let visitNextAt = performance.now() + (12 + Math.random() * 25) * 60 * 1000; // 最初は12〜37分後
 let visitor = null; // { id, start, dur, ltr, y, pt（UFOの道すじ）, a0（探査機の向き）, dir（回る向き） }
@@ -2987,14 +3179,14 @@ $("visitor").addEventListener("pointerdown", e => { e.preventDefault(); catchVis
 // ===== 宇宙の図鑑（設定タブから） =====
 function openObsBook() {
   helpOpen = "obs";
-  $("helpTitle").textContent = `宇宙の図鑑（${obsCount()} / ${OBS.length}）`;
-  const bonus = `<p class="stat-note" style="margin-top:0"><b>記録するごとに塵の産出 +${Math.round(OBS_BONUS * 100)}%</b>（今は +${Math.round(OBS_BONUS * 100 * obsCount())}%）</p>`;
+  $("helpTitle").textContent = L(`宇宙の図鑑（${obsCount()} / ${OBS.length}）`, `Cosmic catalog (${obsCount()} / ${OBS.length})`);
+  const bonus = `<p class="stat-note" style="margin-top:0">${L(`<b>記録するごとに塵の産出 +${Math.round(OBS_BONUS * 100)}%</b>（今は +${Math.round(OBS_BONUS * 100 * obsCount())}%）`, `<b>+${Math.round(OBS_BONUS * 100)}% dust production per entry</b> (now +${Math.round(OBS_BONUS * 100 * obsCount())}%)`)}</p>`;
   $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
   $("helpBody").hidden = false;
-  $("helpBody").innerHTML = bonus + `<p class="stat-note" style="margin-top:0">宇宙の絵で照準が出ている天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。記録した天体を押すと、絵が見られる。</p>
+  $("helpBody").innerHTML = bonus + `<p class="stat-note" style="margin-top:0">${L("宇宙の絵で照準が出ている天体をタップすると観測できる。流れ星や彗星は、つかまえると記録される。記録した天体を押すと、絵が見られる。", "Tap a body with a target in the universe picture to observe it. Shooting stars and comets are recorded when you catch them. Tap a recorded body to see its picture.")}</p>
 <div class="obs-list">${OBS.map(o => obsHas(o.id)
     ? `<button class="obs-item" data-obs="${o.id}"><b>${o.name}</b><span>${o.desc}</span></button>`
-    : `<div class="obs-item locked"><b>？？？</b></div>`).join("")}</div>`;
+    : `<div class="obs-item locked"><b>${L("？？？", "???")}</b></div>`).join("")}</div>`;
   $("helpModal").hidden = false;
 }
 $("obsBtn").addEventListener("click", openObsBook);
@@ -3037,14 +3229,14 @@ function flushObs() {
 function showObs(id, { fresh, line }) {
   const o = OBS.find(x => x.id === id);
   if (!o) return;
-  $("obsEyebrow").textContent = fresh ? "図鑑に記録した！" : "宇宙の図鑑";
+  $("obsEyebrow").textContent = fresh ? L("図鑑に記録した！", "Added to the catalog!") : L("宇宙の図鑑", "Cosmic catalog");
   if (fresh) sfx("discover");
   $("obsName").textContent = o.name;
   $("obsDesc").textContent = o.desc;
   $("obsLine").hidden = !line;
   $("obsLine").textContent = line || "";
   $("obsCount").textContent = fresh
-    ? `${obsCount()} / ${OBS.length}　塵の産出 +${Math.round(OBS_BONUS * 100 * obsCount())}%`
+    ? L(`${obsCount()} / ${OBS.length}　塵の産出 +${Math.round(OBS_BONUS * 100 * obsCount())}%`, `${obsCount()} / ${OBS.length}  dust production +${Math.round(OBS_BONUS * 100 * obsCount())}%`)
     : `${OBS.findIndex(x => x.id === id) + 1} / ${OBS.length}`;
   // 部品で作る絵（流れ星・UFOなど）
   const art = $("obsArt");
@@ -3337,10 +3529,10 @@ function ringAt(clientX, clientY) {
 }
 function ringInfo(i) {
   const r = RINGS[i];
-  if (ringActive(i)) return `${r.name}：${r.koku}刻で1回転、回転数 ${fmt(ringLaps(i))}。1回転ごとに${r.target}が +${r.per}倍`;
+  if (ringActive(i)) return L(`${r.name}：${r.koku}刻で1回転、回転数 ${fmt(ringLaps(i))}。1回転ごとに${r.target}が +${r.per}倍`, `${r.name}: 1 turn / ${r.koku} ticks, ${fmt(ringLaps(i))} turns. Each turn gives +${r.per}× ${r.target}`);
   const u = MUPGRADES.find(x => x.id === "ring" + i);
-  const need = u.needs && !mlvl(u.needs) ? `（先に${MUPGRADES.find(x => x.id === u.needs).name}が必要）` : "";
-  return `${r.name}：まだない。質量ショップで作れる（質量${u.cost(0)}）${need}\n円盤が全部そろって同時に1回転すると「直列」が起きる`;
+  const need = u.needs && !mlvl(u.needs) ? L(`（先に${MUPGRADES.find(x => x.id === u.needs).name}が必要）`, ` (needs ${MUPGRADES.find(x => x.id === u.needs).name} first)`) : "";
+  return L(`${r.name}：まだない。質量ショップで作れる（質量${u.cost(0)}）${need}\n円盤が全部そろって同時に1回転すると「直列」が起きる`, `${r.name}: not built yet. Get it in the Mass shop (${u.cost(0)} mass)${need}\nWhen all disks finish a turn together, an "alignment" happens`);
 }
 bcv.addEventListener("click", e => {
   const i = ringAt(e.clientX, e.clientY);
@@ -3489,7 +3681,7 @@ function updateStar(now) {
     el.hidden = false;
     sfx("starAppear");
     // まだ一度もつかまえたことがなければ、何ができるかを知らせる
-    if (!S.starsCaught) toast("流れ星が来た！ タップするといいことがある");
+    if (!S.starsCaught) toast(L("流れ星が来た！ タップするといいことがある", "A shooting star! Tap it for something nice"));
   }
   const p = (now - star.start) / star.dur;
   if (p >= 1) { star = null; el.hidden = true; scheduleStar(now); return; }
@@ -3514,7 +3706,7 @@ function catchStar() {
     // 彗星は2つのうちどちらか：星屑×2か、流星群（本物の流星群も、彗星が残したちりから生まれる）
     if (Math.random() < 0.5) {
       S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
-      toast(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`);
+      toast(L(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`, `Caught a comet! Stardust from supernovas ×2 for the next ${S.cometBoost}`));
     } else startShower();
     // 図鑑の絵は、流星群が始まったら終わってから出す（流れ星をつかまえるじゃまにならないように）
     if (newShooting) queueObs("shooting");
@@ -3523,15 +3715,15 @@ function catchStar() {
     return;
   }
   const rewards = [
-    () => { S.windBoost = WIND_TIME; return `追い風！ ${WIND_TIME}秒間、塵の産出 ×${WIND_MULT}`; },
-    () => { const g = dustPerSec() * 60; S.dust += g; return `塵の雨！ 塵 +${fmt(g)}（60秒分）`; },
+    () => { S.windBoost = WIND_TIME; return L(`追い風！ ${WIND_TIME}秒間、塵の産出 ×${WIND_MULT}`, `Tailwind! Dust production ×${WIND_MULT} for ${WIND_TIME} seconds`); },
+    () => { const g = dustPerSec() * 60; S.dust += g; return L(`塵の雨！ 塵 +${fmt(g)}（60秒分）`, `Dust shower! +${fmt(g)} dust (60 seconds)`); },
   ];
   if (S.blackholes > 0) rewards.push(() => {
     for (let k = 0; k < RINGS.length; k++) if (ringActive(k)) S.rings[k] += 3 * lapValueWith(S.equip[k]);
-    return "軌道の加速！ 降着円盤がそれぞれ3回転進んだ";
+    return L("軌道の加速！ 降着円盤がそれぞれ3回転進んだ", "Orbit boost! Each accretion disk moved forward 3 turns");
   });
   const msg = rewards[Math.floor(Math.random() * rewards.length)]();
-  toast(`流れ星をつかまえた！ ${msg}`);
+  toast(L(`流れ星をつかまえた！ ${msg}`, `Caught a shooting star! ${msg}`));
   if (newShooting) queueObs("shooting");
   render();
 }
@@ -3542,7 +3734,7 @@ function startShower() {
   const now = performance.now();
   shower = { until: now + SHOWER_TIME * 1000, next: now + 300, caught: 0, gained: 0, items: [] };
   sfx("showerStart");
-  toast(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`);
+  toast(L(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`, `Caught a comet! A meteor shower has begun. Catch as many shooting stars as you can for ${SHOWER_TIME} seconds`));
 }
 function updateShower(now) {
   if (!shower) return;
@@ -3553,7 +3745,7 @@ function updateShower(now) {
     shower.next = now + 400 + Math.random() * 600;
     const el = document.createElement("button");
     el.className = "shooting-star shower-star";
-    el.setAttribute("aria-label", "流れ星をつかまえる");
+    el.setAttribute("aria-label", L("流れ星をつかまえる", "Catch the shooting star"));
     const pt = crossPath(false), info = pathInfo(pt, w, h);
     const it = { el, start: now, pt, dur: 1000 * Math.max(1.8, Math.min(5, info.len / (SHOWER_SPEED * (0.8 + Math.random() * 0.4)))) };
     el.style.setProperty("--ang", info.ang.toFixed(1) + "deg");
@@ -3570,7 +3762,7 @@ function updateShower(now) {
   }
   shower.items = shower.items.filter(it => !it.gone);
   if (now >= shower.until && !shower.items.length) {
-    toast(shower.caught ? `流星群が終わった！ ${shower.caught}個つかまえて、塵 +${fmt(shower.gained)}` : "流星群が終わった");
+    toast(shower.caught ? L(`流星群が終わった！ ${shower.caught}個つかまえて、塵 +${fmt(shower.gained)}`, `The meteor shower is over! You caught ${shower.caught}: +${fmt(shower.gained)} dust`) : L("流星群が終わった", "The meteor shower is over"));
     shower = null;
     flushObs();
   }

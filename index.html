@@ -412,6 +412,8 @@ button.nova {
 .hist summary::-webkit-details-marker { display: none; }
 .hist summary::after { content: "開く ▾"; font-size: 12px; }
 .hist[open] summary::after { content: "閉じる ▴"; }
+:root[lang="en"] .hist summary::after { content: "Show ▾"; }
+:root[lang="en"] .hist[open] summary::after { content: "Hide ▴"; }
 .hist[open] summary { border-bottom: 1px solid var(--line); }
 .hist-body { padding: 8px 12px 10px; overflow-x: auto; }
 .hist table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -1082,6 +1084,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=14-3"></script>
+<script src="game.js?v=14-4"></script>
 </body>
 </html>
