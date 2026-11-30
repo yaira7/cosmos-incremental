@@ -18,8 +18,15 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 14; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 15; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 15, date: "12/1", items: [
+    L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
+    L("暗黒タブでは、物質を代償にして構造（小惑星帯・惑星系・星団・銀河団）を作る。構造は毎秒、暗黒物質を生む。構造は超新星爆発で消えるけど、暗黒物質はビッグクランチでも消えない", "On the Dark tab, pay with matter to build structures (Asteroid Belt, Planetary System, Star Cluster, Galaxy Cluster). Structures produce dark matter every second. Supernovas clear structures, but dark matter is kept even through Big Crunches"),
+    L("暗黒物質で強化を買える（重力・円盤・直列・法則）。上限はないけど、どれかを強化するとほかの値段も少し上がる。構造にはそれぞれ相性のいい強化があって、たくさん持っているほどよく効く。暗黒物質を少し払えば振り直せる", "Spend dark matter on upgrades (Gravity, Disks, Alignment, Laws). There's no cap, but upgrading one makes the others a little pricier. Each structure pairs with an upgrade and boosts it the more you own. You can respec for a small cost"),
+    L("ビッグクランチの回数が増えると、質量ショップにほかの構造の解放も並ぶ（買ったらずっと残る）。回数が増えるほど、暗黒物質もたくさん生まれる", "More Big Crunches bring more structure unlocks to the Mass shop (kept once bought), and more dark matter"),
+    L("タブを「物質側」と「暗黒側」に分けた。タブの帯の左はしのボタンで切り替える。見ていない側で何か起きると、ボタンに印が付く", "Tabs are now split into a \"matter side\" and a \"dark side\". Switch with the button at the left end of the tab bar. It gets a mark when something happens on the side you're not viewing"),
+  ] },
   { v: 14, date: "11/30", items: [
     L("設定タブに「更新履歴」を追加。今までの更新を全部見返せる", "Added \"Changelog\" to Settings, so you can look back at every update"),
     L("遊び方が変わる強化（自動形成・円盤・自動超新星など）が初めて買えるようになったら、タブとショップに「NEW」の印を付けるようにした。その行を一度見たら消える", "When an upgrade that changes how you play (auto-form, disks, auto-supernova…) first becomes affordable, its tab and shop row get a \"NEW\" mark. It disappears once you've seen the row"),
@@ -217,7 +224,7 @@ const lapValueWith = part => {
 };
 const resoOn = () => S.equip.some((p, i) => p === "p_reso" && ringActive(i));
 // 直列のときの倍率：共鳴の石を付けた円盤だけ大きい
-const ALIGN_BASE = () => law("sync") ? 4 + law("sync") : 3; // 直列のときの倍率（そろう軌道で上がる）
+const ALIGN_BASE = () => (law("sync") ? 4 + law("sync") : 3) + darkAlign(); // 直列のときの倍率（そろう軌道・直列を強めるで上がる）
 const RESO_MULT = () => ALIGN_BASE() + 2 * Math.max(1, mlvl("p_reso"));
 const alignMultWith = (i, eq) => eq[i] === "p_reso" ? RESO_MULT() : ALIGN_BASE();
 const alignMult = () => ALIGN_BASE();
@@ -226,7 +233,7 @@ const aligned = () => S.alignLeft > 0;
 // 直列の宇宙：直列していないときは円盤の効果がない
 const ringMult = i => !ringActive(i) ? 1
   : law("alignu") && !aligned() ? 1
-  : 1 + RINGS[i].per * lawLap() * ringLaps(i) * (aligned() ? alignMultWith(i, S.equip) : 1);
+  : 1 + RINGS[i].per * darkDisk() * lawLap() * ringLaps(i) * (aligned() ? alignMultWith(i, S.equip) : 1);
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const lcm = (a, b) => a / gcd(a, b) * b;
 // 直列の間隔（刻）。円盤が2つ以上回っていないと直列は起きない
@@ -311,7 +318,7 @@ const LAWS = [
 ];
 const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
-const law = id => (S.laws || []).includes(id) ? ((S.cards || {})[id] || 0) : 0;
+const law = id => (S.laws || []).includes(id) ? ((S.cards || {})[id] || 0) + darkLaw() : 0; // 法則を強める（暗黒物質）で小数のレベルが足される
 const lawSlots = () => 2 + (S.crunches >= 3 ? 1 : 0) + (S.crunches >= 5 ? 1 : 0);
 const lawRock   = () => (law("dense") ? 1 + law("dense") : 1) * (law("light") ? 0.5 : 1) * (law("silent") ? 5 + 2 * law("silent") : 1);
 const lawUpper  = () => law("light") ? 2 + law("light") : 1;
@@ -336,13 +343,119 @@ const lawMsFrac = () => law("near") ? Math.pow(0.8, law("near")) : 1;
 const lawLap = () => law("sync") ? 0.7 : 1;
 const cometChance = () => law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE;
 const lawNoAuto  = () => law("silent") > 0;
+// ===== 暗黒タブ（2回目のビッグクランチから） =====
+// 物質を代償にして（払った物質は消える）「構造」を作る。構造は毎秒、暗黒物質を生む。
+// 構造は超新星爆発で消える（粘るほど貯まる）。暗黒物質と、暗黒物質で買った強化は、ビッグクランチでも消えない（次の層まで）。
+// 構造には相性のいい強化があって、その構造をたくさん持っているほど、その強化がよく効く。
+// at = 何回目のビッグクランチから作れるか / from = 代償にする物質（TIERS の何番目か）
+// base・r = n個目の値段は base × r^n（代償の物質の個数）/ dm = 1つが毎秒生む暗黒物質
+const DARK_AT = 2;
+const DARK = [
+  // at の回数のビッグクランチのあと、質量ショップに「暗黒の解放」が並ぶ（mass の質量で買う。買ったらずっと残る）
+  // 上り幅を小さめにして、粘っている間はこまめに作れるようにしている（そのぶん1つが生む暗黒物質は少なめ）
+  { id: "belt",     name: L("小惑星帯", "Asteroid Belt"), from: 0, base: 1e9,  r: 4,   dm: 0.01,  up: "dAlign", at: 2, mass: 8 },
+  { id: "system",   name: L("惑星系", "Planetary System"), from: 1, base: 1e6,  r: 4,   dm: 0.025, up: "dDisk",  at: 3, mass: 10 },
+  { id: "cluster",  name: L("星団", "Star Cluster"), from: 2, base: 3000, r: 2,   dm: 0.025, up: "dGrav",  at: 4, mass: 12 },
+  { id: "gcluster", name: L("銀河団", "Galaxy Cluster"), from: 3, base: 20,   r: 1.2, dm: 0.1,   up: null,     at: 5, mass: 15 },
+];
+const DARK_SYN = 0.08;   // 相性のいい構造1つごとに、強化の効果 +8%
+const DUP_BASE = 20;      // 暗黒物質の強化の最初の値段
+const DUP_R = 1.35;       // 1レベル上げるごとに値段 ×1.35（安く・小さく・たくさん買えるように）
+const DUP_CROSS = 1.04;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.04
+const DARK_REFUND = 0.8; // 振り直すと、使った暗黒物質のこの割合が戻る
+// per = 1レベルあたりの効果（相性の構造で増える）
+const DUPGRADES = [
+  { id: "dGrav",  name: L("重力を強める", "Stronger Gravity"), desc: L("節目1つごとの倍率に掛かる", "Multiplies the per-milestone multiplier"), per: 0.01,
+    eff: v => `×${(1 + v).toFixed(3)}` },
+  { id: "dDisk",  name: L("円盤を重くする", "Heavier Disks"), desc: L("降着円盤の1回転ごとの効果に掛かる", "Multiplies the effect of each accretion disk turn"), per: 0.05,
+    eff: v => `×${(1 + v).toFixed(2)}` },
+  { id: "dAlign", name: L("直列を強める", "Stronger Alignment"), desc: L("直列のときの倍率に足される", "Adds to the alignment multiplier"), per: 0.1,
+    eff: v => `+${v.toFixed(2)}` },
+  { id: "dLaw",   name: L("法則を強める", "Stronger Laws"), desc: L("組み込んでいる法則カードのレベルに足される（小数のレベルも効く。相性の構造はなし）", "Adds to the level of your equipped law cards (fractional levels count; no paired structure)"), per: 0.03,
+    eff: v => `Lv +${v.toFixed(1)}` },
+];
+// 暗黒物質は小さい数から始まるので、10未満は小数2桁で出す
+const dmFmt = x => x < 10 ? (Math.floor(x * 100) / 100).toFixed(2) : fmt(x, true);
+const freshDup = () => Object.fromEntries(DUPGRADES.map(u => [u.id, 0]));
+// 質量ショップの「暗黒の解放」（小惑星帯 → 惑星系 → 星団 → 銀河団の順。1つ目を買うと暗黒タブが開く）
+const darkUnlockId = k => "dk_" + DARK[k].id;
+const darkUnlocked = k => mlvl(darkUnlockId(k)) > 0;
+const darkOpen = () => darkUnlocked(0);
+const darkShown = k => (S.crunches || 0) >= DARK[k].at; // 質量ショップに並ぶか
+const DARK_UNLOCK_IDS = DARK.map((d, k) => darkUnlockId(k));
+MUPGRADES.push(...DARK.map((d, k) => ({
+  id: darkUnlockId(k), name: L(`暗黒の解放：${d.name}`, `Unlock Dark: ${d.name}`), max: 1, dark: true,
+  desc: L(`${k === 0 ? "「暗黒」タブが開いて、" : "暗黒タブで"}構造「${d.name}」（${TIERS[d.from].name}を代償に作る）が作れるようになる。ビッグクランチでも消えない`, `${k === 0 ? "Opens the Dark tab and lets" : "Lets"} you build the structure "${d.name}" (paid with ${plural(TIERS[d.from].name).toLowerCase()}). Kept through Big Crunches`),
+  needs: k > 0 ? darkUnlockId(k - 1) : undefined, unlock: () => darkShown(k),
+  cost: () => d.mass, effect: lv => lv ? L("解放済み", "Unlocked") : L("まだ", "Not yet"),
+})));
+const dkN = k => (S.dkN && S.dkN[k]) || 0;
+const dlvl = id => (S.dup && S.dup[id]) || 0;
+const darkPrice = k => DARK[k].base * Math.pow(DARK[k].r, dkN(k));                 // 次の1つの値段
+const darkBulk = (k, n) => darkPrice(k) * (Math.pow(DARK[k].r, n) - 1) / (DARK[k].r - 1); // n個まとめての値段
+const darkMax = k => {
+  const have = S.amt[DARK[k].from], r = DARK[k].r;
+  if (!(have >= darkPrice(k))) return 0;
+  let n = Math.floor(Math.log(have * (r - 1) / darkPrice(k) + 1) / Math.log(r));
+  if (n > 0 && darkBulk(k, n) > have) n--;
+  return Math.max(0, n);
+};
+// ビッグクランチの回数で暗黒物質が増える（2回で×1、5回で×2、10回で×3。だんだん伸びにくい）
+const darkCrunchMult = () => Math.sqrt(Math.max(1, (S.crunches || 0) - 1));
+const dmRate = () => darkOpen() ? DARK.reduce((s, d, k) => s + dkN(k) * d.dm, 0) * darkCrunchMult() : 0;
+const dupSynK = id => DARK.findIndex(d => d.up === id);
+const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + DARK_SYN * dkN(k); };
+const dupValAt = (id, lv) => DUPGRADES.find(u => u.id === id).per * lv * dupSyn(id);
+const dupVal = id => dupValAt(id, dlvl(id));
+const darkGrav = () => 1 + dupVal("dGrav");
+const darkDisk = () => 1 + dupVal("dDisk");
+const darkAlign = () => dupVal("dAlign");
+const darkLaw = () => dupVal("dLaw");
+const dupCost = id => DUP_BASE * Math.pow(DUP_R, dlvl(id))
+  * Math.pow(DUP_CROSS, DUPGRADES.reduce((s, u) => s + (u.id === id ? 0 : dlvl(u.id)), 0));
+// 構造を作る（count は個数か "max"）。代償の物質は消える（買った数は減らないので、物質の値段は変わらない）
+function buildDark(k, count) {
+  if (!darkUnlocked(k)) return false;
+  const n = count === "max" ? darkMax(k) : count;
+  if (n <= 0) return false;
+  const c = darkBulk(k, n), f = DARK[k].from;
+  if (S.amt[f] < c) return false;
+  S.amt[f] -= c;
+  S.dkN[k] = dkN(k) + n;
+  sfx("buy");
+  return true;
+}
+function buyDup(id) {
+  if (!darkOpen()) return;
+  const c = dupCost(id);
+  if (S.dm < c) return;
+  S.dm -= c;
+  S.dmSpent = (S.dmSpent || 0) + c;
+  S.dup[id] = dlvl(id) + 1;
+  sfx("shop");
+  save();
+}
+// 振り直し：強化を全部Lv0に戻して、使った暗黒物質の8割を返す
+function respecDark() {
+  if (!(S.dmSpent > 0)) return;
+  const back = S.dmSpent * DARK_REFUND;
+  S.dm += back;
+  S.dmSpent = 0;
+  S.dup = freshDup();
+  toast(L(`強化を振り直した。暗黒物質 +${fmt(back)} が戻った`, `Upgrades reset. +${fmt(back)} dark matter returned`));
+  save();
+}
+
 // ビッグクランチの回数でもらえるマイルストーン
 const CRUNCH_MILESTONES = [
   { at: 1, text: L("法則カードとガチャが解放。法則の枠 2つ", "Unlocks law cards and card draws. 2 law slots") },
   { at: 1, text: L("2回目のビッグクランチから、自動化（自動形成・自動超新星・自動形成の記憶）が消えなくなる", "From your 2nd Big Crunch on, automation (Auto-form, Auto-supernova, Auto-form memory) is kept") },
   { at: 3, text: L("法則の枠 +1（3つ）", "+1 law slot (3)") },
   { at: 5, text: L("法則の枠 +1（4つ）", "+1 law slot (4)") },
-];
+  // 暗黒タブ（構造の種類が回数で増える）
+  ...DARK.map(d => ({ at: d.at, text: L(`質量ショップに「暗黒の解放：${d.name}」が並ぶ（質量${d.mass}）${d.at === DARK_AT ? "。買うと「暗黒」タブが開く" : ""}`, `"Unlock Dark: ${d.name}" appears in the Mass shop (${d.mass} mass)${d.at === DARK_AT ? ". Buying it opens the Dark tab" : ""}`) })),
+  { at: 3, text: L("ビッグクランチの回数が増えるほど、暗黒物質がたくさん生まれる", "More Big Crunches mean more dark matter") },
+].sort((a, b) => a.at - b.at);
 
 // ===== 星屑ショップ =====
 // cost(lv) = 次のレベルの値段、max = 最大レベル（なしなら無限）
@@ -455,6 +568,13 @@ function freshState() {
     bhNovas: 0,         // 今のブラックホール周期で起こした超新星の回数
     newSeen: {},        // 「NEW」を見たことがある、遊び方が変わる強化
     hintsShown: {},     // 止まってそうなときの1行のお知らせを出したもの
+    dkN: [0, 0, 0, 0],  // 暗黒タブの構造の数（小惑星帯・惑星系・星団・銀河団）。超新星爆発で消える
+    dm: 0,              // 手持ちの暗黒物質（ビッグクランチでも消えない）
+    dmTotal: 0,         // これまでに生まれた暗黒物質の合計
+    dup: freshDup(),    // 暗黒物質の強化（ビッグクランチでも消えない）
+    dmSpent: 0,         // 強化に使った暗黒物質（振り直しで8割戻る）
+    dupV2: true,        // 暗黒物質の強化が値上げ（最初の値段 50→200）されてからのセーブか
+    dupV3: true,        // 暗黒物質の強化を「安く・小さく・たくさん」にしてからのセーブか（p25）
     autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
@@ -476,7 +596,7 @@ function msInfo(b) {
   while (b >= next) { n++; prev = next; next += MILESTONE_STEP * n; }
   return { n, prev, next };
 }
-const milestoneMult = () => milestoneMultAt(lvl("gravity")) * lawMs();
+const milestoneMult = () => milestoneMultAt(lvl("gravity")) * lawMs() * darkGrav();
 const msMult = i => Math.pow(milestoneMult(), msInfo(S.bought[i]).n); // 節目による倍率
 const glowMult = i => i === 0 ? 1 + lvl("glow") : 1;                  // 岩の輝き（岩だけ）
 // 残光：超新星直後に最大、afterglowMax秒かけて×1まで直線的に下がる（岩だけ）
@@ -506,7 +626,7 @@ function clampState() {
   S.dust = c(S.dust);
   S.amt = S.amt.map(c);
   S.bought = S.bought.map(x => safeNum(x));
-  ["stardust", "stardustTotal", "cycleStardust", "mass", "massTotal", "seeds", "runPeak", "runTime", "runBestRate", "runJumpRate"]
+  ["stardust", "stardustTotal", "cycleStardust", "mass", "massTotal", "seeds", "runPeak", "runTime", "runBestRate", "runJumpRate", "dm", "dmTotal", "dmSpent"]
     .forEach(k => { S[k] = c(S[k]); });
   S.rings = (S.rings || [0, 0, 0]).map(x => safeNum(x));
   if (hit && !capWarned) {
@@ -571,6 +691,8 @@ function tick(dt) {
   const base = snBase();
   if (base > S.runLastBase) { S.runLastBase = base; S.runJumpRate = rate; }
   advanceRings(dt, !offlineRunning);
+  const dr = dmRate();
+  if (dr > 0) { S.dm += dr * dt; S.dmTotal += dr * dt; }
   autoBuy(dt); // 留守中の計算でも自動形成が動く
   clampState();
 }
@@ -615,7 +737,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost"];
+const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -700,7 +822,7 @@ function blackhole() {
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
 const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
-  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown"];
+  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
 function resetUniverse(extra) {
@@ -712,6 +834,7 @@ function resetUniverse(extra) {
     mup.autoNova = mlvl("autoNova");
     mup.keepAuto = mlvl("keepAuto");
   }
+  DARK_UNLOCK_IDS.forEach(id => { mup[id] = mlvl(id); }); // 暗黒の解放は一度買ったらずっと残る
   Object.assign(k, { crunches: S.crunches, crunchSeen: true, novaSeen: true, bhSeen: true, up, mup }, extra);
   S = Object.assign(freshState(), k);
 }
@@ -723,6 +846,8 @@ function bigCrunch() {
   pushHist("crunch", { no: S.crunches + 1, t: Math.round(S.crunchTime), bhs: S.blackholes, g: safeNum(g) });
   markFirst("crunch");
   resetUniverse({ seeds: S.seeds + g, crunches: S.crunches + 1 });
+  const newDark = DARK.find(d => d.at === S.crunches);
+  if (newDark) toastWhenFree(L(`質量ショップに「暗黒の解放：${newDark.name}」が並んだ（質量${newDark.mass}）`, `"Unlock Dark: ${newDark.name}" is now in the Mass shop (${newDark.mass} mass)`), 6000);
   if (choose) { S.choosing = true; S.lawDraft = S.laws.slice(); }
   toast(L(`ビッグクランチ！ 宇宙の種 +${fmt(g)}`, `Big Crunch! +${fmt(g)} universe seeds`));
   flash(true);
@@ -862,6 +987,7 @@ function buyMassUpgrade(u) {
     S.autoLost = 0;
     toast(L(`自動形成の記憶：ブラックホールで消えた自動形成が戻った（Lv${back}）`, `Auto-form memory: the auto-form you lost to the black hole is back (Lv${back})`));
   }
+  if (u.dark && u.id !== DARK_UNLOCK_IDS[0]) toast(L(`暗黒タブで構造「${DARK[DARK_UNLOCK_IDS.indexOf(u.id)].name}」が作れるようになった`, `You can now build "${DARK[DARK_UNLOCK_IDS.indexOf(u.id)].name}" on the Dark tab`));
   sfx("shop");
   save();
 }
@@ -1013,6 +1139,23 @@ function applySave(d) {
       clampState(); // 壊れた数（null・NaN・∞）が入っていたら直す
       S.up = Object.assign(freshUp(), d.up || {});
       S.mup = Object.assign(freshMup(), d.mup || {});
+      S.dup = Object.assign(freshDup(), d.dup || {});
+      if (!(d.dupV2 && d.dupV3) && DUPGRADES.some(u => S.dup[u.id] > 0)) {
+        // 暗黒物質の強化の値段と効果を変えたので、強化をLv0に戻して、使った暗黒物質を全部返す（試作版p22〜p24で買った分）
+        const r = S.dmSpent || 0;
+        S.dm += r;
+        S.dmSpent = 0;
+        S.dup = freshDup();
+        migrationNotes.push(L(`暗黒物質の強化の値段が変わったため、強化をLv0に戻し、使った暗黒物質 ${dmFmt(r)} を全部返しました。`, `Dark matter upgrade prices changed, so they were reset to Lv0 and all ${dmFmt(r)} dark matter you spent was returned.`));
+      }
+      S.dupV2 = true;
+      S.dupV3 = true;
+      // 暗黒タブを質量ショップで開けるようにする前（試作版p22・p23）に、もう暗黒物質を手に入れていたセーブは、
+      // 今のビッグクランチの回数で作れた構造をすべて解放済みにする（買い直しにならないように）
+      if (!(d.mup && DARK_UNLOCK_IDS[0] in d.mup) && ((d.dmTotal || 0) > 0 || (Array.isArray(d.dkN) && d.dkN.some(x => x > 0)))) {
+        DARK.forEach((dd, k) => { if ((S.crunches || 0) >= dd.at) S.mup[darkUnlockId(k)] = 1; });
+      }
+      if (!Array.isArray(d.dkN)) S.dkN = [0, 0, 0, 0];
       if (!d.cards) S.cards = {};
       S.hist = Object.assign(freshHist(), d.hist || {});
       histVer++;
@@ -1164,6 +1307,9 @@ const SAVE_WORDS = [
   "shooting", "comet", "shower", "probe_ast", "probe_deep", "telescope", "ufo",
   "autoLost",
   "newSeen", "hintsShown",
+  "dkN", "dm", "dmTotal", "dup", "dmSpent", "dGrav", "dDisk", "dAlign", "dLaw",
+  "dupV2", "dk_belt", "dk_system", "dk_cluster", "dk_gcluster",
+  "dupV3",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1336,6 +1482,7 @@ function applyOfflineInner(seconds) {
   const steps = 300;
   const dt = sec / steps;
   const novasBefore = S.supernovas;
+  const dmBefore = S.dm;
   awayNova = null;
   for (let k = 0; k < steps; k++) { tick(dt); autoNova(true); }
   if (awayNova) {
@@ -1343,13 +1490,15 @@ function applyOfflineInner(seconds) {
     awayNova = null;
   }
   const gained = S.dust - before;
+  const dmGot = S.dm - dmBefore;
+  const dmLine = dmGot > 0 ? "\n" + L(`暗黒物質 +${dmFmt(dmGot)}`, `+${dmFmt(dmGot)} dark matter`) : "";
   if (S.supernovas > novasBefore) {
-    toast(L(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`, `${S.supernovas - novasBefore} supernovas happened while you were away`));
+    toast(L(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`, `${S.supernovas - novasBefore} supernovas happened while you were away`) + dmLine);
     return;
   }
   if (gained > 0) {
     const mins = sec >= 3600 ? (sec / 3600).toFixed(1) + L("時間", " h") : Math.max(1, Math.round(sec / 60)) + L("分", " min");
-    toast(L(`留守中（${mins}）に塵が +${fmt(gained)}`, `While you were away (${mins}): +${fmt(gained)} dust`));
+    toast(L(`留守中（${mins}）に塵が +${fmt(gained)}`, `While you were away (${mins}): +${fmt(gained)} dust`) + dmLine);
   }
 }
 
@@ -1446,6 +1595,13 @@ const HTML_EN = {
   "最初からやり直す": "Start over from the beginning",
   "消去": "Delete",
   "直列": "Alignment",
+  "0 暗黒物質": "0 dark matter",
+  "物質を代償にして構造を作ると、暗黒物質が生まれる。構造は超新星爆発で消えるけど、暗黒物質と強化はビッグクランチでも消えない。": "Pay with matter to build structures, and they produce dark matter. Supernovas clear structures, but dark matter and upgrades are kept even through Big Crunches.",
+  "構造": "Structures",
+  "暗黒物質の強化": "Dark matter upgrades",
+  "上限なし。どれかを強化すると、ほかの強化の値段も少し上がる。": "No cap. Upgrading one makes the others a little pricier.",
+  "強化を振り直す": "Respec upgrades",
+  "暗黒物質の説明": "About dark matter",
   // aria-label など
   "今の宇宙の様子": "Your universe right now",
   "訪問者": "Visitor",
@@ -1592,18 +1748,111 @@ function buildBH() {
       <div class="up-name">${u.name}<span class="lv num"></span></div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
-      <button class="buy mass"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
+      <button class="buy mass"><span>${u.dark ? L("解放", "Unlock") : L("強化", "Buy")}</span><small class="num"></small></button>`;
     // 説明の中に？ボタンがあるので、強化ボタンは .buy で探す
     row.querySelector("button.buy").addEventListener("click", () => { buyMassUpgrade(u); render(); });
     mw.appendChild(row);
     mshopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
   });
 }
+// ===== 暗黒タブの表示 =====
+const darkEls = [], dupEls = [];
+function buildDarkUI() {
+  const sw = $("dkStructs");
+  sw.innerHTML = ""; darkEls.length = 0;
+  DARK.forEach((d, k) => {
+    const up = d.up ? DUPGRADES.find(u => u.id === d.up).name : null;
+    const row = document.createElement("div");
+    row.className = "up dk-row";
+    row.innerHTML = `
+      <div class="up-name">${d.name}<span class="lv num"></span></div>
+      <div class="up-desc">${L(`${TIERS[d.from].name}を代償に作る。1つで暗黒物質 毎秒 ${d.dm}`, `Paid with ${plural(TIERS[d.from].name).toLowerCase()}. Each makes ${d.dm} dark matter / sec`)}<br>${up ? L(`相性：<b>${up}</b>（1つごとに効果 +${Math.round(DARK_SYN * 100)}%）`, `Pairs with: <b>${up}</b> (+${Math.round(DARK_SYN * 100)}% effect each)`) : L("相性：なし（そのかわり暗黒物質がたくさん）", "Pairs with: none (makes lots of dark matter instead)")}</div>
+      <div class="up-effect num"></div>
+      <div class="dk-btns">
+        <button class="buy dk" data-n="1"><span>${L("1つ作る", "Build 1")}</span><small class="num"></small></button>
+        <button class="buy dk" data-n="max"><span>${L("作れるだけ", "Build max")}</span><small class="num"></small></button>
+      </div>`;
+    const [one, max] = row.querySelectorAll("button.buy");
+    one.addEventListener("click", () => { buildDark(k, 1); render(); });
+    max.addEventListener("click", () => { buildDark(k, "max"); render(); });
+    sw.appendChild(row);
+    darkEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), one, max,
+      oneCost: one.querySelector("small"), maxCost: max.querySelector("small"), maxLabel: max.querySelector("span") });
+  });
+  const uw = $("dkShop");
+  uw.innerHTML = ""; dupEls.length = 0;
+  DUPGRADES.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "up";
+    row.innerHTML = `
+      <div class="up-name">${u.name}<span class="lv num"></span></div>
+      <div class="up-desc">${u.desc}</div>
+      <div class="up-effect num"></div>
+      <button class="buy dkm"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
+    row.querySelector("button.buy").addEventListener("click", () => { buyDup(u.id); render(); });
+    uw.appendChild(row);
+    dupEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
+  });
+}
+let respecArmedAt = -1e9; // 振り直しは2回押し（1回目で確認の文に変わる）
+function renderDark() {
+  const tab = $("darkTab");
+  const open = darkOpen();
+  tab.textContent = open ? L("暗黒", "Dark") : L("？？？", "???");
+  tab.classList.toggle("locked", !open);
+  if ($("panel-dark").hidden) return;
+  $("dkAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
+  const cm = darkCrunchMult();
+  $("dkRate").textContent = L(`毎秒 +${dmFmt(dmRate())}`, `+${dmFmt(dmRate())} / sec`) + (cm > 1 ? L(`（ビッグクランチ ${S.crunches}回で ×${cm.toFixed(2)}）`, ` (×${cm.toFixed(2)} from ${S.crunches} Big Crunches)`) : "");
+  // 自動超新星が低い段階だと、構造がすぐ消えてしまうことを知らせる
+  const hint = $("dkHint");
+  const lowNova = mlvl("autoNova") && S.autoNovaOn;
+  hint.hidden = !lowNova;
+  if (lowNova) hint.textContent = L(`自動超新星がON（恒星 ${S.autoNovaAt} 段階目で起こす）。構造は超新星爆発で消えるので、たくさん作るなら超新星タブで段階を上げるかOFFにして粘ろう`, `Auto-supernova is ON (goes off at star stage ${S.autoNovaAt}). Supernovas clear structures, so to build lots, raise the stage or turn it off on the Supernova tab and make the run last`);
+  DARK.forEach((d, k) => {
+    const el = darkEls[k];
+    const ok = darkUnlocked(k);
+    el.row.classList.toggle("locked", !ok);
+    el.lv.textContent = ok ? L(`${dkN(k)}個`, `×${dkN(k)}`) : "";
+    if (!ok) {
+      el.effect.textContent = darkShown(k) ? L(`ブラックホールタブの質量ショップで解放（質量${d.mass}）`, `Unlock it in the Mass shop on the Black Hole tab (${d.mass} mass)`) : L(`ビッグクランチ${d.at}回目のあと、質量ショップに並ぶ`, `Appears in the Mass shop after Big Crunch ${d.at}`);
+      el.one.disabled = el.max.disabled = true;
+      el.oneCost.textContent = el.maxCost.textContent = "—";
+      return;
+    }
+    const tn = TIERS[d.from].name, have = S.amt[d.from], p = darkPrice(k), n = darkMax(k);
+    el.effect.innerHTML = L(`持っている${tn} ${fmt(Math.floor(have))}・ 毎秒 +${dmFmt(dkN(k) * d.dm * cm)} 暗黒物質`, `${plural(tn)} owned ${fmt(Math.floor(have))} · +${dmFmt(dkN(k) * d.dm * cm)} dark matter / sec`);
+    el.oneCost.textContent = L(`${tn} ${fmt(p)}`, `${fmt(p)} ${plural(tn).toLowerCase()}`);
+    el.one.disabled = !(have >= p);
+    el.maxLabel.textContent = n > 0 ? L(`作れるだけ（${n}個）`, `Build max (×${n})`) : L("作れるだけ", "Build max");
+    el.maxCost.textContent = n > 0 ? L(`${tn} ${fmt(darkBulk(k, n))}`, `${fmt(darkBulk(k, n))} ${plural(tn).toLowerCase()}`) : "—";
+    el.max.disabled = n === 0;
+  });
+  DUPGRADES.forEach((u, k) => {
+    const el = dupEls[k];
+    const lv = dlvl(u.id), sk = dupSynK(u.id);
+    el.lv.textContent = `Lv ${lv}`;
+    const syn = sk >= 0 && dkN(sk) > 0 ? "<br>" + L(`${DARK[sk].name} ${dkN(sk)}個で効果 ×${dupSyn(u.id).toFixed(2)}`, `${DARK[sk].name} ×${dkN(sk)}: effect ×${dupSyn(u.id).toFixed(2)}`) : "";
+    el.effect.innerHTML = `${u.eff(dupValAt(u.id, lv))} → <b>${u.eff(dupValAt(u.id, lv + 1))}</b>${syn}`;
+    const c = dupCost(u.id);
+    el.cost.textContent = L(`${dmFmt(c)} 暗黒物質`, `${dmFmt(c)} dark matter`);
+    el.btn.disabled = S.dm < c;
+  });
+  const rb = $("dkRespec");
+  const armed = performance.now() - respecArmedAt < 4000;
+  rb.disabled = !(S.dmSpent > 0);
+  rb.textContent = armed ? L("もう一度押すと振り直す", "Press again to respec") : L("強化を振り直す", "Respec upgrades");
+  rb.classList.toggle("armed", armed);
+  $("dkRespecInfo").textContent = S.dmSpent > 0
+    ? L(`全部 Lv0 に戻して、使った暗黒物質 ${dmFmt(S.dmSpent)} の8割（${dmFmt(S.dmSpent * DARK_REFUND)}）が戻る`, `Resets everything to Lv0 and returns 80% of the ${dmFmt(S.dmSpent)} dark matter spent (${dmFmt(S.dmSpent * DARK_REFUND)})`)
+    : L("強化を買うと、あとから振り直せる（使った暗黒物質の8割が戻る）", "Once you buy upgrades, you can respec later (80% of the dark matter spent comes back)");
+}
+
 // ===== 直列の表示 =====
 function showAlignBanner() {
   if (S.flashOn === false) return; // 演出オフの設定に従う
   const b = $("alignBanner");
-  $("alignBannerSub").textContent = resoOn() ? L(`円盤の力 ×${ALIGN_BASE()}・共鳴 ×${RESO_MULT()}`, `Disk power ×${ALIGN_BASE()} · Resonance ×${RESO_MULT()}`) : L(`円盤の力 ×${ALIGN_BASE()}`, `Disk power ×${ALIGN_BASE()}`);
+  $("alignBannerSub").textContent = resoOn() ? L(`円盤の力 ×${+ALIGN_BASE().toFixed(2)}・共鳴 ×${+RESO_MULT().toFixed(2)}`, `Disk power ×${+ALIGN_BASE().toFixed(2)} · Resonance ×${+RESO_MULT().toFixed(2)}`) : L(`円盤の力 ×${+ALIGN_BASE().toFixed(2)}`, `Disk power ×${+ALIGN_BASE().toFixed(2)}`);
   b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
 }
 function renderAlignChip() {
@@ -1613,7 +1862,7 @@ function renderAlignChip() {
   else if (!cc.hidden) cc.textContent = L(`彗星 ×2 あと${S.cometBoost}回`, `Comet ×2, ${S.cometBoost} left`);
   const chip = $("alignChip");
   chip.hidden = !aligned();
-  if (aligned()) chip.textContent = L(`直列中 ×${alignMult()}`, `Aligned ×${alignMult()}`);
+  if (aligned()) chip.textContent = L(`直列中 ×${+alignMult().toFixed(2)}`, `Aligned ×${+alignMult().toFixed(2)}`);
 }
 function renderAlign() {
   const box = $("alignBox");
@@ -1623,7 +1872,7 @@ function renderAlign() {
   const bar = $("alignBar"), txt = $("alignText");
   box.classList.toggle("on", aligned());
   if (aligned()) {
-    txt.innerHTML = L(`<b>直列中！</b> 円盤の上乗せ分が ×${ALIGN_BASE()}${resoOn() ? `（共鳴の石の円盤は ×${RESO_MULT()}）` : ""}`, `<b>Aligned!</b> Disk bonuses ×${ALIGN_BASE()}${resoOn() ? ` (×${RESO_MULT()} on the disk with the Resonance Stone)` : ""}`);
+    txt.innerHTML = L(`<b>直列中！</b> 円盤の上乗せ分が ×${+ALIGN_BASE().toFixed(2)}${resoOn() ? `（共鳴の石の円盤は ×${+RESO_MULT().toFixed(2)}）` : ""}`, `<b>Aligned!</b> Disk bonuses ×${+ALIGN_BASE().toFixed(2)}${resoOn() ? ` (×${+RESO_MULT().toFixed(2)} on the disk with the Resonance Stone)` : ""}`);
     bar.style.width = Math.min(100, S.alignLeft / alignLen() * 100) + "%";
   } else if (!a) {
     txt.textContent = L("円盤が2つ以上回ると、全部が同時に1回転し終わったときに「直列」が起きる", "With 2 or more disks spinning, an \"alignment\" happens when they all finish a turn at the same time");
@@ -1704,7 +1953,7 @@ function renderPartEditor(force) {
     const res = (stoppedWith(i, draftEquip)
       ? L(`→ この円盤は <b>止まる</b>（${RINGS[i].target} ×${(1 + up).toFixed(2)} のまま）`, `→ This disk <b>stops</b> (${RINGS[i].target} stays ×${(1 + up).toFixed(2)})`)
       : L(`→ この円盤は <b>${p}刻で1回転</b>${p !== base ? `（部品なしだと${base}刻）` : ""}、1回転ごとに${RINGS[i].target} <b>+${lapGain}</b>`, `→ This disk <b>turns every ${p} ticks</b>${p !== base ? ` (${base} without a part)` : ""}, each turn gives ${RINGS[i].target} <b>+${lapGain}</b>`))
-      + L(`<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? "（共鳴）" : ""}`, `<br>→ At current turns, during an alignment <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? " (resonance)" : ""}`);
+      + L(`<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${draftEquip[i] === "p_reso" ? "（共鳴）" : ""}`, `<br>→ At current turns, during an alignment <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${draftEquip[i] === "p_reso" ? " (resonance)" : ""}`);
     return `<div class="pe-row"><div class="pe-name">${RINGS[i].name}<span class="pe-per num">${L(`${p}刻で1回転`, `1 turn / ${p} ticks`)}</span></div><div class="chips">${opts}</div>`
       + `<p class="pe-what">${what}<br>${res}</p></div>`;
   }).join("");
@@ -1933,7 +2182,7 @@ function renderBH() {
     const paused = !stopped && S.koku < S.ringPause[i];
     el.effect.innerHTML = (stopped
       ? L(`${r.target} <b>×${ringMult(i).toFixed(2)}</b>（止まっている。直列のときに強くなる）`, `${r.target} <b>×${ringMult(i).toFixed(2)}</b> (stopped; powers up during alignments)`)
-      : L(`${r.target} <b>×${ringMult(i).toFixed(2)}</b>（${pk}刻で1回転、1回転ごとに +${+(r.per * lapValueWith(part)).toFixed(2)}）`, `${r.target} <b>×${ringMult(i).toFixed(2)}</b> (1 turn / ${pk} ticks, +${+(r.per * lapValueWith(part)).toFixed(2)} per turn)`))
+      : L(`${r.target} <b>×${ringMult(i).toFixed(2)}</b>（${pk}刻で1回転、1回転ごとに +${+(r.per * darkDisk() * lapValueWith(part)).toFixed(2)}）`, `${r.target} <b>×${ringMult(i).toFixed(2)}</b> (1 turn / ${pk} ticks, +${+(r.per * darkDisk() * lapValueWith(part)).toFixed(2)} per turn)`))
       + `<br><span class="part-tag">${part ? L("部品：", "Part: ") + partName(part) : L("部品なし", "No part")}${paused ? L("・付け替え中（もうすぐ回り出す）", " · changing (starts spinning soon)") : ""}</span>`;
     el.laps.textContent = L(`${ringLaps(i)} 回転`, `${ringLaps(i)} turns`);
     el.bar.style.width = (paused || stopped) ? "0" : (((S.koku % pk) / pk) * 100) + "%";
@@ -2110,6 +2359,25 @@ const HELP = [
 <p><b>What happens</b><br>Matter, stardust, mass, shops, and disks all reset, and you get universe seeds.</p>
 <p><b>Requirement 1: 1e50 dust in a single run</b><br>It has to be one run with no supernova in between. Turn off auto-supernova and grow one run carefully. Every further ×10 billion dust gives +1 seed.</p>
 <p><b>Requirement 2: ${CRUNCH_MASS} mass in hand</b><br>Spending mass in the Mass shop lowers it. At some point, switch to saving it up.</p>`) },
+  { id: "dark", title: L("暗黒物質", "Dark matter"),
+    unlock: () => darkOpen(),
+    trigger: () => darkOpen() && !S.choosing,
+    card: L("暗黒タブが開いた！ 物質を代償にして「構造」を作ると、暗黒物質が生まれる。暗黒物質はビッグクランチでも消えないので、強化を買って少しずつ積み上げよう。構造は超新星爆発で消えるので、自動超新星の段階を上げて粘るとたくさん作れる。", "The Dark tab is open! Pay with matter to build \"structures\", and they produce dark matter. Dark matter is kept even through Big Crunches, so build up upgrades little by little. Supernovas clear structures, so raise the auto-supernova stage and make a run last to build lots of them."),
+    get body() { return L(`
+<p><b>構造を作る</b><br>物質（岩・惑星・恒星・銀河）を払って作る。払った物質は消えるけど、形成した数は減らないので、物質の値段は上がらない。1つ作るごとに、次の値段が上がる。</p>
+<p><b>暗黒物質</b><br>構造は毎秒、暗黒物質を生む。留守中も生まれる。ビッグクランチの回数が増えるほど、たくさん生まれる。2回で×1、5回で×2、10回で×3、17回で×4。最初の数回はぐんと増えて、そのあとは増え方がゆっくりになる（今は ${S.crunches || 0}回で ×${darkCrunchMult().toFixed(2)}）。</p>
+<p><b>超新星爆発で構造は消える</b><br>暗黒物質と強化は消えない（ブラックホール・ビッグクランチでも）。構造をたくさん作りたいときは、超新星タブで自動超新星の段階を上げるかOFFにして、1回の周回を長く粘ろう。星屑を稼ぎたいときは段階を下げて回す。</p>
+<p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
+<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。</p>
+<p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
+<p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`, `
+<p><b>Building structures</b><br>Pay with matter (rocks, planets, stars, galaxies). The matter you pay is gone, but the number you formed doesn't drop, so matter prices don't go up. Each structure makes the next one cost more.</p>
+<p><b>Dark matter</b><br>Structures produce dark matter every second, even while you're away. More Big Crunches mean more dark matter: ×1 at 2, ×2 at 5, ×3 at 10, ×4 at 17. The first few make a big jump, then it slows down (now ×${darkCrunchMult().toFixed(2)} at ${S.crunches || 0}).</p>
+<p><b>Supernovas clear structures</b><br>Dark matter and upgrades are kept (even through black holes and Big Crunches). To build lots of structures, raise the auto-supernova stage or turn it off on the Supernova tab, and make a single run last. When you want stardust, lower the stage and keep cycling.</p>
+<p><b>Choosing what to pay</b><br>Paying stars lowers the stardust from supernovas. Paying galaxies slows down star growth. Deciding what to cut is part of the game.</p>
+<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger: ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead.</p>
+<p><b>Respec</b><br>You can reset all upgrades to Lv0 and pick again. You get 80% of the dark matter you spent back. Switching between an idle build and an active build is an option too.</p>
+<p><b>Structures you can build</b><br>As you do more Big Crunches, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buy one with mass and you can build that structure (kept through Big Crunches).<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
     unlock: () => S.crunches > 0,
     trigger: () => S.crunches > 0 && !S.choosing,
@@ -2358,6 +2626,9 @@ function render() {
   const mc = $("massChip");
   mc.hidden = S.massTotal === 0;
   mc.textContent = L(`質量 ${fmt(S.mass)}`, `${fmt(S.mass)} mass`);
+  const dc = $("dmChip");
+  dc.hidden = !darkOpen();
+  dc.textContent = L(`暗黒物質 ${dmFmt(S.dm)}`, `${dmFmt(S.dm)} dark matter`);
   $("goal").innerHTML = goalText();
 
   TIERS.forEach((t, i) => {
@@ -2458,6 +2729,8 @@ function render() {
   renderShop();
   renderBH();
   renderCrunch();
+  renderDark();
+  renderTabGroup();
   // 自動超新星の設定
   const an = $("autoNovaRow");
   an.hidden = !mlvl("autoNova");
@@ -2477,8 +2750,47 @@ function lockedTabText(k) {
   if (k === "nova") return L("？？？：恒星を1つ形成すると開く", "???: opens when you form a star");
   if (k === "bh") return L(`？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`, `???: opens when you collect ${fmt(Math.ceil(bhReq() / 2))} stardust from supernovas`);
   if (k === "crunch") return S.bhSeen ? L("？？？：ブラックホールを3回作ると開く", "???: opens after 3 black holes") : L("？？？：まだずっと先", "???: still a long way off");
+  if (/^dark\d$/.test(k)) return L("？？？：まだずっと先", "???: still a long way off");
+  if (k === "dark") return darkShown(0) ? L(`？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）`, `???: unlock it in the Mass shop on the Black Hole tab (${DARK[0].mass} mass)`) : L("？？？：ビッグクランチを2回起こすと、開き方がわかる", "???: trigger 2 Big Crunches to find out how to open this");
   return "";
 }
+// ===== タブの切り替え（物質側 ⇄ 暗黒側） =====
+// タブが増えすぎないように、物質〜ビッグクランチの「物質側」と、暗黒から先の「暗黒側」に分ける。設定はどちらにも出る
+let tabGroup = "matter";
+const lastTab = { matter: "matter", dark: "dark" }; // それぞれの側で最後に開いていたタブ
+function showTabGroup(g) {
+  tabGroup = g;
+  document.querySelector(".tabs").classList.toggle("side-dark", g === "dark");
+  // 今開いているタブが隠れる側なら、その側で最後に開いていたタブに移る（設定はそのまま）
+  const cur = document.querySelector('.tab[aria-selected="true"]');
+  if (cur && cur.dataset.group && cur.dataset.group !== g) {
+    const t = document.querySelector(`.tab[data-tab="${lastTab[g]}"]`);
+    const first = document.querySelector(`.tab[data-group="${g}"]:not(.locked)`);
+    // その側にまだ開けるタブがないときは、設定を開いておく（「？？？」のタブは押すと開き方がわかる）
+    (t && !t.classList.contains("locked") ? t : first || document.querySelector('.tab[data-tab="settings"]')).click();
+  }
+  renderTabGroup();
+}
+function renderTabGroup() {
+  const sw = $("tabSwitch");
+  sw.hidden = !S.crunchSeen;
+  if (sw.hidden && tabGroup !== "matter") { tabGroup = "matter"; }
+  document.querySelectorAll(".tab[data-group]").forEach(t => {
+    const own = t.dataset.group === (sw.hidden ? "matter" : tabGroup);
+    // 暗黒タブは、ビッグクランチを1回起こすまで（切り替えが出るまで）出さない
+    t.hidden = !own || (t.dataset.group === "dark" && sw.hidden);
+  });
+  const other = tabGroup === "matter" ? "dark" : "matter";
+  sw.textContent = other === "dark" ? L("暗黒 ▸", "Dark ▸") : L("◂ 物質", "◂ Matter");
+  sw.setAttribute("aria-label", other === "dark" ? L("暗黒側のタブに切り替える", "Switch to the dark side tabs") : L("物質側のタブに切り替える", "Switch to the matter side tabs"));
+  sw.classList.toggle("to-dark", other === "dark");
+  // 見ていない側のタブに「起こせる」「NEW」の印があれば、切り替えボタンにも出す
+  const others = [...document.querySelectorAll(`.tab[data-group="${other}"]`)];
+  sw.classList.toggle("ready", others.some(t => t.classList.contains("ready")));
+  sw.classList.toggle("has-new", others.some(t => t.classList.contains("has-new")));
+}
+$("tabSwitch").addEventListener("click", () => { showTabGroup(tabGroup === "matter" ? "dark" : "matter"); render(); });
+
 // タブ切り替え
 document.querySelectorAll(".tab[data-tab]").forEach(tab => {
   tab.addEventListener("click", () => {
@@ -2486,7 +2798,8 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     if (tab.classList.contains("locked")) { toast(lockedTabText(tab.dataset.tab)); return; }
     newViewing.clear(); // 別のタブに移ったら、見たNEWの印は消す
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
-    ["matter", "nova", "bh", "crunch", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
+    ["matter", "nova", "bh", "crunch", "dark", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
+    if (tab.dataset.group) lastTab[tab.dataset.group] = tab.dataset.tab;
     if (tab.dataset.tab === "bh") resizeBH();
     syncSettings();
     // 下までスクロールしてから切り替えたときは、新しいタブを一番上から見せる
@@ -2515,6 +2828,12 @@ $("helpMore").addEventListener("click", () => { $("helpBody").hidden = false; $(
 $("helpModal").addEventListener("click", e => { if (e.target.id === "helpModal") closeHelp(); });
 $("autoBtn").addEventListener("click", () => { S.autoOn = !S.autoOn; render(); });
 $("bhBtn").addEventListener("click", () => { blackhole(); render(); });
+$("dkRespec").addEventListener("click", () => {
+  if (!(S.dmSpent > 0)) return;
+  if (performance.now() - respecArmedAt < 4000) { respecArmedAt = -1e9; respecDark(); }
+  else respecArmedAt = performance.now();
+  render();
+});
 let crunchArmed = false;
 $("crBtn").addEventListener("click", () => {
   // 全部リセットされるので、2回押しで確定
@@ -2648,7 +2967,7 @@ let pendingToast = null;
 // 遊び方が変わる強化だけ（輝きや重力みたいな小さい強化は入れない）。
 // 初めて買えるようになったら、タブとショップの行に「NEW」。その行が画面に入ったら「見た」にして、次からは出ない（強要しないように1回だけ）
 const MECH_STARDUST = ["auto"];
-const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd"];
+const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd", ...DARK_UNLOCK_IDS];
 const newViewing = new Set(); // 今見ているタブで、さっきまでNEWだったもの（タブを移るまでは印を残す）
 function mechAffordableNew(id, mass) {
   if ((S.newSeen || {})[id]) return false;
@@ -3833,6 +4152,7 @@ document.addEventListener("pointerdown", requestPersist, { once: true });
   buildTiers();
   buildShop();
   buildBH();
+  buildDarkUI();
   syncSettings();
   shownStage = currentStage();
   const gap = (Date.now() - S.last) / 1000;

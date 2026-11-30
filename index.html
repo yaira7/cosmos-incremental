@@ -266,6 +266,26 @@ button.obs-item:active { background: var(--bg); }
 
 /* タブ */
 /* タブはスクロールしても上（塵の表示のすぐ下）に残す。--top-h は塵の表示の高さ（game.js で測る） */
+/* タブの切り替え（物質側 ⇄ 暗黒側） */
+.tab-switch {
+  flex: 0 0 auto; position: relative;
+  margin: 6px 4px 6px 0; padding: 0 8px; min-height: 32px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.tab-switch.to-dark { background: #14112e; border-color: #2d2852; color: #d9cfff; }
+/* 見ていない側で何か起きているときの印 */
+.tab-switch.ready::after, .tab-switch.has-new::after {
+  content: ""; position: absolute; top: -2px; right: -2px;
+  width: 9px; height: 9px; border-radius: 50%; background: var(--nova); border: 2px solid var(--bg);
+}
+.tab-switch.has-new::after { background: var(--accent); }
+/* 暗黒側を見ているときは、タブの帯も暗くする */
+.tabs.side-dark { background: #0b0a1c; border-bottom-color: #262150; }
+.tabs.side-dark .tab { color: #8f89bd; }
+.tabs.side-dark .tab[aria-selected="true"] { color: #ece9ff; border-bottom-color: #b8a4ff; }
+.tabs.side-dark .tab-switch { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .tab.locked { color: var(--muted); opacity: 0.55; }
 .tabs {
   position: sticky;
@@ -460,6 +480,28 @@ button.buy.sd small { color: #fff; opacity: 0.85; }
 .up.blocked { opacity: 0.55; }
 .up.blocked .up-effect { color: var(--nova); }
 
+/* 暗黒タブ：真っ暗な背景（明るい表示のときも暗くする） */
+.dark-panel {
+  --bg: #07061a; --surface: #12102a; --surface-2: #1d1a3c; --ink: #e9e6ff; --muted: #9a94c8; --line: #262150;
+  --dm: #b8a4ff; --nova: #c9b8ff;
+  background: radial-gradient(ellipse at 50% 0%, #1b1640 0%, #07061a 70%);
+  color: var(--ink);
+  border-radius: 16px;
+  margin: 10px 8px 16px;
+}
+.dm-big { color: var(--dm); text-shadow: 0 0 18px rgba(184, 164, 255, 0.45); }
+.dm-chip { color: #8f7ce8; font-weight: 600; }
+.dk-hint { font-size: 13px; color: var(--dm); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0 0 8px; }
+.dk-row { display: block; }
+.dk-row .up-desc b { color: var(--dm); font-weight: 600; }
+.dk-row.locked { opacity: 0.5; }
+.dk-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.dk-btns button.buy { min-width: 0; text-align: center; grid-row: auto; grid-column: auto; }
+button.buy.dk { background: var(--surface-2); border-color: var(--line); }
+button.buy.dkm { background: var(--dm); border-color: var(--dm); color: #120f2a; text-align: center; min-width: 88px; }
+button.buy.dkm small { color: #120f2a; opacity: 0.8; }
+.dk-respec { margin-top: 20px; text-align: center; }
+.dk-respec button.armed { border-color: var(--dm); color: var(--dm); }
 /* ブラックホール */
 .mass-chip { color: var(--accent); font-weight: 600; }
 .bh-wrap { height: 220px; margin: 0 -16px 8px; }
@@ -889,6 +931,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <div class="num" id="rate">毎秒 0</div>
     <div class="stardust-chip num" id="sdChip" hidden></div>
     <div class="mass-chip num" id="massChip" hidden></div>
+    <div class="dm-chip num" id="dmChip" hidden></div>
   </div>
 </header>
 
@@ -910,10 +953,15 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="col-right">
 <div id="tabsAnchor"></div>
 <nav class="tabs" role="tablist">
-  <button class="tab" role="tab" aria-selected="true" data-tab="matter">物質</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="nova" id="novaTab">？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" id="bhTab">？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" id="crunchTab">？？？</button>
+  <button class="tab-switch" id="tabSwitch" type="button" hidden></button>
+  <button class="tab" role="tab" aria-selected="true" data-tab="matter" data-group="matter">物質</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="nova" data-group="matter" id="novaTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" data-group="matter" id="bhTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" data-group="matter" id="crunchTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" data-group="dark" id="darkTab" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="settings">設定</button>
 </nav>
 
@@ -1009,6 +1057,22 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   </div>
 </section>
 
+<section class="panel dark-panel" id="panel-dark" hidden>
+  <div class="sn-big num dm-big" id="dkAmount">0 暗黒物質</div>
+  <div class="tier-info num" id="dkRate"></div>
+  <p class="sn-text">物質を代償にして構造を作ると、暗黒物質が生まれる。構造は超新星爆発で消えるけど、暗黒物質と強化はビッグクランチでも消えない。<button class="help-q" data-help="dark" aria-label="暗黒物質の説明">？</button></p>
+  <p class="dk-hint" id="dkHint" hidden></p>
+  <h2 class="shop-title">構造</h2>
+  <div id="dkStructs"></div>
+  <h2 class="shop-title">暗黒物質の強化</h2>
+  <p class="sn-text">上限なし。どれかを強化すると、ほかの強化の値段も少し上がる。</p>
+  <div id="dkShop"></div>
+  <div class="dk-respec">
+    <button class="action" id="dkRespec" type="button">強化を振り直す</button>
+    <p class="tier-info" id="dkRespecInfo"></p>
+  </div>
+</section>
+
 <section class="panel" id="panel-settings" hidden>
   <div class="book-btns">
     <button class="action book-btn" id="guideBtn">宇宙の手引き</button>
@@ -1084,6 +1148,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=14-4"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>
