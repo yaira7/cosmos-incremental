@@ -5,6 +5,11 @@ const CHANGELOG = [
   { v: 13, date: "11/30", items: [
     "質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）",
     "自動形成の記憶を持たずにブラックホールを作って自動形成が消えたときは、そのことをお知らせで知らせるようにした",
+  ], fixes: [
+    "図鑑の絵が、UFOなどをタップしたときにすぐ閉じてしまうことがあったのを直した",
+    "効果音が途中から鳴らなくなることがあったのを直した",
+    "開いてすぐに閉じると、進み具合が消えてしまうことがあったのを直した",
+    "超新星爆発などで画面が光るとき、上の塵の表示とタブのところだけ光っていなかったのを直した",
   ] },
   { v: 12, date: "11/29", items: [
     "効果音を付けた。初めて開いたときに鳴らすかどうか聞くよ。設定タブでON・OFFと音の大きさを変えられる（この端末だけの設定）",
@@ -14,6 +19,9 @@ const CHANGELOG = [
   { v: 11, date: "11/29", items: [
     "セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める",
     "書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした",
+  ], fixes: [
+    "流れ星・UFO・探査機が重ならないようにした。来る場所と向きも毎回ばらばらに",
+    "パソコンなど大きい画面で、流れ星やUFOなどが速すぎたのを直した",
   ] },
   { v: 10, date: "11/29", items: [
     "宇宙の絵の天体をタップすると「観測」できるようにした。まだ観測していない天体には照準が出る。観測すると「宇宙の図鑑」に記録されて、1つにつき塵の産出 +1%（設定タブから図鑑が見られる）",
@@ -2004,6 +2012,24 @@ function openStats() {
   $("helpModal").hidden = false;
 }
 
+// ===== 更新履歴 =====
+// 今までの更新を全部見られる（お知らせは新しいものしか出ないので）。バージョンを上げない小さな直しは fixes に
+function openHistory() {
+  helpOpen = "history";
+  $("helpTitle").textContent = "更新履歴";
+  $("helpCard").hidden = true;
+  $("helpMore").hidden = true;
+  $("helpBack").hidden = true;
+  $("helpBody").hidden = false;
+  const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const li = list => `<ul class="notice-list">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  $("helpBody").innerHTML = `<p class="stat-note history-now">いまのバージョン：${GAME_VERSION}</p>` + CHANGELOG.map(c =>
+    `<p class="notice-ver num">バージョン ${c.v}（${c.date}）${c.v === GAME_VERSION ? '<span class="tag">いま</span>' : ""}</p>${li(c.items)}` +
+    (c.fixes && c.fixes.length ? `<p class="history-fix">小さな直し</p>${li(c.fixes)}` : "")).join("");
+  $("helpModal").hidden = false;
+  $("helpBody").scrollTop = 0;
+}
+
 // ===== 履歴の表示 =====
 const fmtDur = sec => {
   sec = Math.max(0, Math.round(sec));
@@ -2254,6 +2280,7 @@ document.addEventListener("click", e => {
 });
 $("guideBtn").addEventListener("click", openGuide);
 $("statsBtn").addEventListener("click", openStats);
+$("historyBtn").addEventListener("click", openHistory);
 $("helpBack").addEventListener("click", openGuide);
 $("helpOk").addEventListener("click", closeHelp);
 $("helpMore").addEventListener("click", () => { $("helpBody").hidden = false; $("helpMore").hidden = true; });
