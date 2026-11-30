@@ -1713,7 +1713,7 @@ function renderAlignChip() {
   else if (!cc.hidden) cc.textContent = `彗星 ×2 あと${S.cometBoost}回`;
   const chip = $("alignChip");
   chip.hidden = !aligned();
-  if (aligned()) chip.textContent = `直列中 ×${alignMult()}`;
+  if (aligned()) chip.textContent = `直列中 ×${+alignMult().toFixed(2)}`;
 }
 function renderAlign() {
   const box = $("alignBox");
@@ -1804,7 +1804,7 @@ function renderPartEditor(force) {
     const res = (stoppedWith(i, draftEquip)
       ? `→ この円盤は <b>止まる</b>（${RINGS[i].target} ×${(1 + up).toFixed(2)} のまま）`
       : `→ この円盤は <b>${p}刻で1回転</b>${p !== base ? `（部品なしだと${base}刻）` : ""}、1回転ごとに${RINGS[i].target} <b>+${lapGain}</b>`)
-      + `<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${am > 3 ? "（共鳴）" : ""}`;
+      + `<br>→ 今の回転数だと、直列のとき <b>×${(1 + up).toFixed(2)} → ×${(1 + up * am).toFixed(2)}</b>${draftEquip[i] === "p_reso" ? "（共鳴）" : ""}`;
     return `<div class="pe-row"><div class="pe-name">${RINGS[i].name}<span class="pe-per num">${p}刻で1回転</span></div><div class="chips">${opts}</div>`
       + `<p class="pe-what">${what}<br>${res}</p></div>`;
   }).join("");
