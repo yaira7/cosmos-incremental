@@ -334,12 +334,13 @@ const DARK_AT = 2;
 const DARK = [
   // 上り幅を大きめにして「最初の1〜2個はすぐ、そこから先はだんだん遠くなる」ようにしている
   // at の回数のビッグクランチのあと、質量ショップに「暗黒の解放」が並ぶ（mass の質量で買う。買ったらずっと残る）
-  { id: "belt",     name: "小惑星帯", from: 0, base: 1e10, r: 100, dm: 0.02, up: "dAlign", at: 2, mass: 8 },
-  { id: "system",   name: "惑星系",   from: 1, base: 1e7,  r: 100, dm: 0.05, up: "dDisk",  at: 3, mass: 10 },
-  { id: "cluster",  name: "星団",     from: 2, base: 1e4,  r: 10,  dm: 0.05, up: "dGrav",  at: 4, mass: 12 },
-  { id: "gcluster", name: "銀河団",   from: 3, base: 30,   r: 2,   dm: 0.25, up: null,     at: 5, mass: 15 },
+  // 上り幅を小さめにして、粘っている間はこまめに作れるようにしている（そのぶん1つが生む暗黒物質は少なめ）
+  { id: "belt",     name: "小惑星帯", from: 0, base: 1e9,  r: 4,   dm: 0.01,  up: "dAlign", at: 2, mass: 8 },
+  { id: "system",   name: "惑星系",   from: 1, base: 1e6,  r: 4,   dm: 0.025, up: "dDisk",  at: 3, mass: 10 },
+  { id: "cluster",  name: "星団",     from: 2, base: 3000, r: 2,   dm: 0.025, up: "dGrav",  at: 4, mass: 12 },
+  { id: "gcluster", name: "銀河団",   from: 3, base: 20,   r: 1.2, dm: 0.1,   up: null,     at: 5, mass: 15 },
 ];
-const DARK_SYN = 0.15;   // 相性のいい構造1つごとに、強化の効果 +15%
+const DARK_SYN = 0.08;   // 相性のいい構造1つごとに、強化の効果 +8%
 const DUP_BASE = 20;      // 暗黒物質の強化の最初の値段
 const DUP_R = 1.35;       // 1レベル上げるごとに値段 ×1.35（安く・小さく・たくさん買えるように）
 const DUP_CROSS = 1.04;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.04
