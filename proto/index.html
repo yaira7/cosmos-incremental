@@ -311,6 +311,23 @@ button.obs-item:active { background: var(--bg); }
   background: var(--nova);
   vertical-align: 2px;
 }
+/* 遊び方が変わる強化が初めて買えるようになったとき（タブを開いて見たら消える） */
+.tab { position: relative; }
+.tab.has-new::before {
+  content: "NEW";
+  position: absolute; top: 1px; right: 2px;
+  font-size: 9px; font-weight: 700; line-height: 1;
+  padding: 2px 4px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink);
+}
+.up.is-new .up-name::after {
+  content: "NEW";
+  display: inline-block; margin-left: 6px; vertical-align: 2px;
+  font-size: 10px; font-weight: 700; line-height: 1;
+  padding: 2px 5px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink);
+}
+#bhCanvas { cursor: pointer; }
 .panel { padding: 12px 16px; }
 /* 一度も超新星爆発を起こしていない人向けの説明 */
 .first-nova { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
@@ -782,7 +799,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p18（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
+<div class="proto-bar">試作版・p19（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1072,7 +1089,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p18"></script>
+<script src="game.js?v=p19"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
