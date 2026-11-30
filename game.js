@@ -1,10 +1,21 @@
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 13; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 14; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 14, date: "11/30", items: [
+    "設定タブに「更新履歴」を追加。今までの更新を全部見返せる",
+    "遊び方が変わる強化（自動形成・円盤・自動超新星など）が初めて買えるようになったら、タブとショップに「NEW」の印を付けるようにした。その行を一度見たら消える",
+    "ブラックホールのタブの円盤の絵をタップすると、その円盤の説明が出るようにした（点線の円盤は、まだ作っていない円盤）",
+    "便利な仕組みをまだ使っていなさそうなときに、1回だけ一言で教えるようにした",
+  ] },
   { v: 13, date: "11/30", items: [
     "質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）",
     "自動形成の記憶を持たずにブラックホールを作って自動形成が消えたときは、そのことをお知らせで知らせるようにした",
+  ], fixes: [
+    "図鑑の絵が、UFOなどをタップしたときにすぐ閉じてしまうことがあったのを直した",
+    "効果音が途中から鳴らなくなることがあったのを直した",
+    "開いてすぐに閉じると、進み具合が消えてしまうことがあったのを直した",
+    "超新星爆発などで画面が光るとき、上の塵の表示とタブのところだけ光っていなかったのを直した",
   ] },
   { v: 12, date: "11/29", items: [
     "効果音を付けた。初めて開いたときに鳴らすかどうか聞くよ。設定タブでON・OFFと音の大きさを変えられる（この端末だけの設定）",
@@ -14,6 +25,9 @@ const CHANGELOG = [
   { v: 11, date: "11/29", items: [
     "セーブの書き出しの文字列をうんと短くした（長く遊んでも2,000字くらいまで。「COSMOS3:」から始まる）。前に書き出した文字列も、今まで通り読み込める",
     "書き出しの文字列が途中で欠けたり、1文字違ったりしていたら、読み込む前に知らせるようにした",
+  ], fixes: [
+    "流れ星・UFO・探査機が重ならないようにした。来る場所と向きも毎回ばらばらに",
+    "パソコンなど大きい画面で、流れ星やUFOなどが速すぎたのを直した",
   ] },
   { v: 10, date: "11/29", items: [
     "宇宙の絵の天体をタップすると「観測」できるようにした。まだ観測していない天体には照準が出る。観測すると「宇宙の図鑑」に記録されて、1つにつき塵の産出 +1%（設定タブから図鑑が見られる）",
@@ -417,6 +431,8 @@ function freshState() {
     alignCount: 0,      // このブラックホール周期で起きた直列の回数
     equip: [null, null, null], // 円盤に付けている部品
     bhNovas: 0,         // 今のブラックホール周期で起こした超新星の回数
+    newSeen: {},        // 「NEW」を見たことがある、遊び方が変わる強化
+    hintsShown: {},     // 止まってそうなときの1行のお知らせを出したもの
     autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
@@ -577,7 +593,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost"];
+const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -662,7 +678,7 @@ function blackhole() {
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
 const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
-  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost"];
+  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
 function resetUniverse(extra) {
@@ -1125,6 +1141,7 @@ const SAVE_WORDS = [
   "star", "orbits3", "orbits6", "galaxy", "arms4", "sparkle", "nebula", "nebula5", "remnant2",
   "shooting", "comet", "shower", "probe_ast", "probe_deep", "telescope", "ufo",
   "autoLost",
+  "newSeen", "hintsShown",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -2001,6 +2018,24 @@ function openStats() {
   $("helpModal").hidden = false;
 }
 
+// ===== 更新履歴 =====
+// 今までの更新を全部見られる（お知らせは新しいものしか出ないので）。バージョンを上げない小さな直しは fixes に
+function openHistory() {
+  helpOpen = "history";
+  $("helpTitle").textContent = "更新履歴";
+  $("helpCard").hidden = true;
+  $("helpMore").hidden = true;
+  $("helpBack").hidden = true;
+  $("helpBody").hidden = false;
+  const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const li = list => `<ul class="notice-list">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  $("helpBody").innerHTML = `<p class="stat-note history-now">いまのバージョン：${GAME_VERSION}</p>` + CHANGELOG.map(c =>
+    `<p class="notice-ver num">バージョン ${c.v}（${c.date}）${c.v === GAME_VERSION ? '<span class="tag">いま</span>' : ""}</p>${li(c.items)}` +
+    (c.fixes && c.fixes.length ? `<p class="history-fix">小さな直し</p>${li(c.fixes)}` : "")).join("");
+  $("helpModal").hidden = false;
+  $("helpBody").scrollTop = 0;
+}
+
 // ===== 履歴の表示 =====
 const fmtDur = sec => {
   sec = Math.max(0, Math.round(sec));
@@ -2084,7 +2119,9 @@ function checkCycleMs() {
 function render() {
   checkCycleMs();
   checkHelpCards();
+  checkStuckHints();
   flushPendingToast();
+  renderNewMarks();
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
@@ -2225,6 +2262,7 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
   tab.addEventListener("click", () => {
     // まだ開いていないタブ：名前は見せて、押すと行き方だけ教える（中身はお楽しみ）
     if (tab.classList.contains("locked")) { toast(lockedTabText(tab.dataset.tab)); return; }
+    newViewing.clear(); // 別のタブに移ったら、見たNEWの印は消す
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
     ["matter", "nova", "bh", "crunch", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
     if (tab.dataset.tab === "bh") resizeBH();
@@ -2248,6 +2286,7 @@ document.addEventListener("click", e => {
 });
 $("guideBtn").addEventListener("click", openGuide);
 $("statsBtn").addEventListener("click", openStats);
+$("historyBtn").addEventListener("click", openHistory);
 $("helpBack").addEventListener("click", openGuide);
 $("helpOk").addEventListener("click", closeHelp);
 $("helpMore").addEventListener("click", () => { $("helpBody").hidden = false; $("helpMore").hidden = true; });
@@ -2383,6 +2422,67 @@ $("wipe").addEventListener("click", async () => {
 
 // 説明カード・図鑑の絵・お知らせなどが開いている間は待って、閉じたら出す
 let pendingToast = null;
+// ===== 新しい仕組みに気づいてもらう =====
+// 遊び方が変わる強化だけ（輝きや重力みたいな小さい強化は入れない）。
+// 初めて買えるようになったら、タブとショップの行に「NEW」。その行が画面に入ったら「見た」にして、次からは出ない（強要しないように1回だけ）
+const MECH_STARDUST = ["auto"];
+const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd"];
+const newViewing = new Set(); // 今見ているタブで、さっきまでNEWだったもの（タブを移るまでは印を残す）
+function mechAffordableNew(id, mass) {
+  if ((S.newSeen || {})[id]) return false;
+  if (mass) {
+    const u = MUPGRADES.find(x => x.id === id);
+    if (mlvl(id) > 0 || (u.needs && !mlvl(u.needs)) || (u.unlock && !u.unlock())) return false;
+    return S.mass >= u.cost(0);
+  }
+  const u = UPGRADES.find(x => x.id === id);
+  return lvl(id) === 0 && S.stardust >= u.cost(0);
+}
+// 行の名前が、上に残る塵の表示・タブに隠れずに画面に見えているか
+function rowOnScreen(row) {
+  if (document.hidden || !row.offsetParent) return false;
+  const name = row.querySelector(".up-name").getBoundingClientRect();
+  const headerBottom = document.querySelector(".tabs").getBoundingClientRect().bottom;
+  return name.bottom > headerBottom && name.top < window.innerHeight;
+}
+function renderNewMarks() {
+  if (!S.newSeen) S.newSeen = {};
+  for (const [tab, ids, mass, els, list] of [["nova", MECH_STARDUST, false, shopEls, UPGRADES], ["bh", MECH_MASS, true, mshopEls, MUPGRADES]]) {
+    let waiting = false;
+    list.forEach((u, k) => {
+      const el = els[k];
+      const isNew = ids.includes(u.id) && mechAffordableNew(u.id, mass);
+      if (isNew && el && rowOnScreen(el.row)) { S.newSeen[u.id] = 1; newViewing.add(u.id); } // 見た
+      else if (isNew) waiting = true;
+      if (!el) return;
+      const owned = mass ? mlvl(u.id) > 0 : lvl(u.id) > 0;
+      el.row.classList.toggle("is-new", (isNew || newViewing.has(u.id)) && !owned);
+    });
+    const t = $(tab + "Tab");
+    t.classList.toggle("has-new", waiting && !t.classList.contains("locked"));
+  }
+}
+// スクロールして行が画面に入ったときも、すぐ「見た」にする
+window.addEventListener("scroll", () => renderNewMarks(), { passive: true });
+// 止まってそうなときだけ、1行で教える（それぞれ1回だけ。ポップアップにはしない）
+const STUCK_HINTS = [
+  { id: "auto", when: () => lvl("auto") === 0 && S.supernovas >= 3 && S.stardust >= UPGRADES.find(u => u.id === "auto").cost(0),
+    text: "星屑ショップの「自動形成」で、物質を自動で形成できるようになるよ" },
+  { id: "autoNova", when: () => S.blackholes >= 1 && !mlvl("autoNova") && S.mass >= 2 && S.bhNovas >= 30,
+    text: "質量ショップの「自動超新星」で、超新星爆発を自動で起こせるようになるよ" },
+  { id: "ring1", when: () => S.blackholes >= 2 && !mlvl("ring1") && S.mass >= 2,
+    text: "質量ショップの「中間の円盤」で、2つ目の円盤が作れるよ。\n円盤がそろって同時に1回転すると「直列」が起きる" },
+];
+function checkStuckHints() {
+  if (offlineRunning || pendingToast) return;
+  if (!S.hintsShown) S.hintsShown = {};
+  for (const h of STUCK_HINTS) {
+    if (S.hintsShown[h.id] || !h.when()) continue;
+    S.hintsShown[h.id] = 1;
+    toastWhenFree(h.text, 7000);
+    return;
+  }
+}
 function toastWhenFree(msg, ms) { pendingToast = { msg, ms }; } // 次の render で、説明カードを出すかどうか決めたあとに出す
 function flushPendingToast() {
   if (!pendingToast) return;
@@ -3195,6 +3295,27 @@ function resizeBH() {
   bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener("resize", () => { if (!$("panel-bh").hidden) resizeBH(); });
+// 円盤の絵をタップすると、その円盤のことを教える（点線の円盤＝まだない円盤は、どこで作れるか）
+const BH_RADII = [0.38, 0.62, 0.86], BH_TILT = 0.32;
+function ringAt(clientX, clientY) {
+  const rect = bcv.getBoundingClientRect();
+  const x = clientX - rect.left - BW / 2, y = (clientY - rect.top - BHh / 2) / BH_TILT;
+  const R = Math.min(BW * 0.46, BHh * 1.1), d = Math.hypot(x, y);
+  let best = -1, bd = Infinity;
+  BH_RADII.forEach((r, i) => { const dd = Math.abs(d - r * R); if (dd < bd) { bd = dd; best = i; } });
+  return bd < R * 0.12 ? best : -1;
+}
+function ringInfo(i) {
+  const r = RINGS[i];
+  if (ringActive(i)) return `${r.name}：${r.koku}刻で1回転、回転数 ${fmt(ringLaps(i))}。1回転ごとに${r.target}が +${r.per}倍`;
+  const u = MUPGRADES.find(x => x.id === "ring" + i);
+  const need = u.needs && !mlvl(u.needs) ? `（先に${MUPGRADES.find(x => x.id === u.needs).name}が必要）` : "";
+  return `${r.name}：まだない。質量ショップで作れる（質量${u.cost(0)}）${need}\n円盤が全部そろって同時に1回転すると「直列」が起きる`;
+}
+bcv.addEventListener("click", e => {
+  const i = ringAt(e.clientX, e.clientY);
+  if (i >= 0) toast(ringInfo(i), 6000);
+});
 function drawBH(now) {
   if (!BW) resizeBH();
   const c = bctx;
@@ -3202,8 +3323,8 @@ function drawBH(now) {
   const R = Math.min(BW * 0.46, BHh * 1.1);
   c.save();
   c.translate(BW / 2, BHh / 2);
-  const radii = [0.38, 0.62, 0.86];
-  const tilt = 0.32;
+  const radii = BH_RADII;
+  const tilt = BH_TILT;
   // 奥半分の円盤
   for (let i = RINGS.length - 1; i >= 0; i--) drawRing(c, i, radii[i] * R, tilt, true, now);
   // 本体
