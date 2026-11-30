@@ -7,6 +7,8 @@ const CHANGELOG = [
     "遊び方が変わる強化（自動形成・円盤・自動超新星など）が初めて買えるようになったら、タブとショップに「NEW」の印を付けるようにした。その行を一度見たら消える",
     "ブラックホールのタブの円盤の絵をタップすると、その円盤の説明が出るようにした（点線の円盤は、まだ作っていない円盤）",
     "便利な仕組みをまだ使っていなさそうなときに、1回だけ一言で教えるようにした",
+  ], fixes: [
+    "アプリを切り替えて戻ってきたとき、すぐに流れ星やUFOなどが来てしまっていたのを直した（開いたときと同じように、少し待ってから来る）",
   ] },
   { v: 13, date: "11/30", items: [
     "質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）",
@@ -3434,6 +3436,14 @@ let star = null;
 function scheduleStar(now) {
   starNextAt = now + (STAR_MIN_GAP + Math.random() * (STAR_MAX_GAP - STAR_MIN_GAP)) * lawStarGap() * (msOn("stars2") ? 0.5 : 1) * 1000;
 }
+// 留守のあと画面に戻ってきたとき：留守の間に「来る予定の時刻」が過ぎていたら、開いたときと同じように予定を作り直す。
+// 時計は留守の間も進むので、そのままだと戻った瞬間に流れ星が来て、そのすぐあとにUFOなどの訪問者まで来てしまうため
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  const now = performance.now();
+  if (!star && starNextAt <= now) starNextAt = now + (20 + Math.random() * 40) * 1000;           // 20〜60秒後
+  if (!visitor && visitNextAt <= now) visitNextAt = now + (12 + Math.random() * 25) * 60 * 1000; // 12〜37分後
+});
 function updateStar(now) {
   const el = $("shootingStar");
   if (!star) {
