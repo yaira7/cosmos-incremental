@@ -16,6 +16,7 @@ const CHANGELOG = [
     "宇宙の手引きに「数字の読み方」を追加（K・M・B…と、1.23e45 の読み方の一覧）。設定タブの「数字の表記」の「一覧」からも開ける",
   ], fixes: [
     "アプリを切り替えて戻ってきたとき、すぐに流れ星やUFOなどが来てしまっていたのを直した（開いたときと同じように、少し待ってから来る）",
+    "部品の付け替えで、ほかの円盤に付いている部品を選ぶとそちらから外れたままになっていたのを直した。別の部品に選び直すと、元の円盤に戻る",
   ] },
   { v: 13, date: "11/30", items: [
     "質量ショップの「自動形成の記憶」を買うと、直前のブラックホールで消えた自動形成も元のレベルに戻るようにした（前は次のブラックホールからしか効かなかった）",
@@ -1699,9 +1700,11 @@ function renderAlign() {
 
 // ===== 部品の付け替え =====
 let draftEquip = null; // 付け替え画面で選んでいる途中の組み合わせ
+// 別の円盤から借りてきた部品 { 部品: 元の円盤 }。借りた先で別の部品に変えたら、元の円盤に戻す
+let draftTaken = {};
 function buildPartEditor() {
-  $("partOpen").onclick = () => { draftEquip = S.equip.slice(); renderPartEditor(true); };
-  $("partCancel").onclick = () => { draftEquip = null; renderPartEditor(true); };
+  $("partOpen").onclick = () => { draftEquip = S.equip.slice(); draftTaken = {}; renderPartEditor(true); };
+  $("partCancel").onclick = () => { draftEquip = null; draftTaken = {}; renderPartEditor(true); };
   $("partApply").onclick = () => { applyEquip(); renderPartEditor(true); render(); };
 }
 const ownedParts = () => PARTS.filter(p => mlvl(p.id) > 0);
@@ -1716,11 +1719,23 @@ function applyEquip() {
   }
   S.equip = draftEquip.slice();
   draftEquip = null;
+  draftTaken = {};
   if (changed) { sfx("equip"); toast("部品を付け替えた！ 付け替えた円盤は、区切りのいい刻から回り出す"); save(); }
 }
 function setDraft(i, id) {
-  if (id) for (let j = 0; j < 3; j++) if (draftEquip[j] === id) draftEquip[j] = null; // 同じ部品は1つだけ
+  const prev = draftEquip[i];
+  if (prev === id) return;
+  // この円盤を自分で選び直したので、この円盤から借りていった記録は消す（もう戻さない）
+  for (const k in draftTaken) if (draftTaken[k] === i) delete draftTaken[k];
+  // 同じ部品は1つだけ：ほかの円盤に付いていたら外して、どこから借りたか覚えておく
+  if (id) for (let j = 0; j < 3; j++) if (j !== i && draftEquip[j] === id) { draftEquip[j] = null; draftTaken[id] = j; }
   draftEquip[i] = id;
+  // 借りてきた部品をやめたら、元の円盤が空いていれば戻す
+  if (prev && draftTaken[prev] !== undefined) {
+    const from = draftTaken[prev];
+    delete draftTaken[prev];
+    if (draftEquip[from] === null) draftEquip[from] = prev;
+  }
   renderPartEditor(true);
 }
 let partEditorKey = "";
