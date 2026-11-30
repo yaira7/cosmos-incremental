@@ -1647,7 +1647,6 @@ function buildDarkUI() {
 let respecArmedAt = -1e9; // 振り直しは2回押し（1回目で確認の文に変わる）
 function renderDark() {
   const tab = $("darkTab");
-  tab.hidden = !S.crunchSeen;
   const open = darkOpen();
   tab.textContent = open ? "暗黒" : "？？？";
   tab.classList.toggle("locked", !open);
@@ -2525,6 +2524,7 @@ function render() {
   renderBH();
   renderCrunch();
   renderDark();
+  renderTabGroup();
   // 自動超新星の設定
   const an = $("autoNovaRow");
   an.hidden = !mlvl("autoNova");
@@ -2544,9 +2544,47 @@ function lockedTabText(k) {
   if (k === "nova") return "？？？：恒星を1つ形成すると開く";
   if (k === "bh") return `？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`;
   if (k === "crunch") return S.bhSeen ? "？？？：ブラックホールを3回作ると開く" : "？？？：まだずっと先";
+  if (/^dark\d$/.test(k)) return "？？？：まだずっと先";
   if (k === "dark") return darkShown(0) ? `？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）` : "？？？：ビッグクランチを2回起こすと、開き方がわかる";
   return "";
 }
+// ===== タブの切り替え（物質側 ⇄ 暗黒側） =====
+// タブが増えすぎないように、物質〜ビッグクランチの「物質側」と、暗黒から先の「暗黒側」に分ける。設定はどちらにも出る
+let tabGroup = "matter";
+const lastTab = { matter: "matter", dark: "dark" }; // それぞれの側で最後に開いていたタブ
+function showTabGroup(g) {
+  tabGroup = g;
+  document.querySelector(".tabs").classList.toggle("side-dark", g === "dark");
+  // 今開いているタブが隠れる側なら、その側で最後に開いていたタブに移る（設定はそのまま）
+  const cur = document.querySelector('.tab[aria-selected="true"]');
+  if (cur && cur.dataset.group && cur.dataset.group !== g) {
+    const t = document.querySelector(`.tab[data-tab="${lastTab[g]}"]`);
+    const first = document.querySelector(`.tab[data-group="${g}"]:not(.locked)`);
+    // その側にまだ開けるタブがないときは、設定を開いておく（「？？？」のタブは押すと開き方がわかる）
+    (t && !t.classList.contains("locked") ? t : first || document.querySelector('.tab[data-tab="settings"]')).click();
+  }
+  renderTabGroup();
+}
+function renderTabGroup() {
+  const sw = $("tabSwitch");
+  sw.hidden = !S.crunchSeen;
+  if (sw.hidden && tabGroup !== "matter") { tabGroup = "matter"; }
+  document.querySelectorAll(".tab[data-group]").forEach(t => {
+    const own = t.dataset.group === (sw.hidden ? "matter" : tabGroup);
+    // 暗黒タブは、ビッグクランチを1回起こすまで（切り替えが出るまで）出さない
+    t.hidden = !own || (t.dataset.group === "dark" && sw.hidden);
+  });
+  const other = tabGroup === "matter" ? "dark" : "matter";
+  sw.textContent = other === "dark" ? "暗黒 ▸" : "◂ 物質";
+  sw.setAttribute("aria-label", other === "dark" ? "暗黒側のタブに切り替える" : "物質側のタブに切り替える");
+  sw.classList.toggle("to-dark", other === "dark");
+  // 見ていない側のタブに「起こせる」「NEW」の印があれば、切り替えボタンにも出す
+  const others = [...document.querySelectorAll(`.tab[data-group="${other}"]`)];
+  sw.classList.toggle("ready", others.some(t => t.classList.contains("ready")));
+  sw.classList.toggle("has-new", others.some(t => t.classList.contains("has-new")));
+}
+$("tabSwitch").addEventListener("click", () => { showTabGroup(tabGroup === "matter" ? "dark" : "matter"); render(); });
+
 // タブ切り替え
 document.querySelectorAll(".tab[data-tab]").forEach(tab => {
   tab.addEventListener("click", () => {
@@ -2555,6 +2593,7 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     newViewing.clear(); // 別のタブに移ったら、見たNEWの印は消す
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
     ["matter", "nova", "bh", "crunch", "dark", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
+    if (tab.dataset.group) lastTab[tab.dataset.group] = tab.dataset.tab;
     if (tab.dataset.tab === "bh") resizeBH();
     syncSettings();
     // 下までスクロールしてから切り替えたときは、新しいタブを一番上から見せる

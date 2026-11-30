@@ -274,6 +274,26 @@ button.obs-item:active { background: var(--bg); }
 .proto-sfx-list button { min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .proto-sfx-list button.playing { border-color: var(--accent); color: var(--accent); }
 .proto-sfx-list small { display: block; color: var(--muted); font-size: 11px; }
+/* タブの切り替え（物質側 ⇄ 暗黒側） */
+.tab-switch {
+  flex: 0 0 auto; position: relative;
+  margin: 6px 4px 6px 0; padding: 0 8px; min-height: 32px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.tab-switch.to-dark { background: #14112e; border-color: #2d2852; color: #d9cfff; }
+/* 見ていない側で何か起きているときの印 */
+.tab-switch.ready::after, .tab-switch.has-new::after {
+  content: ""; position: absolute; top: -2px; right: -2px;
+  width: 9px; height: 9px; border-radius: 50%; background: var(--nova); border: 2px solid var(--bg);
+}
+.tab-switch.has-new::after { background: var(--accent); }
+/* 暗黒側を見ているときは、タブの帯も暗くする */
+.tabs.side-dark { background: #0b0a1c; border-bottom-color: #262150; }
+.tabs.side-dark .tab { color: #8f89bd; }
+.tabs.side-dark .tab[aria-selected="true"] { color: #ece9ff; border-bottom-color: #b8a4ff; }
+.tabs.side-dark .tab-switch { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .tab.locked { color: var(--muted); opacity: 0.55; }
 .tabs {
   position: sticky;
@@ -832,7 +852,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p26（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
+<div class="proto-bar">試作版・p27（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -950,11 +970,15 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="col-right">
 <div id="tabsAnchor"></div>
 <nav class="tabs" role="tablist">
-  <button class="tab" role="tab" aria-selected="true" data-tab="matter">物質</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="nova" id="novaTab">？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" id="bhTab">？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" id="crunchTab">？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" id="darkTab" hidden>？？？</button>
+  <button class="tab-switch" id="tabSwitch" type="button" hidden></button>
+  <button class="tab" role="tab" aria-selected="true" data-tab="matter" data-group="matter">物質</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="nova" data-group="matter" id="novaTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" data-group="matter" id="bhTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" data-group="matter" id="crunchTab">？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" data-group="dark" id="darkTab" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="settings">設定</button>
 </nav>
 
@@ -1141,7 +1165,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p26-2"></script>
+<script src="game.js?v=p27"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
