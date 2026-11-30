@@ -699,6 +699,13 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .notice-reset { margin: 8px 0 4px; font-size: 14px; font-weight: 700; color: var(--nova); }
 .notice-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 14px; }
 .history-now { margin: 0 0 4px; }
+/* 数字の読み方の表 */
+.num-table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 14px; }
+.num-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.num-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.num-table tr:last-child td { border-bottom: none; }
+/* 文の中の小さいリンク風ボタン */
+.text-link { border: none; background: none; padding: 0 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .history-fix { margin: 8px 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .notice-ver .tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11px; vertical-align: 1px; }
 .notice-list.reset { padding: 8px 10px 8px 1.8em; border: 1px solid var(--nova); border-radius: 8px; }
@@ -1008,7 +1015,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <button class="action book-btn" id="historyBtn">更新履歴</button>
   </div>
   <div class="setting">
-    <div><p>数字の表記</p><p class="desc">略記は K / M / B…、指数は 1.23e45</p></div>
+    <div><p>数字の表記</p><p class="desc">略記は K / M / B…、指数は 1.23e45 <button class="text-link" type="button" data-help="numbers">一覧</button></p></div>
     <div class="seg" id="notationSeg">
       <button data-v="suffix">略記</button>
       <button data-v="sci">指数</button>
@@ -1075,6 +1082,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=14-1"></script>
+<script src="game.js?v=14-2"></script>
 </body>
 </html>
