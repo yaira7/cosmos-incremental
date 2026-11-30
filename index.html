@@ -257,6 +257,7 @@ button.obs-item:active { background: var(--bg); }
 .goal strong { color: var(--ink); font-weight: 600; }
 #flash {
   position: fixed; inset: 0;
+  z-index: 50; /* 上に残る塵の表示・タブよりも上で光る（直列の文字よりは下） */
   background: #fff;
   opacity: 0;
   pointer-events: none;
@@ -1053,6 +1054,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=13-1"></script>
+<script src="game.js?v=13-2"></script>
 </body>
 </html>

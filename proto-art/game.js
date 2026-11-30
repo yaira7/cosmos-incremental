@@ -888,8 +888,11 @@ function setStorageOk(ok) {
   const w = document.getElementById("storageWarn");
   if (w) w.hidden = ok;
 }
+// セーブを読み込み終わるまでは保存しない。開いた直後（ほかのタブを確かめている0.4秒）に画面を閉じたりアプリを切り替えたりすると、
+// まだ「最初の状態」のまま保存されて、進み具合が消えてしまうため
+let saveReady = false;
 async function save() {
-  if (!tabActive) return; // 別のタブに譲ったあとは保存しない
+  if (!tabActive || !saveReady) return; // 別のタブに譲ったあと・読み込む前は保存しない
   clampState();
   const json = JSON.stringify(S);
   try {
@@ -2289,8 +2292,10 @@ $("goExport").addEventListener("click", () => {
   document.getElementById("saveText").scrollIntoView({ block: "center" });
 });
 $("takeOver").addEventListener("click", async () => {
+  saveReady = false;       // 読み直すまでは、このタブの古い状態で上書きしない
   await claimTab();
   await load();            // 向こうのタブが残した最新のセーブを読み直す
+  saveReady = true;
   shownStage = currentStage();
   buildTiers();
   syncSettings();
@@ -3521,6 +3526,7 @@ document.addEventListener("pointerdown", requestPersist, { once: true });
     document.getElementById("tabCover").hidden = false;
   }
   await load();
+  saveReady = true;
   resize();
   readColors();
   buildTiers();

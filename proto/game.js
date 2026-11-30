@@ -890,8 +890,11 @@ function setStorageOk(ok) {
   const w = document.getElementById("storageWarn");
   if (w) w.hidden = ok;
 }
+// セーブを読み込み終わるまでは保存しない。開いた直後（ほかのタブを確かめている0.4秒）に画面を閉じたりアプリを切り替えたりすると、
+// まだ「最初の状態」のまま保存されて、進み具合が消えてしまうため
+let saveReady = false;
 async function save() {
-  if (!tabActive) return; // 別のタブに譲ったあとは保存しない
+  if (!tabActive || !saveReady) return; // 別のタブに譲ったあと・読み込む前は保存しない
   clampState();
   const json = JSON.stringify(S);
   try {
@@ -2295,8 +2298,10 @@ $("goExport").addEventListener("click", () => {
   document.getElementById("saveText").scrollIntoView({ block: "center" });
 });
 $("takeOver").addEventListener("click", async () => {
+  saveReady = false;       // 読み直すまでは、このタブの古い状態で上書きしない
   await claimTab();
   await load();            // 向こうのタブが残した最新のセーブを読み直す
+  saveReady = true;
   shownStage = currentStage();
   buildTiers();
   syncSettings();
@@ -2386,10 +2391,10 @@ $("wipe").addEventListener("click", async () => {
 let pendingToast = null;
 // ===== 新しい仕組みに気づいてもらう =====
 // 遊び方が変わる強化だけ（輝きや重力みたいな小さい強化は入れない）。
-// 初めて買えるようになったら、タブとショップの行に「NEW」。そのタブを開いて見たら、次からは出ない（強要しないように1回だけ）
+// 初めて買えるようになったら、タブとショップの行に「NEW」。その行が画面に入ったら「見た」にして、次からは出ない（強要しないように1回だけ）
 const MECH_STARDUST = ["auto"];
 const MECH_MASS = ["ring1", "ring2", "autoNova", "keepAuto", "p_fast", "p_weight", "p_reso", "p_odd"];
-const newViewing = new Set(); // 今見ているタブで、さっきまでNEWだったもの（見ている間は印を残す）
+const newViewing = new Set(); // 今見ているタブで、さっきまでNEWだったもの（タブを移るまでは印を残す）
 function mechAffordableNew(id, mass) {
   if ((S.newSeen || {})[id]) return false;
   if (mass) {
@@ -2400,26 +2405,32 @@ function mechAffordableNew(id, mass) {
   const u = UPGRADES.find(x => x.id === id);
   return lvl(id) === 0 && S.stardust >= u.cost(0);
 }
+// 行の名前が、上に残る塵の表示・タブに隠れずに画面に見えているか
+function rowOnScreen(row) {
+  if (document.hidden || !row.offsetParent) return false;
+  const name = row.querySelector(".up-name").getBoundingClientRect();
+  const headerBottom = document.querySelector(".tabs").getBoundingClientRect().bottom;
+  return name.bottom > headerBottom && name.top < window.innerHeight;
+}
 function renderNewMarks() {
   if (!S.newSeen) S.newSeen = {};
-  const cur = (document.querySelector('.tab[aria-selected="true"]') || {}).dataset;
-  const curTab = cur && cur.tab;
   for (const [tab, ids, mass, els, list] of [["nova", MECH_STARDUST, false, shopEls, UPGRADES], ["bh", MECH_MASS, true, mshopEls, MUPGRADES]]) {
     let waiting = false;
-    for (const id of ids) {
-      if (!mechAffordableNew(id, mass)) continue;
-      if (tab === curTab) { S.newSeen[id] = 1; newViewing.add(id); } // 見た
-      else waiting = true;
-    }
+    list.forEach((u, k) => {
+      const el = els[k];
+      const isNew = ids.includes(u.id) && mechAffordableNew(u.id, mass);
+      if (isNew && el && rowOnScreen(el.row)) { S.newSeen[u.id] = 1; newViewing.add(u.id); } // 見た
+      else if (isNew) waiting = true;
+      if (!el) return;
+      const owned = mass ? mlvl(u.id) > 0 : lvl(u.id) > 0;
+      el.row.classList.toggle("is-new", (isNew || newViewing.has(u.id)) && !owned);
+    });
     const t = $(tab + "Tab");
     t.classList.toggle("has-new", waiting && !t.classList.contains("locked"));
-    list.forEach((u, k) => {
-      if (!els[k]) return;
-      const owned = mass ? mlvl(u.id) > 0 : lvl(u.id) > 0;
-      els[k].row.classList.toggle("is-new", newViewing.has(u.id) && !owned);
-    });
   }
 }
+// スクロールして行が画面に入ったときも、すぐ「見た」にする
+window.addEventListener("scroll", () => renderNewMarks(), { passive: true });
 // 止まってそうなときだけ、1行で教える（それぞれ1回だけ。ポップアップにはしない）
 const STUCK_HINTS = [
   { id: "auto", when: () => lvl("auto") === 0 && S.supernovas >= 3 && S.stardust >= UPGRADES.find(u => u.id === "auto").cost(0),
@@ -3553,6 +3564,7 @@ document.addEventListener("pointerdown", requestPersist, { once: true });
     document.getElementById("tabCover").hidden = false;
   }
   await load();
+  saveReady = true;
   resize();
   readColors();
   buildTiers();

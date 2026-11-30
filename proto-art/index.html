@@ -262,6 +262,7 @@ button.obs-item:active { background: var(--bg); }
 .goal strong { color: var(--ink); font-weight: 600; }
 #flash {
   position: fixed; inset: 0;
+  z-index: 50; /* 上に残る塵の表示・タブよりも上で光る（直列の文字よりは下） */
   background: #fff;
   opacity: 0;
   pointer-events: none;
@@ -779,7 +780,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">イラスト試作版・a2（本編・試作版とセーブは別）<button class="proto-btn" id="artShow" type="button">ドット絵を見る</button><button class="proto-btn" id="artTheme" type="button">明るい/暗い</button><button class="proto-btn" id="artObsAll" type="button">図鑑を全部開ける</button></div>
+<div class="proto-bar">イラスト試作版・a3（本編・試作版とセーブは別）<button class="proto-btn" id="artShow" type="button">ドット絵を見る</button><button class="proto-btn" id="artTheme" type="button">明るい/暗い</button><button class="proto-btn" id="artObsAll" type="button">図鑑を全部開ける</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1059,7 +1060,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=a2"></script>
+<script src="game.js?v=a3"></script>
 <script>
 // イラスト試作版だけのボタン（確かめ用。本編には入れない）
 // 届いたドット絵を順番に見る（押すたびに次の絵）
