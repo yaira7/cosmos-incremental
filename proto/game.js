@@ -250,9 +250,9 @@ const lapValueWith = part => {
 };
 const resoOn = () => S.equip.some((p, i) => p === "p_reso" && ringActive(i));
 // 直列のときの倍率：共鳴の石を付けた円盤だけ大きい
-const ALIGN_BASE = () => (law("sync") ? 4 + law("sync") : 3) + darkAlign() + grandAlign();
+const ALIGN_BASE = () => (law("sync") ? 4 + law("sync") : 3) + darkAlign() + grandAlign(); // 直列のときの倍率（そろう軌道・直列を強める・大直列で上がる）
 // 大直列：直列が始まってから1刻たつごとに倍率が上がる
-const grandAlign = () => law("f_grand") && S.alignLeft > 0 ? Math.max(0, Math.floor(S.koku - (S.alignStart || 0) + 1e-9)) * (0.5 + 0.25 * law("f_grand")) : 0; // 直列のときの倍率（そろう軌道・直列を強めるで上がる）
+const grandAlign = () => law("f_grand") && S.alignLeft > 0 ? Math.max(0, Math.floor(S.koku - (S.alignStart || 0) + 1e-9)) * (0.5 + 0.25 * law("f_grand")) : 0;
 const RESO_MULT = () => ALIGN_BASE() + 2 * Math.max(1, mlvl("p_reso"));
 const alignMultWith = (i, eq) => eq[i] === "p_reso" ? RESO_MULT() : ALIGN_BASE();
 const alignMult = () => ALIGN_BASE();

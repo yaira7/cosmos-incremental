@@ -18,8 +18,13 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 16; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 17; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 17, date: "12/1", items: [
+    L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
+    L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
+    L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
+  ] },
   { v: 16, date: "12/1", items: [
     L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
     L("合成タブには、2枚の法則カードを組み合わせるレシピが並ぶ。最初は「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる", "The Fusion tab lists recipes that combine two law cards. At first you only see \"???\" and a one-line hint. Build a universe with an ingredient card and you'll learn it's one of the keys"),
@@ -241,7 +246,9 @@ const lapValueWith = part => {
 };
 const resoOn = () => S.equip.some((p, i) => p === "p_reso" && ringActive(i));
 // 直列のときの倍率：共鳴の石を付けた円盤だけ大きい
-const ALIGN_BASE = () => (law("sync") ? 4 + law("sync") : 3) + darkAlign(); // 直列のときの倍率（そろう軌道・直列を強めるで上がる）
+const ALIGN_BASE = () => (law("sync") ? 4 + law("sync") : 3) + darkAlign() + grandAlign(); // 直列のときの倍率（そろう軌道・直列を強める・大直列で上がる）
+// 大直列：直列が始まってから1刻たつごとに倍率が上がる
+const grandAlign = () => law("f_grand") && S.alignLeft > 0 ? Math.max(0, Math.floor(S.koku - (S.alignStart || 0) + 1e-9)) * (0.5 + 0.25 * law("f_grand")) : 0;
 const RESO_MULT = () => ALIGN_BASE() + 2 * Math.max(1, mlvl("p_reso"));
 const alignMultWith = (i, eq) => eq[i] === "p_reso" ? RESO_MULT() : ALIGN_BASE();
 const alignMult = () => ALIGN_BASE();
@@ -289,6 +296,7 @@ function advanceRings(dt, live) {
       // 直列は「直列の間隔の半分」までしか続かない（ずっと直列にならないように）
       const len = Math.min(alignLen(), alignEvery(act.map(ringPeriodK)) / 2);
       S.alignLeft = Math.max(0, len - (k1 - k));
+      S.alignStart = k;
       S.alignCount = (S.alignCount || 0) + 1;
       countStat("aligns");
       if (live) { alignFlashAt = performance.now(); showAlignBanner(); sfx("align"); }
@@ -338,13 +346,17 @@ const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
 const law = id => { if (!(S.laws || []).includes(id)) return 0; const lv = cardLv(id); return lv > 0 ? lv + darkLaw() : 0; }; // 法則を強める（暗黒物質）で小数のレベルが足される
 const lawSlots = () => 2 + (S.crunches >= 3 ? 1 : 0) + (S.crunches >= 5 ? 1 : 0);
-const lawRock   = () => (law("dense") ? 1 + law("dense") : 1) * (law("light") ? 0.5 : 1) * (law("silent") ? 5 + 2 * law("silent") : 1);
+const lawRock   = () => (law("dense") ? 1 + law("dense") : 1) * (law("light") ? 0.5 : 1) * (law("silent") ? 5 + 2 * law("silent") : 1) * glowCloud();
+// 光る塵雲：塵の産出 ×(1+Lv)×log10(星雲+1)。星雲が少ないうちも損をしないように、log の部分は最低 ×1
+const glowCloud = () => law("f_glow") ? (1 + law("f_glow")) * Math.max(1, Math.log10((S.amt[4] || 0) + 1)) : 1;
 const lawUpper  = () => law("light") ? 2 + law("light") : 1;
 const lawMs     = () => (law("heavy") ? 1.2 + 0.1 * law("heavy") : 1) * (law("f_scale") ? 1.2 + 0.1 * law("f_scale") : 1);
 const lawGrowth = () => (law("cheap") ? 1 - 0.05 * law("cheap") : 1) * (law("heavy") ? 1.3 : 1) * scaleGrowth();
 const lawSpin   = () => (law("spin") ? 1 + 0.2 * law("spin") : 1) * (law("cold") ? 2 + 0.5 * law("cold") : 1);
 const lawSnGain = () => (law("young") ? 2 + law("young") : 1) * (law("remnant") ? 0.5 : 1)
-  * (law("alignu") && aligned() ? 2 + law("alignu") : 1);
+  * (law("alignu") && aligned() ? 2 + law("alignu") : 1) * cycleSn();
+// めぐる宇宙：このブラックホール周期で起こした超新星1回ごとに +5%（上限あり）
+const cycleSn = () => law("f_cycle") ? 1 + Math.min(0.05 * (S.bhNovas || 0), (50 + 25 * law("f_cycle")) / 100) : 1;
 const snReq     = () => SN_REQ_BASE * (law("young") ? 10 : 1);
 const bhReqMult = () => (law("swell") ? 2 : 1) * (law("earlyneb") ? 1.5 : 1);
 // ブラックホールに必要な星屑は、起こすたびに倍になる（100 → 200 → 400 → 800、そこから先は800のまま）。
@@ -356,10 +368,10 @@ const FIRST_BH_MASS = 2;    // 最初のブラックホールでもらえる質�
 const bhReq     = () => ((S.blackholes || 0) === 0 ? FIRST_BH_REQ : BH_REQ_BASE * Math.pow(2, Math.min(S.blackholes, BH_REQ_STEPS))) * bhReqMult();
 const lawMassBonus = () => law("swell");
 const lawStarGap = () => (law("meteor") ? Math.pow(0.85, law("meteor")) : 1) * (law("spin") ? Math.pow(0.93, law("spin")) : 1) * (law("cometu") ? 1.5 : 1) * (law("f_vortex") ? 0.85 : 1);
-const lawNebula = () => (law("bright") ? 1 + law("bright") : 1) * (law("earlyneb") ? 1 + 0.5 * (law("earlyneb") - 1) : 1);
+const lawNebula = () => (law("bright") ? 1 + law("bright") : 1) * (law("earlyneb") ? 1 + 0.5 * (law("earlyneb") - 1) : 1) * (law("f_bloom") ? 3 + law("f_bloom") : 1);
 const lawMsFrac = () => law("near") ? Math.pow(0.8, law("near")) : 1;
 const lawLap = () => law("sync") ? 0.7 : 1;
-const cometChance = () => law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE;
+const cometChance = () => Math.min(1, (law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE) + (law("f_rain") ? 0.2 : 0));
 const lawNoAuto  = () => law("silent") > 0; // 静かな宇宙（16-2から：自動形成は止まらず、ゆっくりになる）
 // ===== 合成（暗黒側の2つ目のタブ） =====
 // 1回の周回で塵が FUSE_REQ に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う。買ったらずっと残る）。
@@ -369,18 +381,33 @@ const lawNoAuto  = () => law("silent") > 0; // 静かな宇宙（16-2から：�
 // 見つけていないレシピは「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる
 const FUSE_REQ = 1e60;
 const FUSE_OPEN_COST = 3000;    // 合成の解放（暗黒物質）
-const FUSE_COST = 5000;         // 1回目の合成（暗黒物質）
-const FUSE_COST_R = 4;          // 合成するたびに値段 ×4
+// 合成の値段（暗黒物質）はレシピごと。目標が高いレシピほど高い（p31。前は「合成した回数」で ×4 ずつ上がっていて、8レシピだと最後が8000万を超えた）
 const FUSES = [
-  { id: "f_vortex", a: "spin", b: "meteor", goal: 1e70, name: L("流星の渦", "Meteor Vortex"),
+  { id: "f_vortex", cost: 5000, a: "spin", b: "meteor", goal: 1e70, name: L("流星の渦", "Meteor Vortex"),
     hint: L("回るものと、降ってくるもの。", "Things that spin, and things that fall."),
     good: lv => L(`流れ星を拾うたびに、降着円盤が${2 + 2 * lv}刻ぶん進む。流れ星が出る間隔 ×0.85`, `Each shooting star you catch moves the accretion disks forward ${2 + 2 * lv} ticks. Time between shooting stars ×0.85`) },
-  { id: "f_scale", a: "cheap", b: "heavy", goal: 1e90, name: L("釣り合う天秤", "Balanced Scales"),
+  { id: "f_scale", cost: 20000, a: "cheap", b: "heavy", goal: 1e90, name: L("釣り合う天秤", "Balanced Scales"),
     hint: L("重さの代償は、安さで払える。", "The price of weight can be paid in cheapness."),
     good: lv => L(`節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}。越えた節目1つごとに値上がり幅 −1%（最大 −${5 + 5 * lv}%）`, `Milestone multiplier ×${(1.2 + 0.1 * lv).toFixed(1)}. Price growth −1% for each milestone passed (up to −${5 + 5 * lv}%)`) },
-  { id: "f_birth", a: "young", b: "light", goal: 1e110, name: L("星の産声", "First Cry of Stars"),
+  { id: "f_birth", cost: 80000, a: "young", b: "light", goal: 1e110, name: L("星の産声", "First Cry of Stars"),
     hint: L("若い宇宙では、光も急いで生まれてくる。", "In a young universe, even light hurries to be born."),
     good: lv => L(`超新星爆発のあと${30 + 10 * lv}秒間、物質（岩〜星雲）の産出 ×${4 + lv}`, `For ${30 + 10 * lv} seconds after a supernova, matter (rocks to nebulas) production ×${4 + lv}`) },
+  // ここから下はp30で追加
+  { id: "f_glow", cost: 150000, a: "dense", b: "bright", goal: 1e120, name: L("光る塵雲", "Glowing Dust Cloud"),
+    hint: L("塵と星雲は、もとをたどれば同じもの。", "Dust and nebulas are, at their root, the same thing."),
+    good: lv => L(`塵の産出 ×${1 + lv}。さらに星雲の数で ×log10(星雲+1)（最低 ×1）`, `Dust production ×${1 + lv}, and ×log10(nebulas+1) more (at least ×1)`) },
+  { id: "f_rain", cost: 200000, a: "cometu", b: "meteor", goal: 1e125, name: L("彗星の雨", "Comet Rain"),
+    hint: L("流れ星の夜に、彗星はよく似合う。", "Comets suit a night of shooting stars."),
+    good: lv => L(`彗星になる確率 +20%。彗星をつかまえると、星屑 ×2 と流星群の両方が起きる`, `Comet chance +20%. Catching a comet gives both stardust ×2 and a meteor shower`) },
+  { id: "f_cycle", cost: 300000, a: "young", b: "remnant", goal: 1e130, name: L("めぐる宇宙", "Cycling Universe"),
+    hint: L("生まれたばかりの宇宙と、終わりを惜しむ宇宙。", "A newborn universe, and one reluctant to end."),
+    good: lv => L(`ブラックホールの周期の中で超新星を起こすたびに、次からの超新星の星屑 +5%（最大 +${50 + 25 * lv}%。ブラックホールで0に戻る）`, `Each supernova in a black hole cycle gives +5% stardust to the following ones (up to +${50 + 25 * lv}%. Resets on a black hole)`) },
+  { id: "f_grand", cost: 500000, a: "longal", b: "sync", goal: 1e140, name: L("大直列", "Grand Alignment"),
+    hint: L("長く、そしてぴたりとそろう。", "Long, and perfectly in line."),
+    good: lv => L(`直列のあいだ、1刻ごとに直列の倍率 +${0.5 + 0.25 * lv}（直列が終わると戻る）`, `During an alignment, the alignment multiplier rises +${0.5 + 0.25 * lv} each tick (back to normal when it ends)`) },
+  { id: "f_bloom", cost: 800000, a: "earlyneb", b: "bright", goal: 1e150, name: L("早咲きの星雲", "Early-Blooming Nebula"),
+    hint: L("星雲は、待たずに咲く。", "Nebulas bloom without waiting."),
+    good: lv => L(`星雲の産出 ×${3 + lv}。星雲の値上がり幅 −20%`, `Nebula production ×${3 + lv}. Nebula price growth −20%`) },
 ];
 FUSES.forEach(f => LAWS.push({ id: f.id, rar: "f", name: f.name, good: f.good }));
 const fuseOf = id => FUSES.find(f => f.id === id);
@@ -396,7 +423,7 @@ const fuseConflict = (id, d) => {
   if (f) return d.find(x => x === f.a || x === f.b) || null;
   return d.find(x => { const g = fuseOf(x); return g && (g.a === id || g.b === id); }) || null;
 };
-const fuseCost = () => FUSE_COST * Math.pow(FUSE_COST_R, (S.fused || []).length);
+const fuseCost = id => (fuseOf(id) || {}).cost || 5000;
 // 釣り合う天秤：越えた節目（全部の段の合計）1つごとに値上がり幅 −1%
 const msTotal = () => S.bought.reduce((t, b) => t + msInfo(b).n, 0);
 const scaleGrowth = () => law("f_scale") ? 1 - Math.min(0.01 * msTotal(), (5 + 5 * law("f_scale")) / 100) : 1;
@@ -434,7 +461,7 @@ function buyFuseOpen() {
   save();
 }
 function doFuse(id) {
-  const f = fuseOf(id), c = fuseCost();
+  const f = fuseOf(id), c = fuseCost(id);
   if (!f || !S.fuseDone[id] || S.fused.includes(id) || S.dm < c) return;
   S.dm -= c;
   S.fused.push(id);
@@ -472,6 +499,9 @@ const DUPGRADES = [
     eff: v => `+${v.toFixed(2)}` },
   { id: "dLaw",   name: L("法則を強める", "Stronger Laws"), desc: L("組み込んでいる法則カードのレベルに足される（小数のレベルも効く。相性の構造はなし）", "Adds to the level of your equipped law cards (fractional levels count; no paired structure)"), per: 0.03,
     eff: v => `Lv +${v.toFixed(1)}` },
+  // p31：暗黒物質そのものを増やす強化（前は構造を増やすしか手がなかった）
+  { id: "dDark",  name: L("暗黒を濃くする", "Denser Darkness"), desc: L("暗黒物質の産出に掛かる（相性の構造はなし）", "Multiplies dark matter production (no paired structure)"), per: 0.1,
+    eff: v => `×${(1 + v).toFixed(1)}` },
 ];
 // 暗黒物質は小さい数から始まるので、10未満は小数2桁で出す
 const dmFmt = x => x < 10 ? (Math.floor(x * 100) / 100).toFixed(2) : fmt(x, true);
@@ -501,7 +531,9 @@ const darkMax = k => {
 };
 // ビッグクランチの回数で暗黒物質が増える（2回で×1、5回で×2、10回で×3。だんだん伸びにくい）
 const darkCrunchMult = () => Math.sqrt(Math.max(1, (S.crunches || 0) - 1));
-const dmRate = () => darkOpen() ? DARK.reduce((s, d, k) => s + dkN(k) * d.dm, 0) * darkCrunchMult() : 0;
+const dmBase = k => dkN(k) * DARK[k].dm;   // 構造ごとの暗黒物質（倍率の前）
+const darkDense = () => 1 + dupVal("dDark"); // 暗黒を濃くする
+const dmRate = () => darkOpen() ? DARK.reduce((s, d, k) => s + dmBase(k), 0) * darkCrunchMult() * darkDense() : 0;
 const dupSynK = id => DARK.findIndex(d => d.up === id);
 // 相性は25個までは1つ +8%。そこから先は√でゆっくり増える（何百個も作ると重力が節目の数だけ掛け算されて爆発したため。15-1）
 const DARK_SYN_SOFT = 25;
@@ -665,6 +697,7 @@ function freshState() {
     koku: 0,            // このブラックホール周期の経過刻数（円盤の時計）
     ringPause: [0, 0, 0], // 部品を付け替えた円盤は、この刻まで止まる
     alignLeft: 0,       // 直列の残り刻数
+    alignStart: 0,      // 今の直列が始まった刻（大直列で使う）
     alignCount: 0,      // このブラックホール周期で起きた直列の回数
     equip: [null, null, null], // 円盤に付けている部品
     bhNovas: 0,         // 今のブラックホール周期で起こした超新星の回数
@@ -748,7 +781,7 @@ const rateOf = i => {
   return Math.min(NUM_CAP, S.amt[i] * TIERS[i].prod * Math.min(NUM_CAP, mult(i))); // その段が毎秒生む量
 };
 // 圧縮で値上がり幅（r − 1）が1レベルごとに10%ずつ縮む
-const rOf = i => 1 + (TIERS[i].r - 1) * Math.pow(COMPRESS_RATE, lvl("compress")) * lawGrowth();
+const rOf = i => 1 + (TIERS[i].r - 1) * Math.pow(COMPRESS_RATE, lvl("compress")) * lawGrowth() * (i === 4 && law("f_bloom") ? 0.8 : 1); // 早咲きの星雲
 const price = i => TIERS[i].base * Math.pow(rOf(i), S.bought[i]);
 // n個まとめて買うときの合計（等比数列の和）
 const bulkCost = (i, n) => price(i) * (Math.pow(rOf(i), n) - 1) / (rOf(i) - 1);
@@ -873,7 +906,7 @@ function supernova(silent, auto) {
     : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`));
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
-    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
+    cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignStart: S.alignStart, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
   });
   const prevAmt = S.amt.slice();
   S = Object.assign(freshState(), keep);
@@ -1434,6 +1467,8 @@ const SAVE_WORDS = [
   "dupV2", "dk_belt", "dk_system", "dk_cluster", "dk_gcluster",
   "dupV3",
   "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "birthLeft", "f_vortex", "f_scale", "f_birth",
+  "f_glow", "f_rain", "f_cycle", "f_grand", "f_bloom", "alignStart",
+  "dDark",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1926,7 +1961,7 @@ function renderFuse() {
   const tab = $("fuseTab");
   tab.textContent = S.fuseOpen ? L("合成", "Fusion") : L("？？？", "???");
   tab.classList.toggle("locked", !S.fuseOpen);
-  const can = S.fuseOpen && FUSES.some(f => S.fuseDone[f.id] && !S.fused.includes(f.id) && S.dm >= fuseCost());
+  const can = S.fuseOpen && FUSES.some(f => S.fuseDone[f.id] && !S.fused.includes(f.id) && S.dm >= fuseCost(f.id));
   tab.classList.toggle("ready", can);
   if ($("panel-dark2").hidden) return;
   $("fuAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
@@ -1934,8 +1969,8 @@ function renderFuse() {
     "In a universe built with a recipe's two law cards, reach the dust goal in a single run, then spend dark matter to fuse a brand-new law. You keep both original cards. The fused card's level matches the lower of the two, and it can't be equipped together with them.");
   const list = $("fuList");
   list.innerHTML = "";
-  const cost = fuseCost();
   FUSES.forEach(f => {
+    const cost = fuseCost(f.id);
     const fused = S.fused.includes(f.id), done = !!S.fuseDone[f.id];
     const clue = S.fuseClue[f.id] || [];
     const lv = Math.min(S.cards[f.a] || 0, S.cards[f.b] || 0);
@@ -1985,7 +2020,17 @@ function renderDark() {
   if ($("panel-dark").hidden) return;
   $("dkAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
   const cm = darkCrunchMult();
-  $("dkRate").textContent = L(`毎秒 +${dmFmt(dmRate())}`, `+${dmFmt(dmRate())} / sec`) + (cm > 1 ? L(`（ビッグクランチ ${S.crunches}回で ×${cm.toFixed(2)}）`, ` (×${cm.toFixed(2)} from ${S.crunches} Big Crunches)`) : "");
+  $("dkRate").textContent = L(`毎秒 +${dmFmt(dmRate())}`, `+${dmFmt(dmRate())} / sec`);
+  // 内訳（p31）：構造ごとの量と、掛かっている倍率。何を増やせば暗黒物質が増えるかがわかるように
+  const parts = DARK.map((d, k) => darkUnlocked(k) && dkN(k) > 0 ? `${d.name} ${dmFmt(dmBase(k))}` : null).filter(Boolean);
+  const mults = [];
+  if (cm > 1) mults.push(L(`ビッグクランチ ${S.crunches}回 ×${cm.toFixed(2)}`, `${S.crunches} Big Crunches ×${cm.toFixed(2)}`));
+  if (darkDense() > 1) mults.push(L(`暗黒を濃くする ×${darkDense().toFixed(1)}`, `Denser Darkness ×${darkDense().toFixed(1)}`));
+  $("dkBreak").textContent = parts.length
+    ? L(`内訳：${parts.join("・")}${mults.length ? `（${mults.join("、")}）` : ""}`, `Breakdown: ${parts.join(", ")}${mults.length ? ` (${mults.join(", ")})` : ""}`)
+    : L("構造を作ると、暗黒物質が生まれはじめる", "Build structures to start making dark matter");
+  $("dkBreakHint").textContent = L("増やすには：構造を増やす（値段は物質で払う）、強化「暗黒を濃くする」、ビッグクランチの回数",
+    "To raise it: build more structures (paid in matter), the \"Denser Darkness\" upgrade, or more Big Crunches");
   // 自動超新星が低い段階だと、構造がすぐ消えてしまうことを知らせる
   const hint = $("dkHint");
   const lowNova = mlvl("autoNova") && S.autoNovaOn;
@@ -2565,14 +2610,14 @@ const HELP = [
 <p><b>暗黒物質</b><br>構造は毎秒、暗黒物質を生む。留守中も生まれる。ビッグクランチの回数が増えるほど、たくさん生まれる。2回で×1、5回で×2、10回で×3、17回で×4。最初の数回はぐんと増えて、そのあとは増え方がゆっくりになる（今は ${S.crunches || 0}回で ×${darkCrunchMult().toFixed(2)}）。</p>
 <p><b>超新星爆発で構造は消える</b><br>暗黒物質と強化は消えない（ブラックホール・ビッグクランチでも）。構造をたくさん作りたいときは、超新星タブで自動超新星の段階を上げるかOFFにして、1回の周回を長く粘ろう。星屑を稼ぎたいときは段階を下げて回す。</p>
 <p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
-<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%（${DARK_SYN_SOFT}個から先は増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。</p>
+<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%（${DARK_SYN_SOFT}個から先は増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。強化「暗黒を濃くする」は、暗黒物質そのものの産出を上げる。</p>
 <p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
 <p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`, `
 <p><b>Building structures</b><br>Pay with matter (rocks, planets, stars, galaxies). The matter you pay is gone, but the number you formed doesn't drop, so matter prices don't go up. Each structure makes the next one cost more.</p>
 <p><b>Dark matter</b><br>Structures produce dark matter every second, even while you're away. More Big Crunches mean more dark matter: ×1 at 2, ×2 at 5, ×3 at 10, ×4 at 17. The first few make a big jump, then it slows down (now ×${darkCrunchMult().toFixed(2)} at ${S.crunches || 0}).</p>
 <p><b>Supernovas clear structures</b><br>Dark matter and upgrades are kept (even through black holes and Big Crunches). To build lots of structures, raise the auto-supernova stage or turn it off on the Supernova tab, and make a single run last. When you want stardust, lower the stage and keep cycling.</p>
 <p><b>Choosing what to pay</b><br>Paying stars lowers the stardust from supernovas. Paying galaxies slows down star growth. Deciding what to cut is part of the game.</p>
-<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger (more slowly past ${DARK_SYN_SOFT}): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead.</p>
+<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger (more slowly past ${DARK_SYN_SOFT}): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead. The "Denser Darkness" upgrade raises dark matter production itself.</p>
 <p><b>Respec</b><br>You can reset all upgrades to Lv0 and pick again. You get 80% of the dark matter you spent back. Switching between an idle build and an active build is an option too.</p>
 <p><b>Structures you can build</b><br>As you do more Big Crunches, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buy one with mass and you can build that structure (kept through Big Crunches).<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
@@ -4262,7 +4307,11 @@ function catchStar() {
   if (wasComet) {
     const newComet = obsRecord("comet");
     // 彗星は2つのうちどちらか：星屑×2か、流星群（本物の流星群も、彗星が残したちりから生まれる）
-    if (Math.random() < 0.5) {
+    if (law("f_rain")) {
+      // 彗星の雨：星屑 ×2 と流星群の両方
+      S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS;
+      startShower(L(`彗星をつかまえた！ 超新星の星屑 ×2 があと${S.cometBoost}回、そして流星群が始まった`, `Caught a comet! Supernova stardust ×2 for the next ${S.cometBoost}, and a meteor shower has begun`));
+    } else if (Math.random() < 0.5) {
       S.cometBoost = (S.cometBoost || 0) + COMET_NOVAS; // 残っている分に足す
       toast(L(`彗星をつかまえた！ 超新星で手に入る星屑 ×2 が、あと${S.cometBoost}回`, `Caught a comet! Stardust from supernovas ×2 for the next ${S.cometBoost}`));
     } else startShower();
@@ -4288,11 +4337,11 @@ function catchStar() {
 
 // ===== 流星群（彗星のあと、しばらく流れ星がたくさん流れる） =====
 let shower = null;             // { until, next, caught, gained, items: [{el, start, pt, dur}] }
-function startShower() {
+function startShower(msg) {
   const now = performance.now();
   shower = { until: now + SHOWER_TIME * 1000, next: now + 300, caught: 0, gained: 0, items: [] };
   sfx("showerStart");
-  toast(L(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`, `Caught a comet! A meteor shower has begun. Catch as many shooting stars as you can for ${SHOWER_TIME} seconds`));
+  toast(msg || L(`彗星をつかまえた！ 流星群が始まった。${SHOWER_TIME}秒のあいだ、流れ星をたくさんつかまえよう`, `Caught a comet! A meteor shower has begun. Catch as many shooting stars as you can for ${SHOWER_TIME} seconds`));
 }
 function updateShower(now) {
   if (!shower) return;
