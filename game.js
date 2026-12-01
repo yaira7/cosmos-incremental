@@ -18,8 +18,14 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 15; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 16; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 16, date: "12/1", items: [
+    L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
+    L("合成タブには、2枚の法則カードを組み合わせるレシピが並ぶ。最初は「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる", "The Fusion tab lists recipes that combine two law cards. At first you only see \"???\" and a one-line hint. Build a universe with an ingredient card and you'll learn it's one of the keys"),
+    L("2枚を組み込んだ宇宙で、1回の周回の塵が目標に届くと、暗黒物質で合成できる。合成すると、その組み合わせでしか手に入らない新しい法則カードができる（元の2枚は残る。悪い効果なし。レベルは材料の低いほう。材料と一緒には組み込めない）", "Reach the dust goal in a single run with both cards equipped, then spend dark matter to fuse them. You get a brand-new law card you can't get any other way (you keep both originals; no downside; its level matches the lower of the two; it can't be equipped alongside them)"),
+    L("最初のレシピは3つ。これから少しずつ増やしていく", "There are 3 recipes for now, with more to come"),
+  ] },
   { v: 15, date: "12/1", items: [
     L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
     L("暗黒タブでは、物質を代償にして構造（小惑星帯・惑星系・星団・銀河団）を作る。構造は毎秒、暗黒物質を生む。構造は超新星爆発で消えるけど、暗黒物質はビッグクランチでも消えない", "On the Dark tab, pay with matter to build structures (Asteroid Belt, Planetary System, Star Cluster, Galaxy Cluster). Structures produce dark matter every second. Supernovas clear structures, but dark matter is kept even through Big Crunches"),
@@ -297,6 +303,7 @@ const RARITY = {
   c: { name: L("コモン", "Common"), weight: 65 },
   r: { name: L("レア", "Rare"), weight: 27 },
   e: { name: L("エピック", "Epic"), weight: 8 },
+  f: { name: L("合成", "Fused"), weight: 0 }, // 合成でしか手に入らない（ガチャには出ない）
 };
 // good / bad は説明文。効果そのものは下の law〜 関数で計算する
 const LAWS = [
@@ -322,12 +329,12 @@ const LAWS = [
 ];
 const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
-const law = id => (S.laws || []).includes(id) ? ((S.cards || {})[id] || 0) + darkLaw() : 0; // 法則を強める（暗黒物質）で小数のレベルが足される
+const law = id => { if (!(S.laws || []).includes(id)) return 0; const lv = cardLv(id); return lv > 0 ? lv + darkLaw() : 0; }; // 法則を強める（暗黒物質）で小数のレベルが足される
 const lawSlots = () => 2 + (S.crunches >= 3 ? 1 : 0) + (S.crunches >= 5 ? 1 : 0);
 const lawRock   = () => (law("dense") ? 1 + law("dense") : 1) * (law("light") ? 0.5 : 1) * (law("silent") ? 5 + 2 * law("silent") : 1);
 const lawUpper  = () => law("light") ? 2 + law("light") : 1;
-const lawMs     = () => law("heavy") ? 1.2 + 0.1 * law("heavy") : 1;
-const lawGrowth = () => (law("cheap") ? 1 - 0.05 * law("cheap") : 1) * (law("heavy") ? 1.3 : 1);
+const lawMs     = () => (law("heavy") ? 1.2 + 0.1 * law("heavy") : 1) * (law("f_scale") ? 1.2 + 0.1 * law("f_scale") : 1);
+const lawGrowth = () => (law("cheap") ? 1 - 0.05 * law("cheap") : 1) * (law("heavy") ? 1.3 : 1) * scaleGrowth();
 const lawSpin   = () => (law("spin") ? 1 + 0.2 * law("spin") : 1) * (law("cold") ? 2 + 0.5 * law("cold") : 1);
 const lawSnGain = () => (law("young") ? 2 + law("young") : 1) * (law("remnant") ? 0.5 : 1)
   * (law("alignu") && aligned() ? 2 + law("alignu") : 1);
@@ -341,12 +348,93 @@ const FIRST_BH_REQ = 30;     // 最初のブラックホール（宇宙ごと）
 const FIRST_BH_MASS = 2;    // 最初のブラックホールでもらえる質量の最低保証（中間の円盤がすぐ買えるように）
 const bhReq     = () => ((S.blackholes || 0) === 0 ? FIRST_BH_REQ : BH_REQ_BASE * Math.pow(2, Math.min(S.blackholes, BH_REQ_STEPS))) * bhReqMult();
 const lawMassBonus = () => law("swell");
-const lawStarGap = () => (law("meteor") ? Math.pow(0.85, law("meteor")) : 1) * (law("spin") ? Math.pow(0.93, law("spin")) : 1) * (law("cometu") ? 1.5 : 1);
+const lawStarGap = () => (law("meteor") ? Math.pow(0.85, law("meteor")) : 1) * (law("spin") ? Math.pow(0.93, law("spin")) : 1) * (law("cometu") ? 1.5 : 1) * (law("f_vortex") ? 0.85 : 1);
 const lawNebula = () => (law("bright") ? 1 + law("bright") : 1) * (law("earlyneb") ? 1 + 0.5 * (law("earlyneb") - 1) : 1);
 const lawMsFrac = () => law("near") ? Math.pow(0.8, law("near")) : 1;
 const lawLap = () => law("sync") ? 0.7 : 1;
 const cometChance = () => law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE;
 const lawNoAuto  = () => law("silent") > 0;
+// ===== 合成（暗黒側の2つ目のタブ） =====
+// 1回の周回で塵が FUSE_REQ に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う。買ったらずっと残る）。
+// レシピの2枚を組み込んだ宇宙で、1回の周回の塵が goal に届くと「達成」。達成したら暗黒物質を払って合成できる。
+// 合成すると、その組み合わせでしか手に入らない新しい法則カードができる（元の2枚は残る。悪い効果はなし）。
+// 合成カードのレベルは、材料の2枚のうち低いほうのレベル。材料のカードと同時には組み込めない。
+// 見つけていないレシピは「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる
+const FUSE_REQ = 1e60;
+const FUSE_OPEN_COST = 3000;    // 合成の解放（暗黒物質）
+const FUSE_COST = 5000;         // 1回目の合成（暗黒物質）
+const FUSE_COST_R = 4;          // 合成するたびに値段 ×4
+const FUSES = [
+  { id: "f_vortex", a: "spin", b: "meteor", goal: 1e70, name: L("流星の渦", "Meteor Vortex"),
+    hint: L("回るものと、降ってくるもの。", "Things that spin, and things that fall."),
+    good: lv => L(`流れ星を拾うたびに、降着円盤が${2 + 2 * lv}刻ぶん進む。流れ星が出る間隔 ×0.85`, `Each shooting star you catch moves the accretion disks forward ${2 + 2 * lv} ticks. Time between shooting stars ×0.85`) },
+  { id: "f_scale", a: "cheap", b: "heavy", goal: 1e90, name: L("釣り合う天秤", "Balanced Scales"),
+    hint: L("重さの代償は、安さで払える。", "The price of weight can be paid in cheapness."),
+    good: lv => L(`節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}。越えた節目1つごとに値上がり幅 −1%（最大 −${5 + 5 * lv}%）`, `Milestone multiplier ×${(1.2 + 0.1 * lv).toFixed(1)}. Price growth −1% for each milestone passed (up to −${5 + 5 * lv}%)`) },
+  { id: "f_birth", a: "young", b: "light", goal: 1e110, name: L("星の産声", "First Cry of Stars"),
+    hint: L("若い宇宙では、光も急いで生まれてくる。", "In a young universe, even light hurries to be born."),
+    good: lv => L(`超新星爆発のあと${30 + 10 * lv}秒間、物質（岩〜星雲）の産出 ×${4 + lv}`, `For ${30 + 10 * lv} seconds after a supernova, matter (rocks to nebulas) production ×${4 + lv}`) },
+];
+FUSES.forEach(f => LAWS.push({ id: f.id, rar: "f", name: f.name, good: f.good }));
+const fuseOf = id => FUSES.find(f => f.id === id);
+// 持っているカードのレベル（合成カードは材料の低いほう。合成していなければ0）
+const cardLv = id => {
+  const c = S.cards || {}, f = fuseOf(id);
+  if (!f) return c[id] || 0;
+  return (S.fused || []).includes(id) ? Math.min(c[f.a] || 0, c[f.b] || 0) : 0;
+};
+// 一緒に組み込めないカード（合成カードとその材料）。あれば、そのカードのid
+const fuseConflict = (id, d) => {
+  const f = fuseOf(id);
+  if (f) return d.find(x => x === f.a || x === f.b) || null;
+  return d.find(x => { const g = fuseOf(x); return g && (g.a === id || g.b === id); }) || null;
+};
+const fuseCost = () => FUSE_COST * Math.pow(FUSE_COST_R, (S.fused || []).length);
+// 釣り合う天秤：越えた節目（全部の段の合計）1つごとに値上がり幅 −1%
+const msTotal = () => S.bought.reduce((t, b) => t + msInfo(b).n, 0);
+const scaleGrowth = () => law("f_scale") ? 1 - Math.min(0.01 * msTotal(), (5 + 5 * law("f_scale")) / 100) : 1;
+// 星の産声：超新星爆発のあとしばらく、物質の産出が上がる
+const birthMult = () => S.birthLeft > 0 && law("f_birth") ? 4 + law("f_birth") : 1;
+// 流星の渦：流れ星を拾うと円盤が進む
+function vortexKick() {
+  const v = law("f_vortex");
+  if (!v || !(S.blackholes > 0)) return;
+  advanceRings((2 + 2 * v) * KOKU_SEC / lawSpin(), true);
+}
+// 毎フレーム：合成の解放・鍵・達成を確かめる
+function checkFuse() {
+  if (!S.fuseSeen && S.runPeak >= FUSE_REQ && darkOpen()) {
+    S.fuseSeen = true;
+    toastWhenFree(L(`暗黒タブに「合成の解放」が並んだ（暗黒物質${fmt(FUSE_OPEN_COST)}）`, `"Unlock Fusion" is now on the Dark tab (${fmt(FUSE_OPEN_COST)} dark matter)`), 6000);
+  }
+  if (!S.fuseOpen) return;
+  for (const f of FUSES) {
+    if (S.fused.includes(f.id)) continue;
+    const clue = S.fuseClue[f.id] || (S.fuseClue[f.id] = []);
+    for (const m of [f.a, f.b]) if (S.laws.includes(m) && !clue.includes(m)) clue.push(m);
+    if (!S.fuseDone[f.id] && S.laws.includes(f.a) && S.laws.includes(f.b) && S.runPeak >= f.goal) {
+      S.fuseDone[f.id] = 1;
+      toastWhenFree(L(`合成の目標に届いた！ 合成タブで「${f.name}」を作れる`, `Fusion goal reached! You can make "${f.name}" on the Fusion tab`), 6000);
+    }
+  }
+}
+function buyFuseOpen() {
+  if (!S.fuseSeen || S.fuseOpen || S.dm < FUSE_OPEN_COST) return;
+  S.dm -= FUSE_OPEN_COST;
+  S.fuseOpen = true;
+  sfx("shop");
+  toast(L("合成のタブが開いた！ 暗黒側のタブを見てみよう", "The Fusion tab is open! Check the dark side tabs"));
+  save();
+}
+function doFuse(id) {
+  const f = fuseOf(id), c = fuseCost();
+  if (!f || !S.fuseDone[id] || S.fused.includes(id) || S.dm < c) return;
+  S.dm -= c;
+  S.fused.push(id);
+  sfx("pull", "e");
+  toast(L(`合成！「${f.name}」ができた。ビッグクランチタブの法則に並んでいるよ`, `Fused! "${f.name}" is ready. You'll find it with your laws on the Big Crunch tab`));
+  save();
+}
 // ===== 暗黒タブ（2回目のビッグクランチから） =====
 // 物質を代償にして（払った物質は消える）「構造」を作る。構造は毎秒、暗黒物質を生む。
 // 構造は超新星爆発で消える（粘るほど貯まる）。暗黒物質と、暗黒物質で買った強化は、ビッグクランチでも消えない（次の層まで）。
@@ -582,6 +670,12 @@ function freshState() {
     dmSpent: 0,         // 強化に使った暗黒物質（振り直しで8割戻る）
     dupV2: true,        // 暗黒物質の強化が値上げ（最初の値段 50→200）されてからのセーブか
     dupV3: true,        // 暗黒物質の強化を「安く・小さく・たくさん」にしてからのセーブか（p25）
+    fuseSeen: false,    // 合成の解放が暗黒タブに並んだ（1回の周回で塵が FUSE_REQ に届いた）
+    fuseOpen: false,    // 合成の解放を買った（合成タブが開く）
+    fused: [],          // 合成したカード
+    fuseDone: {},       // 目標に届いたレシピ { id: 1 }
+    fuseClue: {},       // わかった鍵（材料のカード） { id: [材料のid] }
+    birthLeft: 0,       // 星の産声の残り秒数
     autoLost: 0,        // 直前のブラックホールで消えた自動形成のレベル（あとから「自動形成の記憶」を買ったら、ここまで戻す）
     crunchTime: 0,      // 今の宇宙（前のビッグクランチから）の経過秒数
     hist: freshHist(),  // 最近の超新星・ブラックホール・ビッグクランチの記録（画面の履歴用）
@@ -620,7 +714,7 @@ const lawMult = i => i === 0 ? lawRock() : lawUpper() * (i === 4 ? lawNebula() :
 // 図鑑：1つ記録するごとに塵の産出 +1%（種類はこれからも増えるので小さめ）
 const OBS_BONUS = 0.01;
 const obsMult = i => i === 0 ? 1 + OBS_BONUS * obsCount() : 1;
-const mult = i => msMult(i) * glowMult(i) * afterglowMult(i) * diskMult(i) * windMult(i) * lawMult(i) * obsMult(i);
+const mult = i => msMult(i) * glowMult(i) * afterglowMult(i) * diskMult(i) * windMult(i) * lawMult(i) * obsMult(i) * birthMult();
 // ===== 数字の安全装置 =====
 // JavaScriptの数値は約1.8e308を超えると「Infinity（∞）」になり、0×∞ = NaN などで計算が壊れる。
 // セーブにもnullとして書かれてしまうので、すべての量を NUM_CAP で頭打ちにする。
@@ -689,6 +783,7 @@ function tick(dt) {
   for (let i = 1; i < TIERS.length; i++) S.amt[i - 1] += r[i] * dt;
   if (S.afterglow > 0) S.afterglow = Math.max(0, S.afterglow - dt);
   if (S.windBoost > 0) S.windBoost = Math.max(0, S.windBoost - dt);
+  if (S.birthLeft > 0) S.birthLeft = Math.max(0, S.birthLeft - dt);
   if (S.dust > S.runPeak) S.runPeak = S.dust;
   S.runTime += dt;
   S.bhTime += dt;
@@ -701,6 +796,7 @@ function tick(dt) {
   const dr = dmRate();
   if (dr > 0) { S.dm += dr * dt; S.dmTotal += dr * dt; }
   autoBuy(dt); // 留守中の計算でも自動形成が動く
+  checkFuse();
   clampState();
 }
 
@@ -744,7 +840,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent"];
+const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -776,6 +872,7 @@ function supernova(silent, auto) {
   S = Object.assign(freshState(), keep);
   S.afterglow = glowLen;
   S.afterglowMax = glowLen;
+  if (law("f_birth")) S.birthLeft = 30 + 10 * law("f_birth"); // 星の産声
   // なごりの宇宙：物質の一部が残る（買った数は0に戻るので、値段は安いまま）
   if (law("remnant")) {
     const keepRate = (5 + 5 * law("remnant")) / 100;
@@ -829,7 +926,7 @@ function blackhole() {
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
 const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
-  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent"];
+  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1;
 const keepRingsNow = () => mlvl(DARK_UNLOCK_IDS[0]) > 0; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -975,7 +1072,7 @@ function toggleLaw(id) {
   const d = currentDraft().slice();
   const i = d.indexOf(id);
   if (i >= 0) d.splice(i, 1);
-  else if (d.length < lawSlots() && S.cards[id]) d.push(id);
+  else if (d.length < lawSlots() && cardLv(id) && !fuseConflict(id, d)) d.push(id);
   S.lawDraft = d;
   if (!S.choosing && sameSet(d, S.laws)) S.lawDraft = null; // 今と同じに戻ったら下書きは消す
   save();
@@ -1193,6 +1290,12 @@ function applySave(d) {
         S.costV3 = true;
       }
       if (!Array.isArray(d.laws)) S.laws = [];
+      if (!Array.isArray(d.fused)) S.fused = [];
+      if (!isPlainObj(d.fuseDone)) S.fuseDone = {};
+      if (!isPlainObj(d.fuseClue)) S.fuseClue = {};
+      // 知らない法則（新しい版で足されたカードなど）は外す
+      S.laws = S.laws.filter(id => lawById(id));
+      if (S.lawDraft) S.lawDraft = S.lawDraft.filter(id => lawById(id));
       if (!Array.isArray(d.lawDraft)) S.lawDraft = null;
       if (!S.mup.autoNova && d.autoNovaAt === 5) S.autoNovaAt = 3; // 初期値を5→3に変えたので、まだ使っていない人は3に
       if (d.runTime === undefined) S.runTime = 0;
@@ -1320,6 +1423,7 @@ const SAVE_WORDS = [
   "dkN", "dm", "dmTotal", "dup", "dmSpent", "dGrav", "dDisk", "dAlign", "dLaw",
   "dupV2", "dk_belt", "dk_system", "dk_cluster", "dk_gcluster",
   "dupV3",
+  "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "birthLeft", "f_vortex", "f_scale", "f_birth",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1805,6 +1909,63 @@ function buildDarkUI() {
   });
 }
 let respecArmedAt = -1e9; // 振り直しは2回押し（1回目で確認の文に変わる）
+$("dkFuseBtn").addEventListener("click", () => { buyFuseOpen(); render(); });
+// 合成タブ
+function renderFuse() {
+  const tab = $("fuseTab");
+  tab.textContent = S.fuseOpen ? L("合成", "Fusion") : L("？？？", "???");
+  tab.classList.toggle("locked", !S.fuseOpen);
+  const can = S.fuseOpen && FUSES.some(f => S.fuseDone[f.id] && !S.fused.includes(f.id) && S.dm >= fuseCost());
+  tab.classList.toggle("ready", can);
+  if ($("panel-dark2").hidden) return;
+  $("fuAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
+  $("fuIntro").textContent = L("レシピの2枚の法則カードを組み込んだ宇宙で、1回の周回の塵が目標に届くと、暗黒物質で新しい法則を合成できる。元の2枚は残る。合成したカードのレベルは材料の低いほうと同じで、材料のカードとは一緒に組み込めない。",
+    "In a universe built with a recipe's two law cards, reach the dust goal in a single run, then spend dark matter to fuse a brand-new law. You keep both original cards. The fused card's level matches the lower of the two, and it can't be equipped together with them.");
+  const list = $("fuList");
+  list.innerHTML = "";
+  const cost = fuseCost();
+  FUSES.forEach(f => {
+    const fused = S.fused.includes(f.id), done = !!S.fuseDone[f.id];
+    const clue = S.fuseClue[f.id] || [];
+    const lv = Math.min(S.cards[f.a] || 0, S.cards[f.b] || 0);
+    const row = document.createElement("div");
+    row.className = "law rar-f" + (fused ? " on" : "");
+    const body = document.createElement("div");
+    body.className = "law-body";
+    const head = document.createElement("div");
+    head.className = "law-head";
+    const name = document.createElement("span");
+    name.className = "law-name";
+    name.textContent = fused || done ? f.name : L("？？？", "???");
+    const meta = document.createElement("span");
+    meta.className = "law-meta num";
+    meta.textContent = fused ? L(`合成済み・Lv ${lv}`, `Fused · Lv ${lv}`) : done ? L("目標達成", "Goal reached") : "";
+    head.append(name, meta);
+    body.appendChild(head);
+    const line = (cls, text) => { const e = document.createElement("div"); e.className = cls; e.textContent = text; body.appendChild(e); };
+    if (fused || done) line("law-good num", `${L("＋", "+")} ${f.good(Math.max(1, lv))}`);
+    if (!fused) {
+      line("fuse-hint", L(`「${f.hint}」`, `"${f.hint}"`));
+      const keys = [f.a, f.b].map(m => clue.includes(m) ? lawById(m).name : L("？？？", "???")).join(L(" ＋ ", " + "));
+      line("fuse-line", L(`鍵：${keys}`, `Keys: ${keys}`) + (clue.length < 2 ? L("（鍵のカードを組み込んだ宇宙を作るとわかる）", " (found by building a universe with a key card)") : ""));
+      if (clue.length >= 2 && !done) {
+        const both = S.laws.includes(f.a) && S.laws.includes(f.b);
+        line("fuse-line" + (both ? " ok" : ""), L(`目標：2枚を組み込んだ周回で塵 ${fmt(f.goal)}`, `Goal: ${fmt(f.goal)} dust in a run with both cards`) +
+          (both ? L(`（この周回の最高 ${fmt(S.runPeak)}）`, ` (best this run: ${fmt(S.runPeak)})`) : L("（今の宇宙には2枚そろっていない）", " (your current universe doesn't have both)")));
+      }
+    }
+    row.appendChild(body);
+    if (!fused) {
+      const b = document.createElement("button");
+      b.className = "buy law-btn dkm";
+      b.innerHTML = `<span>${L("合成", "Fuse")}</span><small class="num">${L(`${dmFmt(cost)} 暗黒物質`, `${dmFmt(cost)} dark matter`)}</small>`;
+      b.disabled = !done || S.dm < cost;
+      b.addEventListener("click", () => { doFuse(f.id); render(); });
+      row.appendChild(b);
+    }
+    list.appendChild(row);
+  });
+}
 function renderDark() {
   const tab = $("darkTab");
   const open = darkOpen();
@@ -1818,6 +1979,14 @@ function renderDark() {
   const hint = $("dkHint");
   const lowNova = mlvl("autoNova") && S.autoNovaOn;
   hint.hidden = !lowNova;
+  const fz = $("dkFuse");
+  fz.hidden = !(S.fuseSeen && !S.fuseOpen);
+  if (!fz.hidden) {
+    $("dkFuseTitle").textContent = L("合成の解放", "Unlock Fusion");
+    $("dkFuseText").textContent = L("暗黒側に新しいタブが開く。法則カードを2枚組み合わせて、新しい法則を作れるようになる。", "Opens a new tab on the dark side, where you can combine two law cards into a brand-new law.");
+    $("dkFuseBtn").textContent = L(`解放する（暗黒物質 ${dmFmt(FUSE_OPEN_COST)}）`, `Unlock (${dmFmt(FUSE_OPEN_COST)} dark matter)`);
+    $("dkFuseBtn").disabled = S.dm < FUSE_OPEN_COST;
+  }
   if (lowNova) hint.textContent = L(`自動超新星がON（恒星 ${S.autoNovaAt} 段階目で起こす）。構造は超新星爆発で消えるので、たくさん作るなら超新星タブで段階を上げるかOFFにして粘ろう`, `Auto-supernova is ON (goes off at star stage ${S.autoNovaAt}). Supernovas clear structures, so to build lots, raise the stage or turn it off on the Supernova tab and make the run last`);
   DARK.forEach((d, k) => {
     const el = darkEls[k];
@@ -2070,7 +2239,7 @@ function renderLawList(list, titleEl, inChooser) {
     ? L(`この宇宙の法則（${draft.length} / ${lawSlots()}）`, `Laws of this universe (${draft.length} / ${lawSlots()})`)
     : L(`法則（${draft.length} / ${lawSlots()}）`, `Laws (${draft.length} / ${lawSlots()})`);
   list.innerHTML = "";
-  const owned = LAWS.filter(l => S.cards[l.id]);
+  const owned = LAWS.filter(l => cardLv(l.id));
   if (owned.length === 0) {
     const p = document.createElement("p");
     p.className = "sn-text";
@@ -2082,7 +2251,14 @@ function renderLawList(list, titleEl, inChooser) {
     const active = !inChooser && S.laws.includes(l.id);
     const row = document.createElement("div");
     row.className = `law rar-${l.rar}` + (on ? " on" : "");
-    const body = lawCardBody(l, S.cards[l.id], null);
+    const body = lawCardBody(l, cardLv(l.id), null);
+    const cf = !on && fuseConflict(l.id, draft);
+    if (cf) {
+      const note = document.createElement("div");
+      note.className = "law-note";
+      note.textContent = L(`「${lawById(cf).name}」と一緒には選べない`, `Can't be picked together with "${lawById(cf).name}"`);
+      body.appendChild(note);
+    }
     if (active) {
       const tag = document.createElement("span");
       tag.className = "law-now";
@@ -2093,7 +2269,7 @@ function renderLawList(list, titleEl, inChooser) {
     const b = document.createElement("button");
     b.className = "buy law-btn";
     b.textContent = on ? L("外す", "Remove") : L("選ぶ", "Pick");
-    b.disabled = !on && draft.length >= lawSlots();
+    b.disabled = !on && (draft.length >= lawSlots() || !!cf);
     b.addEventListener("click", () => { toggleLaw(l.id); render(); if (S.choosing) renderChooser(); });
     row.appendChild(b);
     list.appendChild(row);
@@ -2740,6 +2916,7 @@ function render() {
   renderBH();
   renderCrunch();
   renderDark();
+  renderFuse();
   renderTabGroup();
   // 自動超新星の設定
   const an = $("autoNovaRow");
@@ -2760,6 +2937,7 @@ function lockedTabText(k) {
   if (k === "nova") return L("？？？：恒星を1つ形成すると開く", "???: opens when you form a star");
   if (k === "bh") return L(`？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`, `???: opens when you collect ${fmt(Math.ceil(bhReq() / 2))} stardust from supernovas`);
   if (k === "crunch") return S.bhSeen ? L("？？？：ブラックホールを3回作ると開く", "???: opens after 3 black holes") : L("？？？：まだずっと先", "???: still a long way off");
+  if (k === "dark2" && S.fuseSeen) return L(`？？？：暗黒タブで開ける（暗黒物質${fmt(FUSE_OPEN_COST)}）`, `???: unlock it on the Dark tab (${fmt(FUSE_OPEN_COST)} dark matter)`);
   if (/^dark\d$/.test(k)) return L("？？？：まだずっと先", "???: still a long way off");
   if (k === "dark") return darkShown(0) ? L(`？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）`, `???: unlock it in the Mass shop on the Black Hole tab (${DARK[0].mass} mass)`) : L("？？？：ビッグクランチを2回起こすと、開き方がわかる", "???: trigger 2 Big Crunches to find out how to open this");
   return "";
@@ -2808,7 +2986,7 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     if (tab.classList.contains("locked")) { toast(lockedTabText(tab.dataset.tab)); return; }
     newViewing.clear(); // 別のタブに移ったら、見たNEWの印は消す
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
-    ["matter", "nova", "bh", "crunch", "dark", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
+    ["matter", "nova", "bh", "crunch", "dark", "dark2", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
     if (tab.dataset.group) lastTab[tab.dataset.group] = tab.dataset.tab;
     if (tab.dataset.tab === "bh") resizeBH();
     syncSettings();
@@ -4028,6 +4206,7 @@ function catchStar() {
   star = null;
   el.hidden = true;
   scheduleStar(performance.now());
+  vortexKick();
   S.starsCaught = (S.starsCaught || 0) + 1;
   const newShooting = obsRecord("shooting");
   if (wasComet) {
@@ -4104,6 +4283,7 @@ function catchShowerStar(it) {
   const g = dustPerSec() * SHOWER_REWARD;
   S.dust += g;
   shower.caught++; shower.gained += g;
+  vortexKick();
   sfx("showerCatch", shower.caught);
   if (obsRecord("shower")) queueObs("shower"); // 流星群が終わってから出す
   S.starsCaught = (S.starsCaught || 0) + 1;

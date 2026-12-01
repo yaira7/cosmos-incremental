@@ -18,8 +18,14 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 15; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 16; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 16, date: "12/1", items: [
+    L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
+    L("合成タブには、2枚の法則カードを組み合わせるレシピが並ぶ。最初は「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる", "The Fusion tab lists recipes that combine two law cards. At first you only see \"???\" and a one-line hint. Build a universe with an ingredient card and you'll learn it's one of the keys"),
+    L("2枚を組み込んだ宇宙で、1回の周回の塵が目標に届くと、暗黒物質で合成できる。合成すると、その組み合わせでしか手に入らない新しい法則カードができる（元の2枚は残る。悪い効果なし。レベルは材料の低いほう。材料と一緒には組み込めない）", "Reach the dust goal in a single run with both cards equipped, then spend dark matter to fuse them. You get a brand-new law card you can't get any other way (you keep both originals; no downside; its level matches the lower of the two; it can't be equipped alongside them)"),
+    L("最初のレシピは3つ。これから少しずつ増やしていく", "There are 3 recipes for now, with more to come"),
+  ] },
   { v: 15, date: "12/1", items: [
     L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
     L("暗黒タブでは、物質を代償にして構造（小惑星帯・惑星系・星団・銀河団）を作る。構造は毎秒、暗黒物質を生む。構造は超新星爆発で消えるけど、暗黒物質はビッグクランチでも消えない", "On the Dark tab, pay with matter to build structures (Asteroid Belt, Planetary System, Star Cluster, Galaxy Cluster). Structures produce dark matter every second. Supernovas clear structures, but dark matter is kept even through Big Crunches"),
