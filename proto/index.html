@@ -748,6 +748,7 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .help-body { font-size: 14px; line-height: 1.7; max-height: 55vh; overflow-y: auto; }
 .help-body p { margin: 0 0 10px; }
 .help-body b { color: var(--accent); }
+.note-modal { z-index: 19; } /* 手引きの上に重ねる */
 .help-body .num-focus { background: var(--line); border-radius: 8px; padding: 8px 10px; }
 #dust, .tier .info { cursor: pointer; }
 .help-more { display: block; margin: 4px 0 0; }
@@ -873,7 +874,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p32（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button></div>
+<div class="proto-bar">試作版・p33（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -898,6 +899,14 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <button class="action help-more" id="helpMore" hidden>詳しく読む</button>
     <button class="action help-more" id="helpBack" hidden>手引きにもどる</button>
     <button class="nova" id="helpOk">OK</button>
+  </div>
+</div>
+
+<div class="update-notice note-modal" id="noteModal" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="noteTitle">
+    <h2 class="chooser-title" id="noteTitle"></h2>
+    <div class="help-body" id="noteBody"></div>
+    <button class="nova" id="noteClose"></button>
   </div>
 </div>
 
@@ -1201,7 +1210,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p32-2"></script>
+<script src="game.js?v=p33"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）

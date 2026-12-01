@@ -14,6 +14,8 @@ const LANG = (() => {
 })();
 const EN = LANG === "en";
 const L = (ja, en) => EN && en !== undefined ? en : ja;
+// 手引きの中の「？」（押すと詳しい表などが別のポップアップで出る。中身は NOTES）
+const noteQ = id => `<button class="help-q" data-note="${id}" aria-label="${L("詳しく", "Details")}">${L("？", "?")}</button>`;
 const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 英語の複数形（Galaxy → Galaxies）
 
 // ===== バージョンと更新履歴 =====
@@ -22,6 +24,8 @@ const GAME_VERSION = 17; // 上げるときは version.json と index.html の g
 const CHANGELOG = [
   { v: 17, date: "12/1", items: [
     L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
+    L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
+    L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
   ] },
@@ -2455,7 +2459,8 @@ function renderBH() {
 let firstNovaToasted = false;
 function renderFirstNova() {
   const box = $("firstNova");
-  box.hidden = S.supernovas > 0;
+  box.hidden = true; // p33：説明が重なりすぎていたので出さない（チュートリアルと「？」の説明で伝える）。中身は残しておく
+  box.hidden = box.hidden || S.supernovas > 0;
   if (box.hidden || $("panel-nova").hidden) return;
   const g = snGain();
   const items = [];
@@ -2508,7 +2513,7 @@ const HELP = [
 <p><b>Form all</b><br>Forms as much as you can, always picking the cheapest option first.</p>`) },
   { id: "nova", title: L("超新星と星屑", "Supernovas and stardust"),
     unlock: () => S.novaSeen,
-    trigger: () => S.supernovas > 0 || snGain() > 0,
+    // p33：説明カードは自動では出さない（「？」でいつでも読める）
     card: L("恒星を500集めると、超新星爆発を起こせる。物質はリセットされるけど、星屑が手に入る。星屑で強化を買うと、次の周回がずっと速くなる。", "Collect 500 stars and you can go supernova. Your matter resets, but you get stardust. Spend it on upgrades and your next run goes much faster."),
     body: L(`
 <p><b>起こすと</b><br>塵と物質（岩〜銀河）がリセットされて、星屑が手に入る。星屑と星屑ショップの強化は残る。</p>
@@ -2534,11 +2539,11 @@ const HELP = [
     card: L("星屑を集めると、ブラックホールを作れる。星屑と星屑ショップの強化もリセットされるけど、質量が手に入る。質量は質量ショップで使う。", "Collect stardust and you can create a black hole. Stardust and Stardust shop upgrades reset too, but you get mass. Spend mass in the Mass shop."),
     body: L(`
 <p><b>作ると</b><br>物質・星屑・星屑ショップの強化がリセットされて、質量が手に入る。質量と質量ショップは残る。</p>
-<p><b>もらえる質量</b><br>「この周期で手に入れた星屑の合計」で決まる。星屑ショップで使った星屑も数に入る。合計が2倍になるごとに質量が+1。</p>
+<p><b>もらえる質量</b><br>「この周期で手に入れた星屑の合計」で決まる。星屑ショップで使った星屑も数に入る。合計が2倍になるごとに質量が+1。${noteQ("mass")}</p>
 <p><b>作れる条件</b><br>この周期で手に入れた星屑が、決まった量に届くこと。1回目は30で、回数が増えると多くなる。</p>
 <p><b>周期</b><br>ブラックホールから次のブラックホールまでを「周期」と呼ぶ。周期の途中で節目が来ると、その周期の間だけ新しいものが出てくる。</p>`, `
 <p><b>What happens</b><br>Matter, stardust, and Stardust shop upgrades reset, and you get mass. Mass and the Mass shop are kept.</p>
-<p><b>Mass you get</b><br>Depends on the total stardust you gained this cycle. Stardust you spent in the Stardust shop counts too. Each time the total doubles, you get +1 mass.</p>
+<p><b>Mass you get</b><br>Depends on the total stardust you gained this cycle. Stardust you spent in the Stardust shop counts too. Each time the total doubles, you get +1 mass.${noteQ("mass")}</p>
 <p><b>Requirement</b><br>Gain a set amount of stardust this cycle. It's 30 the first time and goes up with each black hole.</p>
 <p><b>Cycles</b><br>The time from one black hole to the next is a "cycle". Milestones during a cycle bring new things, for that cycle only.</p>`) },
   { id: "disks", title: L("降着円盤と刻", "Accretion disks and ticks"),
@@ -2711,6 +2716,41 @@ function tapNum(label, value) {
   helpFromGuide = false;
   openHelp("numbers");
   numFocus = null;
+}
+// ===== 手引きの中の「？」：詳しい表などを、手引きの上に別のポップアップで出す（p33） =====
+// 手引きの文章に noteQ("id") を書くと「？」が出る。書き直しの表では【？質量の表】のように書いてもらう
+const NOTES = {
+  mass: {
+    title: () => L("もらえる質量の表", "Mass table"),
+    body: () => {
+      const bonus = lawMassBonus(), m = bhReqMult();
+      const rows = [];
+      for (let g = 1; g <= 15; g++) rows.push(g);
+      rows.push(20, 25, 30);
+      const sdFor = g => massBase() * Math.pow(2, g - bonus); // 質量 g になる星屑
+      const now = S.cycleStardust || 0, gNow = massGainFor(now);
+      const reqRows = [[L("1回目", "1st"), FIRST_BH_REQ * m, L(`（最低 ${FIRST_BH_MASS + bonus}）`, ` (at least ${FIRST_BH_MASS + bonus})`)]];
+      for (let n = 1; n <= BH_REQ_STEPS; n++) reqRows.push([n < BH_REQ_STEPS ? L(`${n + 1}回目`, `${n + 1}${n === 1 ? "nd" : "rd"}`) : L(`${n + 1}回目から`, `${n + 1}th on`), BH_REQ_BASE * Math.pow(2, n) * m, ""]);
+      return L(`<p>この周期で手に入れた星屑の合計が2倍になるごとに、質量が+1。${bonus || m > 1 ? "（今付けている法則カードの効果を入れた数字）" : ""}</p>
+${S.bhSeen ? `<p class="num-focus"><b>今の周期</b><br>星屑 ${fmt(now)} → 質量 ${gNow > 0 ? fmt(gNow) : "まだ作れない"}</p>` : ""}
+<table class="num-table"><thead><tr><th>この周期の星屑</th><th>もらえる質量</th></tr></thead><tbody>${rows.filter(g => sdFor(g) > 0 && g - bonus >= 1).map(g => `<tr><td class="num">${fmt(sdFor(g))} 以上</td><td class="num">${g}</td></tr>`).join("")}</tbody></table>
+<p><b>作れる条件</b>（その宇宙で何回目のブラックホールか）</p>
+<table class="num-table"><thead><tr><th>回数</th><th>必要な星屑</th></tr></thead><tbody>${reqRows.map(r => `<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}${r[2]}</td></tr>`).join("")}</tbody></table>`,
+      `<p>Each time the total stardust you gained this cycle doubles, you get +1 mass.${bonus || m > 1 ? " (Numbers include your current law cards.)" : ""}</p>
+${S.bhSeen ? `<p class="num-focus"><b>This cycle</b><br>Stardust ${fmt(now)} → ${gNow > 0 ? `${fmt(gNow)} mass` : "not ready yet"}</p>` : ""}
+<table class="num-table"><thead><tr><th>Stardust this cycle</th><th>Mass</th></tr></thead><tbody>${rows.filter(g => sdFor(g) > 0 && g - bonus >= 1).map(g => `<tr><td class="num">${fmt(sdFor(g))}+</td><td class="num">${g}</td></tr>`).join("")}</tbody></table>
+<p><b>When you can make one</b> (which black hole in this universe)</p>
+<table class="num-table"><thead><tr><th>Black hole</th><th>Stardust needed</th></tr></thead><tbody>${reqRows.map(r => `<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}${r[2]}</td></tr>`).join("")}</tbody></table>`);
+    },
+  },
+};
+function openNote(id) {
+  const n = NOTES[id];
+  if (!n) return;
+  $("noteTitle").textContent = n.title();
+  $("noteBody").innerHTML = n.body();
+  $("noteClose").textContent = L("閉じる", "Close");
+  $("noteModal").hidden = false;
 }
 function openHelp(id, asCard) {
   const h = helpById(id);
@@ -2967,10 +3007,7 @@ function render() {
   // 最初の1回だけ：起こせるようになったら知らせて、タブに印を付ける
   const firstReady = S.supernovas === 0 && snGain() > 0;
   novaTab.classList.toggle("ready", firstReady);
-  if (firstReady && !firstNovaToasted) {
-    firstNovaToasted = true;
-    toast(L("超新星爆発を起こせるようになった！ 超新星タブで、もらえる星屑と買える強化を見てみよう", "You can go supernova! Check the Supernova tab to see the stardust you would get and what you could buy"));
-  }
+  // p33：お知らせは出さない（タブの印と、チュートリアルで知らせる）
   renderFirstNova();
 
   $("snStardust").textContent = L(`${fmt(S.stardust)} 星屑`, `${fmt(S.stardust)} stardust`);
@@ -3005,8 +3042,11 @@ function render() {
       ? L(`最高は毎分 ${S.runBestRate.toFixed(2)}。粘るより起こした方が速そう`, `Best was ${S.runBestRate.toFixed(2)}/min. Going now looks faster than waiting`)
       : L(`この周回の最高 毎分 ${S.runBestRate.toFixed(2)}`, `Best this run ${S.runBestRate.toFixed(2)}/min`);
   }
+  // まだ1回も起こしていないときは、その星屑で買える強化も出す（前の「いいこと」の箱から移した）
+  const canBuy = g > 0 && S.supernovas === 0 ? UPGRADES.filter(u => !upgradeBlocked(u) && u.cost(lvl(u.id)) <= S.stardust + g).map(u => u.name) : [];
   $("snPreview").textContent = g > 0
     ? L(`手持ちの星屑 ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}〜${fmt(S.stardust + hi)}`}`, `Stardust ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}–${fmt(S.stardust + hi)}`}`)
+      + (canBuy.length ? L(`（買える強化：${canBuy.join("、")}）`, ` (you could buy: ${canBuy.join(", ")})`) : "")
     : "\u00a0"; // 空でも1行分の高さを残す
   renderShop();
   renderBH();
@@ -3332,7 +3372,15 @@ const TUT = [
   { target: () => $("novaTab"),
     text: () => L("「超新星」のタブが開いた。のぞいてみよう。", "The Supernova tab is open. Take a look."),
     done: () => !$("panel-nova").hidden },
-  { target: () => document.querySelector('.tab[data-tab="settings"]'), next: true, last: true,
+  // ここから先は、超新星を起こしても終わらない（novaOk）
+  { target: () => $("novaBtn"), novaOk: true,
+    wait: () => snGain() <= 0, quietWait: true,
+    text: () => L("超新星爆発を起こすと、物質はリセット。かわりに星屑がもらえる。起こしてみよう。", "A supernova resets your matter, but gives you stardust. Try it."),
+    base: () => ({ n: S.supernovas }), done: b => S.supernovas > b.n },
+  { target: () => $("shop") && $("shop").firstElementChild, novaOk: true, next: true,
+    text: () => L("星屑で強化を買おう。強化は消えないから、次の周回はもっと速く進む。", "Spend stardust on upgrades. Upgrades stay, so your next run goes faster."),
+    base: () => ({ n: UPGRADES.reduce((a, u) => a + lvl(u.id), 0) }), done: b => UPGRADES.reduce((a, u) => a + lvl(u.id), 0) > b.n },
+  { target: () => document.querySelector('.tab[data-tab="settings"]'), next: true, last: true, novaOk: true,
     text: () => L("わからなくなったら、設定タブの「宇宙の手引き」でいつでも見返せる。", "If you get lost, \"Guide to the cosmos\" on the Settings tab explains everything.") },
 ];
 function tutStart(step) {
@@ -3352,8 +3400,8 @@ function tutRender() {
   const blocked = !tutOn() || S.choosing || offlineRunning || [...document.querySelectorAll(".update-notice, #helpModal")].some(el => !el.hidden);
   if (blocked) { spot.hidden = true; bub.hidden = true; return; }
   // 超新星を起こしたら、もう遊び方はわかっているので終わり（吹き出しを放っておかれても、ほかのお知らせが止まったままにならないように）
-  if (S.supernovas > tutNovas) { S.tut = -1; save(); spot.hidden = true; bub.hidden = true; return; }
   const st = TUT[S.tut];
+  if (S.supernovas > tutNovas && !st.novaOk) { S.tut = -1; save(); spot.hidden = true; bub.hidden = true; return; }
   if (tutShownStep !== S.tut) {
     tutShownStep = S.tut;
     tutWaitDismissed = false;
@@ -3899,7 +3947,10 @@ $("obsBtn").addEventListener("click", openObsBook);
 $("helpBody").addEventListener("click", e => {
   const b = e.target.closest("[data-obs]");
   if (b) showObs(b.dataset.obs, { fresh: false });
+  const n = e.target.closest("[data-note]");
+  if (n) openNote(n.dataset.note);
 });
+$("noteClose").addEventListener("click", () => { $("noteModal").hidden = true; });
 
 // ===== 図鑑の絵（記録したときと、図鑑で項目を押したときに、真ん中に出す） =====
 // 物質の天体は、宇宙の絵と同じ描き方で「その天体がいちばん映える数」にして描く（z は寄り具合）。
