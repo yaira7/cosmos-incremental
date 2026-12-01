@@ -32,6 +32,10 @@ const CHANGELOG = [
     L("最初のレシピは3つ。これから少しずつ増やしていく", "There are 3 recipes for now, with more to come"),
   ], fixes: [
     L("ビッグクランチの前から「暗黒 ▸」の切り替えが出て、開けるタブがないのに暗黒側に行けてしまっていたのを直した。切り替えは、質量ショップに「暗黒の解放」が並んでから（2回目のビッグクランチのあと）出る", "Fixed the \"Dark ▸\" switch showing up before any Big Crunch, letting you go to the dark side with no tabs to open. It now appears once \"Unlock Dark\" is in the Mass shop (after your 2nd Big Crunch)"),
+    L("静かな宇宙の悪い効果を「自動形成が効かない」から「自動形成が10秒に1回になる」に軽くした。放置していても少しずつ進む", "Softened Silent Universe's downside from \"auto-form is disabled\" to \"auto-form only runs once every 10 seconds\", so idling still makes progress"),
+    L("上の塵の数や、物質の「◯個 持っている」をタップすると、その数字の読み方（略記・指数・何兆など）と略記の一覧が見られるようにした", "Tap the dust amount at the top, or a matter's \"You have\" line, to see how to read that number (short, scientific, and in words) along with the list of suffixes"),
+    L("999,999 のように繰り上がる直前の数が「1000.00K」「10.00e5」と表示されていたのを、「1.00M」「1.00e6」と出るように直した", "Numbers just below a round-up, like 999,999, used to show as \"1000.00K\" or \"10.00e5\"; they now show as \"1.00M\" or \"1.00e6\""),
+    L("まだ作っていない「？？？」のタブを押したときは、「これからのアップデートで追加する予定」と出るようにした", "Tapping a \"???\" tab that isn't made yet now says it's coming in a future update"),
   ] },
   { v: 15, date: "12/1", items: [
     L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
@@ -160,6 +164,7 @@ const AFTERGLOW_RATIO = 1 / 3;                   // 残光は「前の周回の�
 const afterglowPeakAt = lv => 1 + 4 * lv;         // 超新星直後の倍率（Lv1で×5、Lv2で×9…）
 // 自動形成は「今の塵のこの割合以下」の買い物しかしない（上の段を買う分を残すため）
 const AUTO_BUDGET = 0.1;
+const SILENT_AUTO_SEC = 10;  // 静かな宇宙のとき、自動形成が動く間隔（ふつうは0.5秒）
 
 // ===== ブラックホールと降着円盤 =====
 const BH_REQ_BASE = 100;                              // この周期で手に入れた星屑がこれだけあると起こせる（法則カードで変わる）
@@ -326,7 +331,7 @@ const LAWS = [
   { id: "cold",   rar: "r", name: L("冷えた宇宙", "Cold Universe"), good: lv => L(`1刻が短くなる（円盤の回転 ×${(2 + 0.5 * lv).toFixed(1)}）`, `Shorter ticks (disk spin ×${(2 + 0.5 * lv).toFixed(1)})`), bad: L("星屑ショップで残光が買えない", "No Afterglow in the Stardust shop") },
   { id: "young",  rar: "e", name: L("若い宇宙", "Young Universe"), good: lv => L(`超新星の星屑 ×${2 + lv}`, `Supernova stardust ×${2 + lv}`), bad: L("超新星に必要な恒星 ×10", "Stars needed for a supernova ×10") },
   { id: "swell",  rar: "e", name: L("膨らむ宇宙", "Swelling Universe"), good: lv => L(`ブラックホールの質量 +${lv}`, `Black hole mass +${lv}`), bad: L("ブラックホールに必要な星屑 ×2", "Stardust needed for a black hole ×2") },
-  { id: "silent", rar: "e", name: L("静かな宇宙", "Silent Universe"), good: lv => L(`塵の産出 ×${5 + 2 * lv}`, `Dust production ×${5 + 2 * lv}`), bad: L("自動形成が効かない", "Auto-form is disabled") },
+  { id: "silent", rar: "e", name: L("静かな宇宙", "Silent Universe"), good: lv => L(`塵の産出 ×${5 + 2 * lv}`, `Dust production ×${5 + 2 * lv}`), bad: L(`自動形成が${SILENT_AUTO_SEC}秒に1回になる`, `Auto-form only runs once every ${SILENT_AUTO_SEC} seconds`) },
   // ここから下はバージョン6で追加（直列・部品・周期の節目・星雲・彗星につながるカード）
   { id: "near",     rar: "c", name: L("近い節目", "Near Milestones"), good: lv => L(`周期の節目に必要な星屑 ×${Math.pow(0.8, lv).toFixed(2)}`, `Stardust needed for cycle milestones ×${Math.pow(0.8, lv).toFixed(2)}`) },
   { id: "bright",   rar: "c", name: L("明るい星雲", "Bright Nebula"), good: lv => L(`星雲の産出 ×${1 + lv}`, `Nebula production ×${1 + lv}`) },
@@ -367,7 +372,7 @@ const lawNebula = () => (law("bright") ? 1 + law("bright") : 1) * (law("earlyneb
 const lawMsFrac = () => law("near") ? Math.pow(0.8, law("near")) : 1;
 const lawLap = () => law("sync") ? 0.7 : 1;
 const cometChance = () => Math.min(1, (law("cometu") ? 0.4 + 0.1 * law("cometu") : COMET_CHANCE) + (law("f_rain") ? 0.2 : 0));
-const lawNoAuto  = () => law("silent") > 0;
+const lawNoAuto  = () => law("silent") > 0; // 静かな宇宙（16-2から：自動形成は止まらず、ゆっくりになる）
 // ===== 合成（暗黒側の2つ目のタブ） =====
 // 1回の周回で塵が FUSE_REQ に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う。買ったらずっと残る）。
 // レシピの2枚を組み込んだ宇宙で、1回の周回の塵が goal に届くと「達成」。達成したら暗黒物質を払って合成できる。
@@ -1149,14 +1154,14 @@ function buyUpgrade(u) {
 }
 
 // この段が今、自動形成されているか（表示用）
-const autoActive = i => i < lvl("auto") && S.autoOn && !lawNoAuto();
+const autoActive = i => i < lvl("auto") && S.autoOn;
 // 自動形成：解放された段を、上の段から順に買う。ただし1回の買い物は今の塵のAUTO_BUDGET以下だけ
 let autoTimer = 0;
 function autoBuy(dt) {
   const n = lvl("auto");
-  if (n === 0 || !S.autoOn || lawNoAuto()) return;
+  if (n === 0 || !S.autoOn) return;
   autoTimer += dt;
-  if (autoTimer < 0.5) return;
+  if (autoTimer < (lawNoAuto() ? SILENT_AUTO_SEC : 0.5)) return;
   autoTimer = 0;
   buyingAuto = true;
   for (let i = Math.min(n, TIERS.length) - 1; i >= 0; i--) {
@@ -1176,8 +1181,11 @@ function fmt(n, decimals) {
     if (decimals && n < 100) return n.toFixed(1);
     return Math.floor(n).toString();
   }
-  const e = Math.floor(Math.log10(n));
-  const g = Math.floor(e / 3);
+  // 999999 が「1000.00K」「10.00e5」にならないように、表示が繰り上がるときだけ次の桁にする（16-2）
+  let e = Math.floor(Math.log10(n));
+  if ((n / Math.pow(10, e)).toFixed(2) === "10.00") e++;
+  let g = Math.floor(Math.floor(Math.log10(n)) / 3);
+  if ((n / Math.pow(10, g * 3)).toFixed(2) === "1000.00") g++;
   if (S.notation === "suffix" && g < SUF.length) {
     return (n / Math.pow(10, g * 3)).toFixed(2) + SUF[g];
   }
@@ -1816,6 +1824,7 @@ function buildTiers() {
     row.querySelector(".one").addEventListener("click", () => { buy(i, 1); render(); });
     row.querySelector(".ten").addEventListener("click", () => { buy(i, 10); render(); });
     row.querySelector(".max").addEventListener("click", () => { buy(i, "max"); render(); });
+    row.querySelector(".info").addEventListener("click", () => { if (unlocked(i)) tapNum(L(`持っている${t.name}`, `${t.name} you have`), Math.floor(S.amt[i])); });
     wrap.appendChild(row);
     tierEls.push({
       row,
@@ -2640,17 +2649,19 @@ const HELP = [
     // 表は SUF（略記の一覧）から作るので、略記を増やしたら自動で表も増える
     get body() {
       const rows = SUF.slice(1).map((u, g) => `<tr><td class="num">1.00${u}</td><td class="num">1.00e${(g + 1) * 3}</td></tr>`).join("");
-      return L(`
+      return numFocusHtml() + L(`
 <p>大きな数は、設定タブの「数字の表記」で<b>略記</b>（1.23M など）か<b>指数</b>（1.23e6 など）を選べる。</p>
 <table class="num-table"><thead><tr><th>略記</th><th>指数で書くと</th></tr></thead><tbody>${rows}</tbody></table>
 <p><b>e のうしろの数字は「0がいくつ付くか」</b><br>1.23e45 なら、1.23 のあとに0が45個くらい付く大きさ。</p>
 <p>K（千）・M（百万）・B（十億）・T（兆）から先は、0が3つずつ増えていく。</p>
-<p>Dc より大きくなると、略記を選んでいても指数で表示される。</p>`, `
+<p>Dc より大きくなると、略記を選んでいても指数で表示される。</p>
+<p>上の塵の数や、物質の「◯個 持っている」をタップすると、その数字の読み方が見られる。</p>`, `
 <p>In Settings, "Number format" lets you choose <b>short</b> (like 1.23M) or <b>scientific</b> (like 1.23e6) for big numbers.</p>
 <table class="num-table"><thead><tr><th>Short</th><th>Scientific</th></tr></thead><tbody>${rows}</tbody></table>
 <p><b>The number after e is "how many zeros"</b><br>1.23e45 means 1.23 followed by roughly 45 zeros.</p>
 <p>After K (thousand), M (million), B (billion), and T (trillion), each step adds 3 more zeros.</p>
-<p>Past Dc, numbers are shown in scientific format even if you picked short.</p>`);
+<p>Past Dc, numbers are shown in scientific format even if you picked short.</p>
+<p>Tip: tap the dust amount at the top, or the "You have" line of any matter, to see how to read that number.</p>`);
     } },
   { id: "offline", title: L("留守中", "While you're away"),
     unlock: () => true,
@@ -2664,6 +2675,40 @@ const HELP = [
 ];
 const helpById = id => HELP.find(h => h.id === id);
 let helpQueue = [], helpOpen = null;
+// 数字をタップしたとき：ヘルプ「数字の読み方」を開いて、いちばん上にその数字の読み方を出す（16-2）
+let numFocus = null;
+// 数の読み方：日本語は4桁ごと（万・億・兆…）、英語は3桁ごと（thousand, million…）
+const NUM_UNITS = () => L(
+  { step: 4, names: ["", "万", "億", "兆", "京", "垓", "秭", "穣", "溝", "澗", "正", "載", "極", "恒河沙", "阿僧祇", "那由他", "不可思議", "無量大数"], sep: "" },
+  { step: 3, names: ["", "thousand", "million", "billion", "trillion", "quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion", "decillion"], sep: " " });
+// 10の何乗か（1e30 ちょうどで 29 になってしまう誤差を直す）
+function exp10(n) { let e = Math.floor(Math.log10(n)); if ((n / Math.pow(10, e)).toFixed(2) === "10.00") e++; return e; }
+// 今の言語での読み方（大きすぎて名前がないときは null）
+function numWords(n) {
+  if (!(n >= 1) || !isFinite(n)) return { word: fmt(n), zeros: 0 };
+  const e = exp10(n), u = NUM_UNITS(), g = Math.floor(e / u.step);
+  const word = g < u.names.length ? `${(n / Math.pow(10, g * u.step)).toFixed(g ? 2 : 0).replace(/\.?0+$/, "")}${g ? u.sep + u.names[g] : ""}` : null;
+  return { word, zeros: e };
+}
+function numShortSci(n) {
+  if (!(n >= 1000) || !isFinite(n)) return { short: fmt(n), sci: fmt(n) };
+  const e = exp10(n), g = Math.floor(e / 3);
+  const keep = S.notation; S.notation = "suffix"; const short = fmt(n); S.notation = "sci"; const sci = fmt(n); S.notation = keep;
+  return { short: /e/.test(short) ? null : short, sci };
+}
+function numFocusHtml() {
+  if (!numFocus) return "";
+  const { label, value } = numFocus, w = numWords(value), ss = numShortSci(value);
+  const parts = [ss.short, ss.sci].filter((x, k, a) => x && a.indexOf(x) === k);
+  return L(`<p class="num-focus"><b>${label}</b><br>${parts.join(" ＝ ")}${w.word ? ` ＝ 約${w.word}` : ""}${w.zeros >= 3 ? `（1のあとに0が${w.zeros}個くらい）` : ""}</p>`,
+    `<p class="num-focus"><b>${label}</b><br>${parts.join(" = ")}${w.word ? ` = about ${w.word}` : ""}${w.zeros >= 3 ? ` (a 1 followed by about ${w.zeros} zeros)` : ""}</p>`);
+}
+function tapNum(label, value) {
+  numFocus = { label, value };
+  helpFromGuide = false;
+  openHelp("numbers");
+  numFocus = null;
+}
 function openHelp(id, asCard) {
   const h = helpById(id);
   if (!h) return;
@@ -2973,8 +3018,8 @@ function render() {
   $("anToggle").setAttribute("aria-pressed", S.autoNovaOn);
   const ab = $("autoBtn");
   ab.hidden = lvl("auto") === 0;
-  ab.textContent = lawNoAuto() ? L("自動形成（静かな宇宙で停止中）", "Auto-form (off: Silent Universe)") : S.autoOn ? L("自動形成 ON", "Auto-form ON") : L("自動形成 OFF", "Auto-form OFF");
-  ab.classList.toggle("on", S.autoOn && !lawNoAuto());
+  ab.textContent = (S.autoOn ? L("自動形成 ON", "Auto-form ON") : L("自動形成 OFF", "Auto-form OFF")) + (S.autoOn && lawNoAuto() ? L(`（静かな宇宙：${SILENT_AUTO_SEC}秒ごと）`, ` (Silent Universe: every ${SILENT_AUTO_SEC}s)`) : "");
+  ab.classList.toggle("on", S.autoOn);
   ab.setAttribute("aria-pressed", S.autoOn);
 }
 
@@ -2985,6 +3030,7 @@ function lockedTabText(k) {
   if (k === "bh") return L(`？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`, `???: opens when you collect ${fmt(Math.ceil(bhReq() / 2))} stardust from supernovas`);
   if (k === "crunch") return S.bhSeen ? L("？？？：ブラックホールを3回作ると開く", "???: opens after 3 black holes") : L("？？？：まだずっと先", "???: still a long way off");
   if (k === "dark2" && S.fuseSeen) return L(`？？？：暗黒タブで開ける（暗黒物質${fmt(FUSE_OPEN_COST)}）`, `???: unlock it on the Dark tab (${fmt(FUSE_OPEN_COST)} dark matter)`);
+  if (k === "dark3" || k === "dark4") return L("？？？：まだ作っていない。これからのアップデートで追加する予定", "???: not made yet. Coming in a future update");
   if (/^dark\d$/.test(k)) return L("？？？：まだずっと先", "???: still a long way off");
   if (k === "dark") return darkShown(0) ? L(`？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）`, `???: unlock it in the Mass shop on the Black Hole tab (${DARK[0].mass} mass)`) : L("？？？：ビッグクランチを2回起こすと、開き方がわかる", "???: trigger 2 Big Crunches to find out how to open this");
   return "";
@@ -3051,6 +3097,7 @@ window.addEventListener("resize", syncTopHeight);
 if (window.ResizeObserver) new ResizeObserver(syncTopHeight).observe(document.querySelector(".top"));
 
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
+$("dust").addEventListener("click", () => tapNum(L("今の塵", "Dust now"), S.dust));
 document.addEventListener("click", e => {
   const q = e.target.closest("[data-help]");
   if (q && !q.disabled) { helpFromGuide = !!q.dataset.fromGuide; openHelp(q.dataset.help, false); }
