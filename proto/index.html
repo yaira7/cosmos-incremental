@@ -603,6 +603,13 @@ button.nova:disabled { background: var(--surface); color: var(--muted); border: 
 .law-meta { font-size: 12px; color: var(--rar); font-weight: 600; }
 .law-good { font-size: 13px; }
 .law-bad { font-size: 13px; color: var(--nova); }
+.law.rar-f { --rar: #7F77DD; }
+.law-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.fuse-hint { font-size: 13px; color: var(--muted); }
+.fuse-line { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.fuse-line.ok { color: var(--accent); }
+.dk-fuse { margin: 16px 0 4px; padding: 12px; border: 1px solid #7F77DD; border-radius: 12px; }
+.dk-fuse .action { width: 100%; min-height: 44px; margin-top: 8px; }
 button.law-btn { min-width: 84px; text-align: center; }
 .pull-result { grid-template-columns: 1fr; margin-top: 12px; }
 .pull-result.pop { animation: pop 0.6s ease-out; }
@@ -854,7 +861,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p28（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
+<div class="proto-bar">試作版・p29（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -978,7 +985,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" data-group="matter" id="bhTab">？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" data-group="matter" id="crunchTab">？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" data-group="dark" id="darkTab" hidden>？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" id="fuseTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
   <button class="tab" role="tab" aria-selected="false" data-tab="settings">設定</button>
@@ -1081,6 +1088,11 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <div class="tier-info num" id="dkRate"></div>
   <p class="sn-text">物質を代償にして構造を作ると、暗黒物質が生まれる。構造は超新星爆発で消えるけど、暗黒物質と強化はビッグクランチでも消えない。<button class="help-q" data-help="dark" aria-label="暗黒物質の説明">？</button></p>
   <p class="dk-hint" id="dkHint" hidden></p>
+  <div class="dk-fuse" id="dkFuse" hidden>
+    <div class="law-name" id="dkFuseTitle"></div>
+    <p class="tier-info" id="dkFuseText"></p>
+    <button class="action" id="dkFuseBtn" type="button"></button>
+  </div>
   <h2 class="shop-title">構造</h2>
   <div id="dkStructs"></div>
   <h2 class="shop-title">暗黒物質の強化</h2>
@@ -1090,6 +1102,12 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <button class="action" id="dkRespec" type="button">強化を振り直す</button>
     <p class="tier-info" id="dkRespecInfo"></p>
   </div>
+</section>
+
+<section class="panel dark-panel" id="panel-dark2" hidden>
+  <div class="sn-big num dm-big" id="fuAmount"></div>
+  <p class="sn-text" id="fuIntro"></p>
+  <div id="fuList"></div>
 </section>
 
 <section class="panel" id="panel-settings" hidden>
@@ -1167,7 +1185,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p28"></script>
+<script src="game.js?v=p29"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
