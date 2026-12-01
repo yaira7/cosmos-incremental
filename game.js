@@ -27,6 +27,7 @@ const CHANGELOG = [
     L("ビッグクランチの回数が増えると、質量ショップにほかの構造の解放も並ぶ（買ったらずっと残る）。回数が増えるほど、暗黒物質もたくさん生まれる", "More Big Crunches bring more structure unlocks to the Mass shop (kept once bought), and more dark matter"),
     L("タブを「物質側」と「暗黒側」に分けた。タブの帯の左はしのボタンで切り替える。見ていない側で何か起きると、ボタンに印が付く", "Tabs are now split into a \"matter side\" and a \"dark side\". Switch with the button at the left end of the tab bar. It gets a mark when something happens on the side you're not viewing"),
   ], fixes: [
+    L("星屑ショップの「圧縮」の説明をわかりやすくした（物質の値段の上がり方がゆるやかになる、と書いた）", "Made the Stardust shop's Compression description clearer (it slows how fast matter prices climb)"),
     L("暗黒の解放（小惑星帯）を買ったあとは、ビッグクランチしても中間・外側の円盤が残るようにした（部品は買い直し）。毎回買い直すのが大変だったので", "Once you've bought Unlock Dark: Asteroid Belt, your middle and outer disks now stay through Big Crunches (parts still need to be bought again), so you don't have to rebuy them every time"),
     L("暗黒の構造をたくさん作ると、相性の効果が上がりすぎて塵が一気に宇宙の限界（1e300）まで増えてしまっていたのを直した。相性は25個までは今までどおり1つ +8%、そこから先はゆっくり増える", "Fixed building lots of dark structures making their paired effects grow so strong that dust shot straight up to the limit of the universe (1e300). Pairing still gives +8% each up to 25 structures, then grows more slowly"),
   ] },
@@ -472,8 +473,8 @@ const UPGRADES = [
     cost: lv => Math.ceil(2 * Math.pow(1.7, lv)), effect: lv => L(`節目1つごと ×${milestoneMultAt(lv).toFixed(2)}`, `×${milestoneMultAt(lv).toFixed(2)} per milestone`) },
   { id: "afterglow", name: L("残光", "Afterglow"), desc: L(`超新星の直後、塵の産出が一時的に跳ね上がる。前の周回の長さの1/3だけ続く（最大${AFTERGLOW_TIME}秒）`, `Right after a supernova, dust production spikes for a while. Lasts 1/3 of your previous run (up to ${AFTERGLOW_TIME} sec)`), max: 5,
     cost: lv => 1 + lv,               effect: lv => lv === 0 ? L("なし", "None") : L(`直後の塵の産出 ×${afterglowPeakAt(lv)}`, `Dust production right after ×${afterglowPeakAt(lv)}`) },
-  { id: "compress", name: L("圧縮", "Compression"), desc: L("1個ごとの値上がりがゆるやかになる", "Prices rise more slowly with each one you form"), max: 5,
-    cost: lv => 5 * Math.pow(2, lv),  effect: lv => L(`値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%`, `Price growth −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%`) },
+  { id: "compress", name: L("圧縮", "Compression"), desc: L("物質（岩〜星雲）は1個形成するごとに値段が上がっていく。その上がり方がゆるやかになる", "Matter (rocks to nebulas) gets pricier with each one you form. This makes the price climb more slowly"), max: 5,
+    cost: lv => 5 * Math.pow(2, lv),  effect: lv => L(`物質の値上がり幅 −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}%（岩なら1個ごとに ×${(1 + (TIERS[0].r - 1) * Math.pow(COMPRESS_RATE, lv)).toFixed(3)}）`, `Matter price growth −${Math.round((1 - Math.pow(COMPRESS_RATE, lv)) * 100)}% (rocks: ×${(1 + (TIERS[0].r - 1) * Math.pow(COMPRESS_RATE, lv)).toFixed(3)} per rock)`) },
   // 星雲を一度でも出すと、Lv5（星雲も自動で形成）まで上げられるようになる
   { id: "auto",     name: L("自動形成", "Auto-form"), desc: L("下の段から順に、自動で形成してくれるようになる", "Automatically forms matter, starting from the lowest tier"), get max() { return S && S.nebulaSeen ? 5 : 4; },
     cost: lv => Math.pow(2, lv),      effect: lv => lv === 0 ? L("なし", "None") : TIERS.slice(0, lv).map(t => t.name).join(L("・", ", ")) },
