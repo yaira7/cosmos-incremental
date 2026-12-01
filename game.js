@@ -27,6 +27,7 @@ const CHANGELOG = [
     L("ビッグクランチの回数が増えると、質量ショップにほかの構造の解放も並ぶ（買ったらずっと残る）。回数が増えるほど、暗黒物質もたくさん生まれる", "More Big Crunches bring more structure unlocks to the Mass shop (kept once bought), and more dark matter"),
     L("タブを「物質側」と「暗黒側」に分けた。タブの帯の左はしのボタンで切り替える。見ていない側で何か起きると、ボタンに印が付く", "Tabs are now split into a \"matter side\" and a \"dark side\". Switch with the button at the left end of the tab bar. It gets a mark when something happens on the side you're not viewing"),
   ], fixes: [
+    L("暗黒の解放（小惑星帯）を買ったあとは、ビッグクランチしても中間・外側の円盤が残るようにした（部品は買い直し）。毎回買い直すのが大変だったので", "Once you've bought Unlock Dark: Asteroid Belt, your middle and outer disks now stay through Big Crunches (parts still need to be bought again), so you don't have to rebuy them every time"),
     L("暗黒の構造をたくさん作ると、相性の効果が上がりすぎて塵が一気に宇宙の限界（1e300）まで増えてしまっていたのを直した。相性は25個までは今までどおり1つ +8%、そこから先はゆっくり増える", "Fixed building lots of dark structures making their paired effects grow so strong that dust shot straight up to the limit of the universe (1e300). Pairing still gives +8% each up to 25 structures, then grows more slowly"),
   ] },
   { v: 14, date: "11/30", items: [
@@ -387,7 +388,7 @@ const darkShown = k => (S.crunches || 0) >= DARK[k].at; // 質量ショップに
 const DARK_UNLOCK_IDS = DARK.map((d, k) => darkUnlockId(k));
 MUPGRADES.push(...DARK.map((d, k) => ({
   id: darkUnlockId(k), name: L(`暗黒の解放：${d.name}`, `Unlock Dark: ${d.name}`), max: 1, dark: true,
-  desc: L(`${k === 0 ? "「暗黒」タブが開いて、" : "暗黒タブで"}構造「${d.name}」（${TIERS[d.from].name}を代償に作る）が作れるようになる。ビッグクランチでも消えない`, `${k === 0 ? "Opens the Dark tab and lets" : "Lets"} you build the structure "${d.name}" (paid with ${plural(TIERS[d.from].name).toLowerCase()}). Kept through Big Crunches`),
+  desc: L(`${k === 0 ? "「暗黒」タブが開いて、" : "暗黒タブで"}構造「${d.name}」（${TIERS[d.from].name}を代償に作る）が作れるようになる。ビッグクランチでも消えない${k === 0 ? "。中間・外側の円盤もビッグクランチで残るようになる（部品は買い直し）" : ""}`, `${k === 0 ? "Opens the Dark tab and lets" : "Lets"} you build the structure "${d.name}" (paid with ${plural(TIERS[d.from].name).toLowerCase()}). Kept through Big Crunches${k === 0 ? ". Your middle and outer disks also stay through Big Crunches (parts must be bought again)" : ""}`),
   needs: k > 0 ? darkUnlockId(k - 1) : undefined, unlock: () => darkShown(k),
   cost: () => d.mass, effect: lv => lv ? L("解放済み", "Unlocked") : L("まだ", "Not yet"),
 })));
@@ -458,7 +459,7 @@ const CRUNCH_MILESTONES = [
   { at: 3, text: L("法則の枠 +1（3つ）", "+1 law slot (3)") },
   { at: 5, text: L("法則の枠 +1（4つ）", "+1 law slot (4)") },
   // 暗黒タブ（構造の種類が回数で増える）
-  ...DARK.map(d => ({ at: d.at, text: L(`質量ショップに「暗黒の解放：${d.name}」が並ぶ（質量${d.mass}）${d.at === DARK_AT ? "。買うと「暗黒」タブが開く" : ""}`, `"Unlock Dark: ${d.name}" appears in the Mass shop (${d.mass} mass)${d.at === DARK_AT ? ". Buying it opens the Dark tab" : ""}`) })),
+  ...DARK.map(d => ({ at: d.at, text: L(`質量ショップに「暗黒の解放：${d.name}」が並ぶ（質量${d.mass}）${d.at === DARK_AT ? "。買うと「暗黒」タブが開き、ビッグクランチしても中間・外側の円盤が残るようになる" : ""}`, `"Unlock Dark: ${d.name}" appears in the Mass shop (${d.mass} mass)${d.at === DARK_AT ? ". Buying it opens the Dark tab, and your middle and outer disks stay through Big Crunches" : ""}`) })),
   { at: 3, text: L("ビッグクランチの回数が増えるほど、暗黒物質がたくさん生まれる", "More Big Crunches mean more dark matter") },
 ].sort((a, b) => a.at - b.at);
 
@@ -829,7 +830,8 @@ function blackhole() {
 const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
-const keepAutomationNow = () => S.crunches >= 1; // 1回目のビッグクランチのあとからは、自動化が消えない
+const keepAutomationNow = () => S.crunches >= 1;
+const keepRingsNow = () => mlvl(DARK_UNLOCK_IDS[0]) > 0; // 1回目のビッグクランチのあとからは、自動化が消えない
 function resetUniverse(extra) {
   const k = {};
   CRUNCH_KEYS.forEach(key => k[key] = S[key]);
@@ -840,6 +842,8 @@ function resetUniverse(extra) {
     mup.keepAuto = mlvl("keepAuto");
   }
   DARK_UNLOCK_IDS.forEach(id => { mup[id] = mlvl(id); }); // 暗黒の解放は一度買ったらずっと残る
+  // 暗黒の解放（小惑星帯）を買ったら、中間・外側の円盤も残る（部品は買い直し）。15-2
+  if (keepRingsNow()) { mup.ring1 = mlvl("ring1"); mup.ring2 = mlvl("ring2"); }
   Object.assign(k, { crunches: S.crunches, crunchSeen: true, novaSeen: true, bhSeen: true, up, mup }, extra);
   S = Object.assign(freshState(), k);
 }
@@ -2038,7 +2042,7 @@ function renderCrunch() {
   $("rebuildBox").hidden = !changed;
   if (changed) {
     $("rebuildDiff").textContent = draftDiffText();
-    $("rebuildLoss").textContent = L(`作り直すと、物質・星屑・星屑ショップ・質量・質量ショップ・円盤がリセットされる（宇宙の種はもらえない）。自動化は${keepAutomationNow() ? "残る" : "消える"}。`, `Rebuilding resets matter, stardust, the Stardust shop, mass, the Mass shop, and the disks (you get no universe seeds). Automation is ${keepAutomationNow() ? "kept" : "lost"}.`);
+    $("rebuildLoss").textContent = L(`作り直すと、物質・星屑・星屑ショップ・質量・質量ショップ・円盤がリセットされる（宇宙の種はもらえない）。自動化は${keepAutomationNow() ? "残る" : "消える"}。${keepRingsNow() ? "中間・外側の円盤は残る。" : ""}`, `Rebuilding resets matter, stardust, the Stardust shop, mass, the Mass shop, and the disks (you get no universe seeds). Automation is ${keepAutomationNow() ? "kept" : "lost"}.${keepRingsNow() ? " Your middle and outer disks are kept." : ""}`);
     if (!rebuildArmed) $("rebuildBtn").textContent = L("この法則で宇宙を作り直す", "Rebuild the universe with these laws");
   }
 }
