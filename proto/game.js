@@ -3316,21 +3316,18 @@ const TUT = [
       ? L(`塵が${fmt(price(0))}たまったら、岩をもう1つ形成しよう。`, `Once you have ${fmt(price(0))} dust, form another rock.`)
       : L("岩を形成しよう。岩が多いほど、塵が速く増える。", "Form a rock. More rocks, faster dust."),
     base: () => ({ n: S.bought[0] }), done: b => S.bought[0] >= b.n + 2 },
+  // 惑星・恒星は「待とう」を出さない（そこまで待たないといけないのか、と感じさせないように）。形成できるようになったら出る
   { target: () => tierEls[1] && tierEls[1].one,
-    wait: () => S.dust < price(1),
-    text: () => S.dust < price(1)
-      ? L(`次は「惑星」。塵が${fmt(price(1))}たまるまで待とう。`, `Next up: planets. Wait until you have ${fmt(price(1))} dust.`)
-      : L("惑星を形成しよう。惑星は岩を産出する。", "Form a planet. Planets produce rocks."),
+    wait: () => S.dust < price(1), quietWait: true,
+    text: () => L("惑星を形成しよう。惑星は岩を産出する。", "Form a planet. Planets produce rocks."),
     base: () => ({ n: S.bought[1] }), done: b => S.bought[1] > b.n },
   { target: () => tierEls[0] && tierEls[0].ms, next: true,
     text: () => L("同じ物質を10個そろえると「節目」。その物質の産出が2倍になる。", "Get 10 of the same matter for a milestone: its production doubles.") },
   { target: () => $("buyMax"), next: true,
     text: () => L("「まとめて形成」は、一番安いものから1つずつ、塵がなくなるまで形成する。", "\"Form all\" forms the cheapest thing, one at a time, until your dust runs out.") },
   { target: () => tierEls[2] && tierEls[2].one,
-    wait: () => !unlocked(2) || S.dust < price(2),
-    text: () => !unlocked(2) || S.dust < price(2)
-      ? L("物質を増やして、「恒星」を目指そう。恒星を形成すると、新しいタブが開く。", "Keep growing your matter and aim for a star. Forming one opens a new tab.")
-      : L("恒星を形成しよう。", "Form a star."),
+    wait: () => !unlocked(2) || S.dust < price(2), quietWait: true,
+    text: () => L("恒星を形成しよう。恒星を形成すると、新しいタブが開く。", "Form a star. Forming one opens a new tab."),
     base: () => ({ n: S.bought[2] }), done: b => S.bought[2] > b.n },
   { target: () => $("novaTab"),
     text: () => L("「超新星」のタブが開いた。のぞいてみよう。", "The Supernova tab is open. Take a look."),
@@ -3367,7 +3364,7 @@ function tutRender() {
   if (st.done && st.done(tutBase)) { tutAdvance(); tutRender(); return; }
   // 待っている間：「次へ」で消せる。消したら、押せるようになるまで出さない
   const waiting = !!(st.wait && st.wait());
-  if (waiting && tutWaitDismissed) { spot.hidden = true; bub.hidden = true; return; }
+  if (waiting && (tutWaitDismissed || st.quietWait)) { spot.hidden = true; bub.hidden = true; return; }
   const t = st.target();
   const r = t && t.getBoundingClientRect();
   const visible = r && r.width > 0 && r.height > 0;
