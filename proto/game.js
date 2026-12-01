@@ -3306,7 +3306,7 @@ const STUCK_HINTS = [
 // 押してほしいところだけを明るくして、1行の吹き出しを出す。やってみたら次へ進む。いつでもスキップできる
 // 文章は仮（Yaira が書き直す予定）
 const tutOn = () => S && S.tut >= 0 && S.tut < TUT.length;
-let tutBase = null, tutShownStep = -1, tutNovas = 0; // tutNovas：チュートリアルを始めたときの超新星の回数
+let tutBase = null, tutShownStep = -1, tutNovas = 0, tutWaitDismissed = false; // tutWaitDismissed：「待とう」を次へで消した（押せるようになったらまた出す） // tutNovas：チュートリアルを始めたときの超新星の回数
 const TUT = [
   { target: () => $("dust"), next: true,
     text: () => L("最初の岩が「塵」を産出している。上の塵が毎秒増えていく。", "Your first rock is producing dust. The dust at the top goes up every second.") },
@@ -3359,16 +3359,20 @@ function tutRender() {
   const st = TUT[S.tut];
   if (tutShownStep !== S.tut) {
     tutShownStep = S.tut;
+    tutWaitDismissed = false;
     tutBase = st.base ? st.base() : {};
     const t0 = st.target();
     if (t0 && t0.scrollIntoView && t0.getBoundingClientRect().height) t0.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   if (st.done && st.done(tutBase)) { tutAdvance(); tutRender(); return; }
+  // 待っている間：「次へ」で消せる。消したら、押せるようになるまで出さない
+  const waiting = !!(st.wait && st.wait());
+  if (waiting && tutWaitDismissed) { spot.hidden = true; bub.hidden = true; return; }
   const t = st.target();
   const r = t && t.getBoundingClientRect();
   const visible = r && r.width > 0 && r.height > 0;
   $("tutText").textContent = st.text();
-  $("tutNext").hidden = !st.next;
+  $("tutNext").hidden = !st.next && !waiting;
   $("tutNext").textContent = st.last ? L("はじめる", "Let's go") : L("次へ", "Next");
   $("tutSkip").hidden = !!st.last;
   $("tutSkip").textContent = L("スキップ", "Skip");
@@ -3376,7 +3380,7 @@ function tutRender() {
   const pad = 6;
   if (visible) {
     spot.hidden = false;
-    spot.classList.toggle("nodim", !!(st.wait && st.wait()));
+    spot.classList.toggle("nodim", waiting);
     Object.assign(spot.style, { left: (r.left - pad) + "px", top: (r.top - pad) + "px", width: (r.width + pad * 2) + "px", height: (r.height + pad * 2) + "px" });
   } else spot.hidden = true;
   // 吹き出しは、明るくしたところの下（入らなければ上）。見えないときは画面の下
@@ -3392,7 +3396,12 @@ function tutRender() {
   }
   Object.assign(bub.style, { left: left + "px", top: top + "px", width: bw + "px" });
 }
-$("tutNext").addEventListener("click", () => { tutAdvance(); tutRender(); });
+$("tutNext").addEventListener("click", () => {
+  const st = TUT[S.tut];
+  if (st && st.wait && st.wait()) tutWaitDismissed = true; // 待っている間の「次へ」は、いったん消すだけ
+  else tutAdvance();
+  tutRender();
+});
 $("tutSkip").addEventListener("click", () => { S.tut = -1; save(); tutRender(); });
 
 function checkStuckHints() {
