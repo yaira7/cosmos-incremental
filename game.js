@@ -30,7 +30,7 @@ const CHANGELOG = [
     L("静かな宇宙の悪い効果を「自動形成が効かない」から「自動形成が10秒に1回になる」に軽くした。放置していても少しずつ進む", "Softened Silent Universe's downside from \"auto-form is disabled\" to \"auto-form only runs once every 10 seconds\", so idling still makes progress"),
     L("上の塵の数や、物質の「◯個 持っている」をタップすると、その数字の読み方（略記・指数・何兆など）と略記の一覧が見られるようにした", "Tap the dust amount at the top, or a matter's \"You have\" line, to see how to read that number (short, scientific, and in words) along with the list of suffixes"),
     L("999,999 のように繰り上がる直前の数が「1000.00K」「10.00e5」と表示されていたのを、「1.00M」「1.00e6」と出るように直した", "Numbers just below a round-up, like 999,999, used to show as \"1000.00K\" or \"10.00e5\"; they now show as \"1.00M\" or \"1.00e6\""),
-    L("まだ作っていない「？？？」のタブを押したときは、「これからのアップデートで追加する予定」と出るようにした", "Tapping a \"???\" tab that isn't made yet now says it's coming in a future update"),
+    L("まだ作っていない「？？？」のタブを押したときは、「未実装」と出るようにした", "Tapping a \"???\" tab that isn't made yet now says \"Not implemented yet\""),
   ] },
   { v: 15, date: "12/1", items: [
     L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
@@ -2985,7 +2985,7 @@ function lockedTabText(k) {
   if (k === "bh") return L(`？？？：超新星爆発で星屑を${fmt(Math.ceil(bhReq() / 2))}集めると開く`, `???: opens when you collect ${fmt(Math.ceil(bhReq() / 2))} stardust from supernovas`);
   if (k === "crunch") return S.bhSeen ? L("？？？：ブラックホールを3回作ると開く", "???: opens after 3 black holes") : L("？？？：まだずっと先", "???: still a long way off");
   if (k === "dark2" && S.fuseSeen) return L(`？？？：暗黒タブで開ける（暗黒物質${fmt(FUSE_OPEN_COST)}）`, `???: unlock it on the Dark tab (${fmt(FUSE_OPEN_COST)} dark matter)`);
-  if (k === "dark3" || k === "dark4") return L("？？？：まだ作っていない。これからのアップデートで追加する予定", "???: not made yet. Coming in a future update");
+  if (k === "dark3" || k === "dark4") return L("？？？：未実装", "???: Not implemented yet");
   if (/^dark\d$/.test(k)) return L("？？？：まだずっと先", "???: still a long way off");
   if (k === "dark") return darkShown(0) ? L(`？？？：ブラックホールタブの質量ショップで開ける（質量${DARK[0].mass}）`, `???: unlock it in the Mass shop on the Black Hole tab (${DARK[0].mass} mass)`) : L("？？？：ビッグクランチを2回起こすと、開き方がわかる", "???: trigger 2 Big Crunches to find out how to open this");
   return "";
