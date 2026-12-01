@@ -25,6 +25,8 @@ const CHANGELOG = [
     L("合成タブには、2枚の法則カードを組み合わせるレシピが並ぶ。最初は「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる", "The Fusion tab lists recipes that combine two law cards. At first you only see \"???\" and a one-line hint. Build a universe with an ingredient card and you'll learn it's one of the keys"),
     L("2枚を組み込んだ宇宙で、1回の周回の塵が目標に届くと、暗黒物質で合成できる。合成すると、その組み合わせでしか手に入らない新しい法則カードができる（元の2枚は残る。悪い効果なし。レベルは材料の低いほう。材料と一緒には組み込めない）", "Reach the dust goal in a single run with both cards equipped, then spend dark matter to fuse them. You get a brand-new law card you can't get any other way (you keep both originals; no downside; its level matches the lower of the two; it can't be equipped alongside them)"),
     L("最初のレシピは3つ。これから少しずつ増やしていく", "There are 3 recipes for now, with more to come"),
+  ], fixes: [
+    L("ビッグクランチの前から「暗黒 ▸」の切り替えが出て、開けるタブがないのに暗黒側に行けてしまっていたのを直した。切り替えは、質量ショップに「暗黒の解放」が並んでから（2回目のビッグクランチのあと）出る", "Fixed the \"Dark ▸\" switch showing up before any Big Crunch, letting you go to the dark side with no tabs to open. It now appears once \"Unlock Dark\" is in the Mass shop (after your 2nd Big Crunch)"),
   ] },
   { v: 15, date: "12/1", items: [
     L("暗黒物質を追加。2回目のビッグクランチのあと、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。買うと「暗黒」タブが開く", "Added dark matter. After your 2nd Big Crunch, \"Unlock Dark\" appears in the Mass shop on the Black Hole tab. Buying it opens the Dark tab"),
@@ -2961,11 +2963,12 @@ function showTabGroup(g) {
 }
 function renderTabGroup() {
   const sw = $("tabSwitch");
-  sw.hidden = !S.crunchSeen;
+  // 切り替えは、質量ショップに「暗黒の解放」が並んでから（2回目のビッグクランチのあと）。それより前に出すと、開けるタブが1つもない暗黒側に行けてしまう。16-1
+  sw.hidden = !(darkShown(0) || darkOpen());
   if (sw.hidden && tabGroup !== "matter") { tabGroup = "matter"; }
   document.querySelectorAll(".tab[data-group]").forEach(t => {
     const own = t.dataset.group === (sw.hidden ? "matter" : tabGroup);
-    // 暗黒タブは、ビッグクランチを1回起こすまで（切り替えが出るまで）出さない
+    // 暗黒側のタブは、切り替えが出るまで出さない
     t.hidden = !own || (t.dataset.group === "dark" && sw.hidden);
   });
   const other = tabGroup === "matter" ? "dark" : "matter";
