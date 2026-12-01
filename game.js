@@ -26,6 +26,8 @@ const CHANGELOG = [
     L("暗黒物質で強化を買える（重力・円盤・直列・法則）。上限はないけど、どれかを強化するとほかの値段も少し上がる。構造にはそれぞれ相性のいい強化があって、たくさん持っているほどよく効く。暗黒物質を少し払えば振り直せる", "Spend dark matter on upgrades (Gravity, Disks, Alignment, Laws). There's no cap, but upgrading one makes the others a little pricier. Each structure pairs with an upgrade and boosts it the more you own. You can respec for a small cost"),
     L("ビッグクランチの回数が増えると、質量ショップにほかの構造の解放も並ぶ（買ったらずっと残る）。回数が増えるほど、暗黒物質もたくさん生まれる", "More Big Crunches bring more structure unlocks to the Mass shop (kept once bought), and more dark matter"),
     L("タブを「物質側」と「暗黒側」に分けた。タブの帯の左はしのボタンで切り替える。見ていない側で何か起きると、ボタンに印が付く", "Tabs are now split into a \"matter side\" and a \"dark side\". Switch with the button at the left end of the tab bar. It gets a mark when something happens on the side you're not viewing"),
+  ], fixes: [
+    L("暗黒の構造をたくさん作ると、相性の効果が上がりすぎて塵が一気に宇宙の限界（1e300）まで増えてしまっていたのを直した。相性は25個までは今までどおり1つ +8%、そこから先はゆっくり増える", "Fixed building lots of dark structures making their paired effects grow so strong that dust shot straight up to the limit of the universe (1e300). Pairing still gives +8% each up to 25 structures, then grows more slowly"),
   ] },
   { v: 14, date: "11/30", items: [
     L("設定タブに「更新履歴」を追加。今までの更新を全部見返せる", "Added \"Changelog\" to Settings, so you can look back at every update"),
@@ -404,7 +406,10 @@ const darkMax = k => {
 const darkCrunchMult = () => Math.sqrt(Math.max(1, (S.crunches || 0) - 1));
 const dmRate = () => darkOpen() ? DARK.reduce((s, d, k) => s + dkN(k) * d.dm, 0) * darkCrunchMult() : 0;
 const dupSynK = id => DARK.findIndex(d => d.up === id);
-const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + DARK_SYN * dkN(k); };
+// 相性は25個までは1つ +8%。そこから先は√でゆっくり増える（何百個も作ると重力が節目の数だけ掛け算されて爆発したため。15-1）
+const DARK_SYN_SOFT = 25;
+const synCount = n => n <= DARK_SYN_SOFT ? n : Math.sqrt(n * DARK_SYN_SOFT);
+const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + DARK_SYN * synCount(dkN(k)); };
 const dupValAt = (id, lv) => DUPGRADES.find(u => u.id === id).per * lv * dupSyn(id);
 const dupVal = id => dupValAt(id, dlvl(id));
 const darkGrav = () => 1 + dupVal("dGrav");
@@ -1766,7 +1771,7 @@ function buildDarkUI() {
     row.className = "up dk-row";
     row.innerHTML = `
       <div class="up-name">${d.name}<span class="lv num"></span></div>
-      <div class="up-desc">${L(`${TIERS[d.from].name}を代償に作る。1つで暗黒物質 毎秒 ${d.dm}`, `Paid with ${plural(TIERS[d.from].name).toLowerCase()}. Each makes ${d.dm} dark matter / sec`)}<br>${up ? L(`相性：<b>${up}</b>（1つごとに効果 +${Math.round(DARK_SYN * 100)}%）`, `Pairs with: <b>${up}</b> (+${Math.round(DARK_SYN * 100)}% effect each)`) : L("相性：なし（そのかわり暗黒物質がたくさん）", "Pairs with: none (makes lots of dark matter instead)")}</div>
+      <div class="up-desc">${L(`${TIERS[d.from].name}を代償に作る。1つで暗黒物質 毎秒 ${d.dm}`, `Paid with ${plural(TIERS[d.from].name).toLowerCase()}. Each makes ${d.dm} dark matter / sec`)}<br>${up ? L(`相性：<b>${up}</b>（1つごとに効果 +${Math.round(DARK_SYN * 100)}%。${DARK_SYN_SOFT}個から先はゆっくり）`, `Pairs with: <b>${up}</b> (+${Math.round(DARK_SYN * 100)}% effect each; slower past ${DARK_SYN_SOFT})`) : L("相性：なし（そのかわり暗黒物質がたくさん）", "Pairs with: none (makes lots of dark matter instead)")}</div>
       <div class="up-effect num"></div>
       <div class="dk-btns">
         <button class="buy dk" data-n="1"><span>${L("1つ作る", "Build 1")}</span><small class="num"></small></button>
@@ -2368,14 +2373,14 @@ const HELP = [
 <p><b>暗黒物質</b><br>構造は毎秒、暗黒物質を生む。留守中も生まれる。ビッグクランチの回数が増えるほど、たくさん生まれる。2回で×1、5回で×2、10回で×3、17回で×4。最初の数回はぐんと増えて、そのあとは増え方がゆっくりになる（今は ${S.crunches || 0}回で ×${darkCrunchMult().toFixed(2)}）。</p>
 <p><b>超新星爆発で構造は消える</b><br>暗黒物質と強化は消えない（ブラックホール・ビッグクランチでも）。構造をたくさん作りたいときは、超新星タブで自動超新星の段階を上げるかOFFにして、1回の周回を長く粘ろう。星屑を稼ぎたいときは段階を下げて回す。</p>
 <p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
-<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。</p>
+<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%（${DARK_SYN_SOFT}個から先は増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。</p>
 <p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
 <p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`, `
 <p><b>Building structures</b><br>Pay with matter (rocks, planets, stars, galaxies). The matter you pay is gone, but the number you formed doesn't drop, so matter prices don't go up. Each structure makes the next one cost more.</p>
 <p><b>Dark matter</b><br>Structures produce dark matter every second, even while you're away. More Big Crunches mean more dark matter: ×1 at 2, ×2 at 5, ×3 at 10, ×4 at 17. The first few make a big jump, then it slows down (now ×${darkCrunchMult().toFixed(2)} at ${S.crunches || 0}).</p>
 <p><b>Supernovas clear structures</b><br>Dark matter and upgrades are kept (even through black holes and Big Crunches). To build lots of structures, raise the auto-supernova stage or turn it off on the Supernova tab, and make a single run last. When you want stardust, lower the stage and keep cycling.</p>
 <p><b>Choosing what to pay</b><br>Paying stars lowers the stardust from supernovas. Paying galaxies slows down star growth. Deciding what to cut is part of the game.</p>
-<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger: ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead.</p>
+<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger (more slowly past ${DARK_SYN_SOFT}): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead.</p>
 <p><b>Respec</b><br>You can reset all upgrades to Lv0 and pick again. You get 80% of the dark matter you spent back. Switching between an idle build and an active build is an option too.</p>
 <p><b>Structures you can build</b><br>As you do more Big Crunches, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buy one with mass and you can build that structure (kept through Big Crunches).<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
