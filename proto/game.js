@@ -703,6 +703,7 @@ function freshState() {
     bhNovas: 0,         // 今のブラックホール周期で起こした超新星の回数
     newSeen: {},        // 「NEW」を見たことがある、遊び方が変わる強化
     hintsShown: {},     // 止まってそうなときの1行のお知らせを出したもの
+    tut: -1,            // 最初のチュートリアルの何ステップ目か。-1 は出さない（終わった・前から遊んでいる）。はじめて遊ぶときだけ load・wipe で 0 にする
     dkN: [0, 0, 0, 0],  // 暗黒タブの構造の数（小惑星帯・惑星系・星団・銀河団）。超新星爆発で消える
     dm: 0,              // 手持ちの暗黒物質（ビッグクランチでも消えない）
     dmTotal: 0,         // これまでに生まれた暗黒物質の合計
@@ -880,7 +881,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue"];
+const META_KEYS = ["tut", "newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -965,7 +966,7 @@ function blackhole() {
 }
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
-const CRUNCH_KEYS = ["obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
+const CRUNCH_KEYS = ["tut", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
   "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1;
@@ -1276,6 +1277,7 @@ async function load() {
   try {
     const raw = await readSave();
     if (raw) applySave(JSON.parse(raw));
+    else tutStart(0); // はじめて遊ぶ：チュートリアルから
   } catch (e) { /* セーブがまだない */ }
 }
 // セーブの中身を状態に反映する（古い版のセーブの移行もここでやる）
@@ -1468,7 +1470,7 @@ const SAVE_WORDS = [
   "dupV3",
   "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "birthLeft", "f_vortex", "f_scale", "f_birth",
   "f_glow", "f_rain", "f_cycle", "f_grand", "f_bloom", "alignStart",
-  "dDark",
+  "dDark", "tut",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1622,6 +1624,7 @@ function importSave(text) {
 }
 async function wipe() {
   S = freshState();
+  tutStart(0); // 最初からやり直すときも、チュートリアルから
   shownStage = 0;
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (window.storage) { try { await window.storage.delete(SAVE_KEY, false); } catch (e) {} }
@@ -2729,6 +2732,7 @@ function closeHelp() {
 // 解説カード：初めて条件を満たしたら1回だけ（ほかの画面が出ている間は待つ）
 function checkHelpCards() {
   if (!S.helpSeen) S.helpSeen = {};
+  if (tutOn()) return; // チュートリアルの間は、説明カードは後回し
   for (const h of HELP) {
     if (!h.trigger || S.helpSeen[h.id]) continue;
     if (h.trigger()) { S.helpSeen[h.id] = 1; helpQueue.push(h.id); }
@@ -3297,8 +3301,102 @@ const STUCK_HINTS = [
   { id: "ring1", when: () => S.blackholes >= 2 && !mlvl("ring1") && S.mass >= 2,
     text: L("質量ショップの「中間の円盤」で、2つ目の円盤が作れるよ。\n円盤がそろって同時に1回転すると「直列」が起きる", "Tip: \"Middle disk\" in the Mass shop adds a 2nd disk.\nWhen disks finish a turn together, an \"alignment\" happens") },
 ];
+
+// ===== 最初のチュートリアル（やりながら覚えるガイド） =====
+// 押してほしいところだけを明るくして、1行の吹き出しを出す。やってみたら次へ進む。いつでもスキップできる
+// 文章は仮（Yaira が書き直す予定）
+const tutOn = () => S && S.tut >= 0 && S.tut < TUT.length;
+let tutBase = null, tutShownStep = -1, tutNovas = 0; // tutNovas：チュートリアルを始めたときの超新星の回数
+const TUT = [
+  { target: () => $("dust"), next: true,
+    text: () => L("最初の岩が「塵」を産出している。上の塵が毎秒増えていく。", "Your first rock is producing dust. The dust at the top goes up every second.") },
+  { target: () => tierEls[0] && tierEls[0].one,
+    wait: () => S.dust < price(0),
+    text: () => S.dust < price(0)
+      ? L(`塵が${fmt(price(0))}たまったら、岩をもう1つ形成しよう。`, `Once you have ${fmt(price(0))} dust, form another rock.`)
+      : L("岩を形成しよう。岩が多いほど、塵が速く増える。", "Form a rock. More rocks, faster dust."),
+    base: () => ({ n: S.bought[0] }), done: b => S.bought[0] >= b.n + 2 },
+  { target: () => tierEls[1] && tierEls[1].one,
+    wait: () => S.dust < price(1),
+    text: () => S.dust < price(1)
+      ? L(`次は「惑星」。塵が${fmt(price(1))}たまるまで待とう。`, `Next up: planets. Wait until you have ${fmt(price(1))} dust.`)
+      : L("惑星を形成しよう。惑星は岩を産出する。", "Form a planet. Planets produce rocks."),
+    base: () => ({ n: S.bought[1] }), done: b => S.bought[1] > b.n },
+  { target: () => tierEls[0] && tierEls[0].ms, next: true,
+    text: () => L("同じ物質を10個そろえると「節目」。その物質の産出が2倍になる。", "Get 10 of the same matter for a milestone: its production doubles.") },
+  { target: () => $("buyMax"), next: true,
+    text: () => L("「まとめて形成」は、一番安いものから1つずつ、塵がなくなるまで形成する。", "\"Form all\" forms the cheapest thing, one at a time, until your dust runs out.") },
+  { target: () => tierEls[2] && tierEls[2].one,
+    wait: () => !unlocked(2) || S.dust < price(2),
+    text: () => !unlocked(2) || S.dust < price(2)
+      ? L("物質を増やして、「恒星」を目指そう。恒星を形成すると、新しいタブが開く。", "Keep growing your matter and aim for a star. Forming one opens a new tab.")
+      : L("恒星を形成しよう。", "Form a star."),
+    base: () => ({ n: S.bought[2] }), done: b => S.bought[2] > b.n },
+  { target: () => $("novaTab"),
+    text: () => L("「超新星」のタブが開いた。のぞいてみよう。", "The Supernova tab is open. Take a look."),
+    done: () => !$("panel-nova").hidden },
+  { target: () => document.querySelector('.tab[data-tab="settings"]'), next: true, last: true,
+    text: () => L("わからなくなったら、設定タブの「宇宙の手引き」でいつでも見返せる。", "If you get lost, \"Guide to the cosmos\" on the Settings tab explains everything.") },
+];
+function tutStart(step) {
+  S.tut = step || 0;
+  tutNovas = S.supernovas;
+  tutShownStep = -1;
+  if (!S.helpSeen) S.helpSeen = {};
+  S.helpSeen.matter = 1; // 「物質と節目」のカードはチュートリアルで伝えるので出さない
+}
+function tutAdvance() {
+  S.tut++;
+  if (S.tut >= TUT.length) { S.tut = -1; save(); }
+}
+function tutRender() {
+  const spot = $("tutSpot"), bub = $("tutBubble");
+  // ほかの画面（説明・音の確認・お知らせ・試作版の画面など）が出ている間は待つ
+  const blocked = !tutOn() || S.choosing || offlineRunning || [...document.querySelectorAll(".update-notice, #helpModal")].some(el => !el.hidden);
+  if (blocked) { spot.hidden = true; bub.hidden = true; return; }
+  // 超新星を起こしたら、もう遊び方はわかっているので終わり（吹き出しを放っておかれても、ほかのお知らせが止まったままにならないように）
+  if (S.supernovas > tutNovas) { S.tut = -1; save(); spot.hidden = true; bub.hidden = true; return; }
+  const st = TUT[S.tut];
+  if (tutShownStep !== S.tut) {
+    tutShownStep = S.tut;
+    tutBase = st.base ? st.base() : {};
+    const t0 = st.target();
+    if (t0 && t0.scrollIntoView && t0.getBoundingClientRect().height) t0.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  if (st.done && st.done(tutBase)) { tutAdvance(); tutRender(); return; }
+  const t = st.target();
+  const r = t && t.getBoundingClientRect();
+  const visible = r && r.width > 0 && r.height > 0;
+  $("tutText").textContent = st.text();
+  $("tutNext").hidden = !st.next;
+  $("tutNext").textContent = st.last ? L("はじめる", "Let's go") : L("次へ", "Next");
+  $("tutSkip").hidden = !!st.last;
+  $("tutSkip").textContent = L("スキップ", "Skip");
+  bub.hidden = false;
+  const pad = 6;
+  if (visible) {
+    spot.hidden = false;
+    spot.classList.toggle("nodim", !!(st.wait && st.wait()));
+    Object.assign(spot.style, { left: (r.left - pad) + "px", top: (r.top - pad) + "px", width: (r.width + pad * 2) + "px", height: (r.height + pad * 2) + "px" });
+  } else spot.hidden = true;
+  // 吹き出しは、明るくしたところの下（入らなければ上）。見えないときは画面の下
+  const bw = Math.min(320, window.innerWidth * 0.9), bh = bub.offsetHeight || 80;
+  let left, top;
+  if (visible) {
+    left = Math.max(8, Math.min(window.innerWidth - bw - 8, r.left + r.width / 2 - bw / 2));
+    top = r.bottom + pad + 10;
+    if (top + bh > window.innerHeight - 8) top = Math.max(8, r.top - pad - 10 - bh);
+  } else {
+    left = (window.innerWidth - bw) / 2;
+    top = window.innerHeight - bh - 24;
+  }
+  Object.assign(bub.style, { left: left + "px", top: top + "px", width: bw + "px" });
+}
+$("tutNext").addEventListener("click", () => { tutAdvance(); tutRender(); });
+$("tutSkip").addEventListener("click", () => { S.tut = -1; save(); tutRender(); });
+
 function checkStuckHints() {
-  if (offlineRunning || pendingToast) return;
+  if (offlineRunning || pendingToast || tutOn()) return;
   if (!S.hintsShown) S.hintsShown = {};
   for (const h of STUCK_HINTS) {
     if (S.hintsShown[h.id] || !h.when()) continue;
@@ -4405,7 +4503,7 @@ function loop(now) {
   updateShower(now);
   updateVisitor(now);
   if (!$("panel-bh").hidden) drawBH(now);
-  if (now - lastUI > 100) { render(); lastUI = now; }
+  if (now - lastUI > 100) { render(); tutRender(); lastUI = now; }
   if (now - lastSave > 10000) { save(); lastSave = now; }
   requestAnimationFrame(loop);
 }

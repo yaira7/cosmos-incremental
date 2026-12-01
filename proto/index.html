@@ -286,6 +286,16 @@ button.obs-item:active { background: var(--bg); }
 .tabs.side-dark .tab { color: #8f89bd; }
 .tabs.side-dark .tab[aria-selected="true"] { color: #ece9ff; border-bottom-color: #b8a4ff; }
 .tabs.side-dark .tab-switch { background: var(--surface); color: var(--ink); border-color: var(--line); }
+/* 最初のチュートリアル */
+#tutSpot { position: fixed; z-index: 40; border-radius: 12px; pointer-events: none; outline: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s; animation: tutPulse 1.6s ease-in-out infinite; }
+#tutSpot.nodim { box-shadow: none; }
+@keyframes tutPulse { 50% { outline-offset: 4px; } }
+#tutBubble { position: fixed; z-index: 41; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.6; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+#tutBubble p { margin: 0; }
+.tut-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.tut-btns button { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.tut-btns #tutNext { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { #tutSpot { animation: none; transition: none; } }
 .proto-bar { background: #7F77DD; color: #fff; font-size: 12px; text-align: center; padding: 4px 8px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
 .proto-btn { margin-left: 8px; padding: 2px 8px; border: 1px solid #fff; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
 .proto-sfx { z-index: 22; }
@@ -863,7 +873,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p31（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button></div>
+<div class="proto-bar">試作版・p32（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1189,7 +1199,9 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=p31-2"></script>
+<div id="tutSpot" hidden></div>
+<div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
+<script src="game.js?v=p32"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1238,6 +1250,8 @@ const sfxBtns = PROTO_SFX.map(([name, label, note, arg]) => {
 });
 let sfxAllTimer = null;
 document.getElementById("protoSfx").addEventListener("click", () => { document.getElementById("protoSfxModal").hidden = false; });
+// チュートリアルを最初からもう一度（今の進み具合のまま、試作版だけ）
+document.getElementById("protoTut").addEventListener("click", () => { showTabGroup("matter"); document.querySelector('.tab[data-tab="matter"]').click(); tutStart(0); tutRender(); });
 document.getElementById("protoSfxClose").addEventListener("click", () => {
   clearTimeout(sfxAllTimer); sfxBtns.forEach(b => b.classList.remove("playing"));
   document.getElementById("protoSfxModal").hidden = true;
