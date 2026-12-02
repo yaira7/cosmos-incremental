@@ -344,13 +344,13 @@ const INFL_LINES = [
       L("ビッグクランチに要る質量 30 → 25", "Mass needed for a Big Crunch 30 → 25"),
       L("平坦性問題を解いた：質量 25 → 20、物質の値上がり幅 さらに −10%", "Flatness Problem solved: mass 25 → 20, matter price growth another −10%"),
     ] },
-  { id: "mono", name: L("モノポール問題", "Monopole Problem"), sub: L("暗黒と持ち越し", "Darkness and carry-over"),
+  { id: "mono", name: L("モノポール問題", "Monopole Problem"), sub: L("暗黒と次のインフレーション", "Darkness and the next inflation"),
     steps: [
-      L("暗黒の記憶 I：インフレーションのとき、暗黒物質の強化のレベルを25%残す", "Dark Memory I: keep 25% of your dark matter upgrade levels through an inflation"),
+      L("インフレーションの代金（暗黒物質）−20%", "Inflation cost (dark matter) −20%"),
       L("暗黒物質の産出 ×2", "Dark matter production ×2"),
-      L("暗黒の記憶 II：50%残す", "Dark Memory II: keep 50%"),
+      L("超新星爆発のあと、暗黒の構造が半分残る", "Half of your dark structures survive a supernova"),
       L("相性 +4%（構造1つごと）", "Affinity +4% (per structure)"),
-      L("モノポール問題を解いた：暗黒物質の強化を全部残す", "Monopole Problem solved: keep all dark matter upgrades"),
+      L("モノポール問題を解いた：インフレーションの代金 半分（1段目と合わせて）", "Monopole Problem solved: inflation cost halved (including step 1)"),
     ] },
 ];
 const freshIup = () => ({ hor: 0, flat: 0, mono: 0 });
@@ -358,7 +358,7 @@ function ilv(id) { return (S.iup && S.iup[id]) || 0; }
 function inflOpen() { return (S.fused || []).length >= INFL_FUSES || (S.inflations || 0) > 0; }
 function inflGain() { return 4 + Math.max(0, (S.fused || []).length - INFL_FUSES); } // 合成が4つを超えた分だけ増える
 function inflDustOk() { return S.runPeak >= INFL_DUST; }
-function inflReady() { return inflOpen() && inflDustOk() && S.dm >= INFL_DM; }
+function inflReady() { return inflOpen() && inflDustOk() && S.dm >= inflDmCost(); }
 function inflSolvedAll() { return INFL_LINES.every(l => ilv(l.id) >= INFL_COSTS.length); }
 // 効果（mult・rOf・質量の条件・星屑ショップ・暗黒物質に掛かる）
 function inflProd(i) { return (ilv("hor") >= 2 ? 3 : 1) * (i === 0 && ilv("hor") >= 5 ? 10 : 1); }
@@ -367,7 +367,8 @@ function crunchMass() { const f = ilv("flat"); return f >= 5 ? 20 : f >= 4 ? 25 
 function inflShopCut() { return ilv("flat") >= 3 ? 0.8 : 1; }
 function inflDmMult() { return ilv("mono") >= 2 ? 2 : 1; }
 function inflSyn() { return ilv("mono") >= 4 ? 0.04 : 0; }
-function darkMemory() { const m = ilv("mono"); return m >= 5 ? 1 : m >= 3 ? 0.5 : m >= 1 ? 0.25 : 0; }
+function inflDmCost() { const m = ilv("mono"); return INFL_DM * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // モノポール1段目 −20%・5段目 半分
+function inflKeepDark() { return ilv("mono") >= 3 ? 0.5 : 0; } // モノポール3段目：超新星のあと構造が半分残る
 // 再加熱：物質を持って始まる（買った数は0のままなので、値段は安いまま）
 function reheat() {
   const h = ilv("hor");
@@ -985,8 +986,9 @@ function supernova(silent, auto) {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
     cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignStart: S.alignStart, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
   });
-  const prevAmt = S.amt.slice();
+  const prevAmt = S.amt.slice(), prevDk = S.dkN.slice();
   S = Object.assign(freshState(), keep);
+  if (inflKeepDark()) S.dkN = prevDk.map(n => Math.floor(n * inflKeepDark())); // モノポール3段目
   S.afterglow = glowLen;
   S.afterglowMax = glowLen;
   if (law("f_birth")) S.birthLeft = 30 + 10 * law("f_birth"); // 星の産声
@@ -1082,22 +1084,17 @@ function bigCrunch() {
   buildTiers();
   if (choose) openChooser();
 }
-// インフレーション：ビッグクランチのリセットに加えて、暗黒物質の強化もリセット（暗黒の記憶で一部残る）。
+// インフレーション：ビッグクランチと同じリセット。暗黒物質の強化は残す（p34-2。強化の値段は指数で上がるので、
+// 買い直しは暗黒物質10万くらい＝代金100万よりずっと軽く、リセットする意味が薄かった。「暗黒の記憶」もやめた）。
 // 円盤はビッグクランチと同じ（小惑星帯の解放を買っていれば中間・外側の円盤が残る。Yaira「クランチの回数が残るなら円盤も残すべき」p34-1）。
 // 残すもの：法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種・払った残りの暗黒物質・インフラトン（CRUNCH_KEYS）
 function inflation() {
   if (!inflReady()) return;
   const g = inflGain();
-  const keep = darkMemory();
-  const dup = freshDup();
-  let before = 0, after = 0;
-  DUPGRADES.forEach(u => { before += dlvl(u.id); dup[u.id] = Math.floor(dlvl(u.id) * keep + 1e-9); after += dup[u.id]; });
-  // 振り直しで戻る量は、残ったレベルの割合だけ残す（だいたい）
-  const dmSpent = before > 0 ? (S.dmSpent || 0) * after / before : 0;
   sfx("crunch");
   markFirst("infl");
   countStat("infl");
-  resetUniverse({ dm: S.dm - INFL_DM, dup, dmSpent, infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1 });
+  resetUniverse({ dm: S.dm - inflDmCost(), infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1 });
   toast(L(`インフレーション！ 宇宙が一気に膨らんだ。インフラトン +${g} e-fold`, `Inflation! The universe ballooned in an instant. +${g} e-fold of inflaton`));
   flash(true);
   save();
@@ -2127,10 +2124,10 @@ function renderInfl() {
   tab.classList.toggle("ready", inflReady() || INFL_LINES.some(l => ilv(l.id) < INFL_COSTS.length && S.infl >= INFL_COSTS[ilv(l.id)]));
   if ($("panel-dark3").hidden) return;
   $("inAmount").textContent = L(`インフラトン ${fmt(S.infl)} e-fold`, `${fmt(S.infl)} e-fold of inflaton`);
-  const dustOk = inflDustOk(), dmOk = S.dm >= INFL_DM;
+  const dustOk = inflDustOk(), dmOk = S.dm >= inflDmCost();
   $("inDust").textContent = (dustOk ? "✓ " : "") + L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): best this run ${fmt(S.runPeak)}`);
   $("inDust").classList.toggle("ok", dustOk);
-  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(INFL_DM)} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す）`, `Pay ${fmt(INFL_DM)} dark matter: you have ${dmFmt(S.dm)} (the rest carries over)`);
+  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(inflDmCost())} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す）`, `Pay ${fmt(inflDmCost())} dark matter: you have ${dmFmt(S.dm)} (the rest carries over)`);
   $("inDm").classList.toggle("ok", dmOk);
   const n = (S.fused || []).length;
   $("inGain").textContent = L(`もらえるインフラトン：+${inflGain()} e-fold（4 ＋ 合成が${INFL_FUSES}つを超えた分。今 ${n}つ）`, `Inflaton you'll get: +${inflGain()} e-fold (4 + fusions past ${INFL_FUSES}; you have ${n})`);
@@ -2139,9 +2136,8 @@ function renderInfl() {
   b.disabled = !inflReady();
   b.classList.toggle("armed", armed && inflReady());
   b.textContent = armed && inflReady() ? L("もう一度押すと起こす", "Tap again to trigger") : L("インフレーションを起こす", "Trigger inflation");
-  const mem = darkMemory();
-  $("inKeep").textContent = L(`残る：法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種・残りの暗黒物質・円盤（ビッグクランチと同じ）。リセット：物質〜質量・星屑・部品・暗黒物質の強化${mem >= 1 ? "（暗黒の記憶で全部残る）" : mem > 0 ? `（暗黒の記憶で${Math.round(mem * 100)}%残る）` : ""}`,
-    `Kept: law cards, fusions, Big Crunch count, dark unlocks, universe seeds, leftover dark matter, disks (same as a Big Crunch). Reset: matter through mass, stardust, parts, dark matter upgrades${mem >= 1 ? " (all kept by Dark Memory)" : mem > 0 ? ` (${Math.round(mem * 100)}% kept by Dark Memory)` : ""}`);
+  $("inKeep").textContent = L("残る：法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種・残りの暗黒物質・円盤（ビッグクランチと同じ）。リセット：物質〜質量・星屑・部品・暗黒の構造",
+    "Kept: law cards, fusions, Big Crunch count, dark unlocks, dark matter upgrades, universe seeds, leftover dark matter, disks (same as a Big Crunch). Reset: matter through mass, stardust, parts, dark structures");
   inflEls.lines.forEach(e => {
     const lv = ilv(e.l.id), max = INFL_COSTS.length;
     e.lv.textContent = lv >= max ? L(" 解いた！", " Solved!") : ` ${lv}/${max}`;
@@ -2835,15 +2831,15 @@ const HELP = [
     trigger: () => inflOpen() && !S.choosing,
     card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
-<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質 ${fmt(INFL_DM)} を払う。払った残りの暗黒物質は持ち越す。</p>
-<p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。さらに暗黒物質の強化もリセットされる。法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種は残る。</p>
+<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質 ${fmt(inflDmCost())} を払う（モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
+<p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
 <p><b>インフラトン</b><br>数え方は e-fold。1回で 4 e-fold、合成が${INFL_FUSES}つを超えた分だけ増える（8つ全部なら 8 e-fold）。合成を集めるほど早く進む。</p>
-<p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → 暗黒の記憶・暗黒物質</p>
+<p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフレーションの代金・暗黒物質・構造</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
-<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay ${fmt(INFL_DM)} dark matter. Any dark matter left over carries over.</p>
-<p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Dark matter upgrades reset as well. Law cards, fusions, your Big Crunch count, dark unlocks and universe seeds are kept.</p>
+<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay ${fmt(inflDmCost())} dark matter (the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
+<p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
 <p><b>Inflaton</b><br>Counted in e-folds. Each inflation gives 4 e-fold, plus 1 for every fusion past ${INFL_FUSES} (8 e-fold with all 8). The more fusions you collect, the faster you go.</p>
-<p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → Dark Memory and dark matter</p>
+<p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflation cost, dark matter and structures</p>
 <p><b>60 e-fold</b><br>The universe is thought to have grown at least e^60 times in its first instant. Solving all three problems takes exactly 60 e-fold.</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
     unlock: () => S.crunches > 0,
