@@ -899,7 +899,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p34-4（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p34-5（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1163,6 +1163,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <section class="panel dark-panel infl-panel" id="panel-dark3" hidden>
   <div class="sn-big num in-big" id="inAmount"></div>
   <div id="inBody"></div>
+  <details class="hist" id="inflHist"><summary>最近のインフレーション</summary><div class="hist-body" id="inflHistBody"></div></details>
 </section>
 
 <section class="panel" id="panel-settings" hidden>
@@ -1242,7 +1243,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p34-4"></script>
+<script src="game.js?v=p34-5"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1300,9 +1301,9 @@ document.getElementById("protoInfl").addEventListener("click", () => {
     S.cards[f.a] = Math.max(1, S.cards[f.a] || 0); S.cards[f.b] = Math.max(1, S.cards[f.b] || 0);
     S.fuseDone[f.id] = 1; if (!S.fused.includes(f.id)) S.fused.push(f.id);
   });
-  if (S.runPeak >= INFL_DUST && S.dm >= INFL_DM) { S.infl += 20; S.inflTotal += 20; toast("試作版：インフラトン +20 e-fold"); }
+  if (S.runPeak >= INFL_DUST && S.dm >= inflDmCost()) { S.infl += 20; S.inflTotal += 20; toast("試作版：インフラトン +20 e-fold"); }
   else toast("試作版：合成4つ・塵1e300・暗黒物質100万を用意した（もう一度押すとインフラトン+20）");
-  S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, INFL_DM);
+  S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost());
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark3"]').click(); render(); save();
 });

@@ -26,7 +26,7 @@ const CHANGELOG = [
     L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
     L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
-    L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\""),
+    L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える。暗黒物質の代金は起こすたびに2倍。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\". The dark matter cost doubles each time. How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
@@ -372,7 +372,7 @@ function crunchMass() { const f = ilv("flat"); return f >= 5 ? 20 : f >= 4 ? 25 
 function inflShopCut() { return ilv("flat") >= 3 ? 0.8 : 1; }
 function inflDmMult() { return ilv("mono") >= 2 ? 2 : 1; }
 function inflSyn() { return ilv("mono") >= 4 ? 0.04 : 0; }
-function inflDmCost() { const m = ilv("mono"); return INFL_DM * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // モノポール1段目 −20%・5段目 半分
+function inflDmCost() { const m = ilv("mono"); return INFL_DM * Math.pow(2, S.inflations || 0) * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // 起こすたびに2倍（p34-5・Yaira の A 案）。モノポール1段目 −20%・5段目 半分
 function inflKeepDark() { return ilv("mono") >= 3 ? 0.5 : 0; } // モノポール3段目：超新星のあと構造が半分残る
 // 再加熱：物質を持って始まる（買った数は0のままなので、値段は安いまま）
 function reheat() {
@@ -698,8 +698,8 @@ let sound = { on: null, vol: 0.6 };
 try { const v = JSON.parse(localStorage.getItem(SOUND_KEY)); if (v && typeof v === "object") Object.assign(sound, v); } catch (e) {}
 
 // ===== 記録 =====
-const HIST_MAX = { nova: 10, bh: 5, crunch: 5 };
-const freshHist = () => ({ nova: [], bh: [], crunch: [] });
+const HIST_MAX = { nova: 10, bh: 5, crunch: 5, infl: 5 };
+const freshHist = () => ({ nova: [], bh: [], crunch: [], infl: [] });
 // play: 画面を開いていた時間（秒）、away: 閉じていた時間（秒、上限なし）
 // first: 初めて超新星・ブラックホール・ビッグクランチに届いたときの { play, away, at(日時) }
 // total：合計の回数（ブラックホール・直列・ガチャ。バージョン6から数える）／best：一番の記録
@@ -796,6 +796,7 @@ function freshState() {
     fuseClue: {},       // わかった鍵（材料のカード） { id: [材料のid] }
     birthLeft: 0,       // 星の産声の残り秒数
     inflations: 0,      // インフレーションを起こした回数（p34）
+    inflTime: -1,       // 前のインフレーションからの経過秒数（p34-5）。-1 はまだ数えていない（最初の tick で遊んだ時間の合計から始める）
     infl: 0,            // 手持ちのインフラトン（e-fold）
     inflTotal: 0,       // これまでに手に入れたインフラトン
     iup: freshIup(),    // 3つの問題の強化（系統ごとの段数）
@@ -911,6 +912,8 @@ function tick(dt) {
   S.runTime += dt;
   S.bhTime += dt;
   S.crunchTime += dt;
+  if (!(S.inflTime >= 0)) S.inflTime = (S.stats.play || 0) + (S.stats.away || 0); // 1回目は遊び始めてからの時間
+  S.inflTime += dt;
   const rate = runRate();
   if (rate > S.runBestRate) S.runBestRate = rate;
   const base = snBase();
@@ -963,7 +966,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["tut", "newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup"];
+const META_KEYS = ["tut", "newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -1053,7 +1056,7 @@ function blackhole() {
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
 const CRUNCH_KEYS = ["tut", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
-  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup"];
+  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1;
 const keepRingsNow = () => mlvl(DARK_UNLOCK_IDS[0]) > 0; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -1100,7 +1103,11 @@ function inflation() {
   sfx("crunch");
   markFirst("infl");
   countStat("infl");
-  resetUniverse({ dm: S.dm - inflDmCost(), infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1 });
+  // 時間の記録（p34-5）：前のインフレーションから（1回目は遊び始めてから）
+  const t = Math.round(Math.max(0, S.inflTime || 0)), cost = inflDmCost();
+  pushHist("infl", { no: S.inflations + 1, t, dm: safeNum(cost), g });
+  if (t > 0 && (!S.stats.best.inflCycle || t < S.stats.best.inflCycle)) S.stats.best.inflCycle = t;
+  resetUniverse({ dm: S.dm - cost, infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1, inflTime: 0 });
   toast(L(`インフレーション！ 宇宙が一気に膨らんだ。インフラトン +${g} e-fold`, `Inflation! The universe ballooned in an instant. +${g} e-fold of inflaton`));
   flash(true);
   save();
@@ -1591,7 +1598,7 @@ const SAVE_WORDS = [
   "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "birthLeft", "f_vortex", "f_scale", "f_birth",
   "f_glow", "f_rain", "f_cycle", "f_grand", "f_bloom", "alignStart",
   "dDark", "tut",
-  "inflations", "infl", "inflTotal", "iup", "hor", "flat", "mono",
+  "inflations", "infl", "inflTotal", "iup", "hor", "flat", "mono", "inflTime",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1844,6 +1851,7 @@ const HTML_EN = {
   "1回の周回で塵を大量に貯めて、質量を持っていると起こせる。全部リセットされて、宇宙の種が手に入る。": "Needs a huge amount of dust in a single run, plus mass in hand. Everything resets, and you get universe seeds.",
   "ビッグクランチを起こす": "Trigger the Big Crunch",
   "最近のビッグクランチ": "Recent Big Crunches",
+  "最近のインフレーション": "Recent inflations",
   "マイルストーン": "Milestones",
   "ガチャ": "Card draw",
   "法則": "Laws",
@@ -2133,7 +2141,7 @@ function renderInfl() {
   const dustOk = inflDustOk(), dmOk = S.dm >= inflDmCost();
   $("inDust").textContent = (dustOk ? "✓ " : "") + L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): best this run ${fmt(S.runPeak)}`);
   $("inDust").classList.toggle("ok", dustOk);
-  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(inflDmCost())} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す）`, `Pay ${fmt(inflDmCost())} dark matter: you have ${dmFmt(S.dm)} (the rest carries over)`);
+  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(inflDmCost())} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す。代金は起こすたびに2倍）`, `Pay ${fmt(inflDmCost())} dark matter: you have ${dmFmt(S.dm)} (the rest carries over; the cost doubles each time)`);
   $("inDm").classList.toggle("ok", dmOk);
   const n = (S.fused || []).length;
   $("inGain").textContent = L(`もらえるインフラトン：+${inflGain()} e-fold（4 ＋ 合成が${INFL_FUSES}つを超えた分。今 ${n}つ）`, `Inflaton you'll get: +${inflGain()} e-fold (4 + fusions past ${INFL_FUSES}; you have ${n})`);
@@ -2837,12 +2845,12 @@ const HELP = [
     trigger: () => inflOpen() && !S.choosing,
     card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
-<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質 ${fmt(inflDmCost())} を払う（モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
+<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質を払う（1回目は ${fmt(INFL_DM)}。起こすたびに2倍になる。モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
 <p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
 <p><b>インフラトン</b><br>数え方は e-fold。1回で 4 e-fold、合成が${INFL_FUSES}つを超えた分だけ増える（8つ全部なら 8 e-fold）。合成を集めるほど早く進む。</p>
 <p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフレーションの代金・暗黒物質・構造</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
-<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay ${fmt(inflDmCost())} dark matter (the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
+<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay dark matter (${fmt(INFL_DM)} the first time, doubling each time you trigger it; the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
 <p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
 <p><b>Inflaton</b><br>Counted in e-folds. Each inflation gives 4 e-fold, plus 1 for every fusion past ${INFL_FUSES} (8 e-fold with all 8). The more fusions you collect, the faster you go.</p>
 <p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflation cost, dark matter and structures</p>
@@ -3055,17 +3063,17 @@ function openStats() {
   const firstText = f => !f ? L("まだ", "Not yet") : f.old ? L("記録なし", "Not recorded") : `${fmtDur(f.play + f.away)}<br><span class="stat-sub">${L("うち開いていた", "open for")} ${fmtDur(f.play)}</span>`;
   // まだ出てきていないものは名前も数字も「？？？」（ネタバレしない）
   const seen = { bh: S.bhSeen || S.blackholes > 0 || S.crunches > 0, crunch: S.crunchSeen || S.crunches > 0,
-    align: (tot.aligns || 0) > 0 || S.crunches > 0, gacha: S.crunches > 0 };
+    align: (tot.aligns || 0) > 0 || S.crunches > 0, gacha: S.crunches > 0, infl: inflOpen() };
   const srow = (ok, k, v) => ok ? row(k, v) : row(L("？？？", "???"), L("？？？", "???"));
   $("helpBody").innerHTML = `
 <h3 class="stat-h">${L("遊んだ時間", "Time played")}</h3>
 <table class="stat-t">${row(L("開いていた時間", "Time open"), fmtDur(st.play))}${row(L("閉じていた時間（留守中）", "Time closed (away)"), fmtDur(st.away))}${row(L("合計", "Total"), fmtDur(st.play + st.away))}</table>
 <h3 class="stat-h">${L("回数", "Counts")}</h3>
-<table class="stat-t">${row(L("超新星", "Supernovas"), fmt(S.supernovas))}${srow(seen.bh, L("ブラックホール", "Black holes"), fmt(tot.bh || 0))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunches"), fmt(S.crunches || 0))}${srow(seen.align, L("直列", "Alignments"), fmt(tot.aligns || 0))}${row(L("流れ星をつかまえた", "Shooting stars caught"), fmt(S.starsCaught || 0))}${srow(seen.gacha, L("ガチャ", "Card draws"), fmt(tot.pulls || 0))}</table>
+<table class="stat-t">${row(L("超新星", "Supernovas"), fmt(S.supernovas))}${srow(seen.bh, L("ブラックホール", "Black holes"), fmt(tot.bh || 0))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunches"), fmt(S.crunches || 0))}${srow(seen.align, L("直列", "Alignments"), fmt(tot.aligns || 0))}${row(L("流れ星をつかまえた", "Shooting stars caught"), fmt(S.starsCaught || 0))}${srow(seen.gacha, L("ガチャ", "Card draws"), fmt(tot.pulls || 0))}${seen.infl ? row(L("インフレーション", "Inflations"), fmt(S.inflations || 0)) : ""}</table>
 <h3 class="stat-h">${L("初めて届いたとき", "First reached")}<span class="stat-sub">${L("（遊び始めてから）", " (since you started)")}</span></h3>
-<table class="stat-t">${row(L("超新星", "Supernova"), firstText(st.first.nova))}${srow(seen.bh, L("ブラックホール", "Black hole"), firstText(st.first.bh))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunch"), firstText(st.first.crunch))}</table>
+<table class="stat-t">${row(L("超新星", "Supernova"), firstText(st.first.nova))}${srow(seen.bh, L("ブラックホール", "Black hole"), firstText(st.first.bh))}${srow(seen.crunch, L("ビッグクランチ", "Big Crunch"), firstText(st.first.crunch))}${seen.infl ? row(L("インフレーション", "Inflation"), firstText(st.first.infl)) : ""}</table>
 <h3 class="stat-h">${L("一番の記録", "Best records")}</h3>
-<table class="stat-t">${row(L("超新星の毎分の星屑", "Supernova stardust per minute"), best.novaRate ? fmt(best.novaRate) : L("まだ", "Not yet"))}${srow(seen.bh, L("一番短いブラックホール周期", "Shortest black hole cycle"), best.bhCycle ? fmtDur(best.bhCycle) : L("まだ", "Not yet"))}</table>
+<table class="stat-t">${row(L("超新星の毎分の星屑", "Supernova stardust per minute"), best.novaRate ? fmt(best.novaRate) : L("まだ", "Not yet"))}${srow(seen.bh, L("一番短いブラックホール周期", "Shortest black hole cycle"), best.bhCycle ? fmtDur(best.bhCycle) : L("まだ", "Not yet"))}${seen.infl ? row(L("一番短いインフレーション", "Shortest inflation"), best.inflCycle ? fmtDur(best.inflCycle) : L("まだ", "Not yet")) + row(L("今の宇宙（前のインフレーションから）", "This universe (since the last inflation)"), fmtDur(Math.max(0, S.inflTime || 0))) : ""}</table>
 <p class="stat-note">${L("遊んだ時間と「初めて届いたとき」はバージョン4から、そのほかの回数と一番の記録はバージョン6から数えている。「記録なし」は記録を始める前に届いていたもの。「？？？」はまだ出てきていないもの。", "Time played and \"first reached\" are counted from version 4; other counts and best records from version 6. \"Not recorded\" means you got there before recording started. \"???\" means it hasn't appeared yet.")}</p>`;
   $("helpModal").hidden = false;
 }
@@ -3095,7 +3103,7 @@ const fmtDur = sec => {
   if (sec < 3600) return fmtTime(sec);
   return L(`${Math.floor(sec / 3600)}時間${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}分`, `${Math.floor(sec / 3600)}h ${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}m`);
 };
-const HIST_EMPTY = { nova: L("まだ記録がない。次の超新星から記録される", "Nothing yet. Recording starts with your next supernova"), bh: L("まだ記録がない。次のブラックホールから記録される", "Nothing yet. Recording starts with your next black hole"), crunch: L("まだ記録がない。次のビッグクランチから記録される", "Nothing yet. Recording starts with your next Big Crunch") };
+const HIST_EMPTY = { nova: L("まだ記録がない。次の超新星から記録される", "Nothing yet. Recording starts with your next supernova"), bh: L("まだ記録がない。次のブラックホールから記録される", "Nothing yet. Recording starts with your next black hole"), crunch: L("まだ記録がない。次のビッグクランチから記録される", "Nothing yet. Recording starts with your next Big Crunch"), infl: L("まだ記録がない。次のインフレーションから記録される（1回目は遊び始めてからの時間）", "Nothing yet. Recording starts with your next inflation (the first one counts from when you started playing)") };
 function histTable(kind) {
   const list = S.hist[kind] || [];
   if (!list.length) return `<p class="hist-empty">${HIST_EMPTY[kind]}</p>`;
@@ -3117,6 +3125,14 @@ function histTable(kind) {
   } else if (kind === "bh") {
     head = [L("回", "#"), L("時間", "Time"), L("超新星", "Novas"), L("質量", "Mass")];
     rows = list.map(e => tr([L(`${e.no}回目`, `#${e.no}`), fmtDur(e.t), L(`${e.novas}回`, `${e.novas}`), `+${fmt(e.g)}`]));
+  } else if (kind === "infl") {
+    head = [L("回", "#"), L("時間", "Time"), L("暗黒物質", "Dark matter"), L("インフラトン", "Inflaton")];
+    rows = list.map(e => tr([L(`${e.no}回目`, `#${e.no}`), fmtDur(e.t), `−${fmt(e.dm)}`, `+${e.g}`]));
+    // 平均は2回目から（1回目は遊び始めてからの時間なので混ぜない）
+    const later = list.filter(e => e.no > 1), avg = later.length ? later.reduce((a, e) => a + e.t, 0) / later.length : 0;
+    foot = later.length >= 2
+      ? L(`2回目からの${later.length}回の平均：${fmtDur(avg)}。時間は前のインフレーションから（1回目は遊び始めてから）`, `Average of ${later.length} (from the 2nd on): ${fmtDur(avg)}. Time counts from the previous inflation (the first from when you started playing)`)
+      : L("時間は前のインフレーションから（1回目は遊び始めてから）", "Time counts from the previous inflation (the first from when you started playing)");
   } else {
     head = [L("回", "#"), L("時間", "Time"), L("ブラックホール", "Black holes"), L("宇宙の種", "Seeds")];
     rows = list.map(e => tr([L(`${e.no}回目`, `#${e.no}`), fmtDur(e.t), L(`${e.bhs}回`, `${e.bhs}`), `+${fmt(e.g)}`]));
@@ -3124,9 +3140,9 @@ function histTable(kind) {
   return `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
     + (foot ? `<p class="hist-foot">${foot}</p>` : "");
 }
-const histShown = { nova: -1, bh: -1, crunch: -1 };
+const histShown = { nova: -1, bh: -1, crunch: -1, infl: -1 };
 function renderHist(force) {
-  ["nova", "bh", "crunch"].forEach(k => {
+  ["nova", "bh", "crunch", "infl"].forEach(k => {
     const d = $(k + "Hist");
     if (!d || !d.open) return;
     if (!force && histShown[k] === histVer) return;
@@ -3134,7 +3150,7 @@ function renderHist(force) {
     $(k + "HistBody").innerHTML = histTable(k);
   });
 }
-["nova", "bh", "crunch"].forEach(k => $(k + "Hist").addEventListener("toggle", () => renderHist(true)));
+["nova", "bh", "crunch", "infl"].forEach(k => $(k + "Hist").addEventListener("toggle", () => renderHist(true)));
 
 // ブラックホールのゲージに節目の印と、次に出てくるもの
 let cycleMsBuilt = false;
