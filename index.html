@@ -108,7 +108,13 @@ body {
   line-height: 1.1;
 }
 .dust-unit { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
-.dust-rate { color: var(--muted); font-size: 13px; text-align: right; }
+/* 塵の桁数で右側の幅が変わって折り返しが変わらないように、右側の幅を固定する。直列・彗星の札は塵の下に1つずつ並べる */
+.top-left { flex: 1 1 auto; min-width: 0; }
+.top-dust { white-space: nowrap; }
+.top-chips { display: flex; flex-direction: column; align-items: flex-start; }
+.top-chips .align-chip { margin: 4px 0 0; }
+@media (max-width: 350px) { .dust-amount { font-size: 28px; } }
+.dust-rate { color: var(--muted); font-size: 13px; text-align: right; flex: 0 0 42%; min-width: 0; }
 .stardust-chip { color: var(--nova); font-weight: 600; }
 
 /* 宇宙ビジュアル */
@@ -931,10 +937,12 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="layout">
 <div class="col-left">
 <header class="top">
-  <div>
-    <span class="dust-amount num" id="dust">10</span><span class="dust-unit">塵</span>
-    <span class="align-chip num" id="alignChip" hidden></span>
-    <span class="align-chip comet-chip num" id="cometChip" hidden></span>
+  <div class="top-left">
+    <div class="top-dust"><span class="dust-amount num" id="dust">10</span><span class="dust-unit">塵</span></div>
+    <div class="top-chips">
+      <span class="align-chip num" id="alignChip" hidden></span>
+      <span class="align-chip comet-chip num" id="cometChip" hidden></span>
+    </div>
   </div>
   <div class="dust-rate">
     <div class="num" id="rate">毎秒 0</div>
@@ -1170,6 +1178,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=17"></script>
+<script src="game.js?v=17-1"></script>
 </body>
 </html>

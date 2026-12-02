@@ -108,7 +108,13 @@ body {
   line-height: 1.1;
 }
 .dust-unit { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
-.dust-rate { color: var(--muted); font-size: 13px; text-align: right; }
+/* 塵の桁数で右側の幅が変わって折り返しが変わらないように、右側の幅を固定する。直列・彗星の札は塵の下に1つずつ並べる */
+.top-left { flex: 1 1 auto; min-width: 0; }
+.top-dust { white-space: nowrap; }
+.top-chips { display: flex; flex-direction: column; align-items: flex-start; }
+.top-chips .align-chip { margin: 4px 0 0; }
+@media (max-width: 350px) { .dust-amount { font-size: 28px; } }
+.dust-rate { color: var(--muted); font-size: 13px; text-align: right; flex: 0 0 42%; min-width: 0; }
 .stardust-chip { color: var(--nova); font-weight: 600; }
 
 /* 宇宙ビジュアル */
@@ -893,7 +899,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p34-2（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p34-3（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -988,10 +994,12 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="layout">
 <div class="col-left">
 <header class="top">
-  <div>
-    <span class="dust-amount num" id="dust">10</span><span class="dust-unit">塵</span>
-    <span class="align-chip num" id="alignChip" hidden></span>
-    <span class="align-chip comet-chip num" id="cometChip" hidden></span>
+  <div class="top-left">
+    <div class="top-dust"><span class="dust-amount num" id="dust">10</span><span class="dust-unit">塵</span></div>
+    <div class="top-chips">
+      <span class="align-chip num" id="alignChip" hidden></span>
+      <span class="align-chip comet-chip num" id="cometChip" hidden></span>
+    </div>
   </div>
   <div class="dust-rate">
     <div class="num" id="rate">毎秒 0</div>
@@ -1234,7 +1242,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p34-2"></script>
+<script src="game.js?v=p34-3"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1254,6 +1262,7 @@ const PROTO_SFX = [
   ["showerStart", "流星群が始まる", ""],
   ["showerCatch", "流星群でつかまえる", "5回ぶん続けて", "seq"],
   ["discover", "図鑑に記録", "観測したとき"],
+  ["tap", "宇宙をタップ", "図鑑に記録しなかったとき（音は毎回少し変わる）"],
   ["ufo", "UFOが来た", ""],
   ["probe", "探査機が来た", ""],
   ["pull", "ガチャ（コモン）", "", "c"],

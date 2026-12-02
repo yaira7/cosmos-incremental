@@ -29,6 +29,9 @@ const CHANGELOG = [
     L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\""),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
+   ], fixes: [
+    L("直列・彗星の札が、塵の桁数によって塵の横に出たり下に出たりして、表示がガタガタ動いていたのを直した。札はいつも塵の下に出る", "Fixed the alignment/comet badges jumping between beside and below the dust count as its digits changed. The badges now always sit below the dust"),
+    L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
   ] },
   { v: 16, date: "12/1", items: [
     L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
@@ -3784,10 +3787,11 @@ const SFX = {
     fan.forEach((k, i) => tone(note(k + 3), { t0: 0.32 + i * 0.08, dur: 0.25, type: "square", vol: 0.05 }));
     if (rar === "e") noise({ t0: 0.3, f: 6000, high: true, dur: 1, vol: 0.06 });
   },
+  tap:        () => tone(note(7 + Math.floor(Math.random() * 5)), { dur: 0.12, vol: 0.05 }), // 宇宙をタップしたとき（高いドレミソラから1つ・小さめ）
   equip:      () => { noise({ f: 3000, high: true, dur: 0.04, vol: 0.12 }); tone(1500, { t0: 0.03, dur: 0.04, type: "square", vol: 0.04 }); },
 };
 // 同じ音が続けて鳴りすぎないように、音ごとに最短の間隔を決める（ミリ秒）
-const SFX_GAP = { buy: 45, milestone: 120, novaAuto: 1500, starAppear: 500, showerCatch: 60, align: 1000 };
+const SFX_GAP = { tap: 50, buy: 45, milestone: 120, novaAuto: 1500, starAppear: 500, showerCatch: 60, align: 1000 };
 const sfxAt = {};
 function sfx(name, arg) {
   if (!sound.on || document.hidden) return;
@@ -4001,6 +4005,7 @@ $("universe").addEventListener("click", e => {
   const cands = OBS.filter(o => o.where && o.on() && ((o.where === "remnant" && onRemnant) || (!onRemnant && (o.where === "any" || (o.where === "center" && onCenter)))));
   const pick = cands.find(o => !obsHas(o.id));
   obsTap = { x: px, y: py, at: performance.now(), hit: !!pick };
+  if (!pick) sfx("tap"); // 新しく記録したときは図鑑の音が鳴るので、それ以外のとき
   if (pick) {
     obsRecord(pick.id);
     queueObs(pick.id);
