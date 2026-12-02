@@ -31,6 +31,8 @@ const CHANGELOG = [
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
     L("直列・彗星の札が、塵の桁数によって塵の横に出たり下に出たりして、表示がガタガタ動いていたのを直した。札はいつも塵の下に出る", "Fixed the alignment/comet badges jumping between beside and below the dust count as its digits changed. The badges now always sit below the dust"),
+    L("なごりの宇宙で残るものを「岩〜銀河」から「岩と惑星」に変えた。恒星が残ると、超新星のすぐあとにまた超新星を起こせて、自動超新星が止まらなくなっていた", "Lingering Universe now keeps rocks and planets instead of rocks to galaxies. Keeping stars let you go supernova again right away, so auto-supernova kept chaining"),
+    L("超新星の「？」に、今起こしたときの星屑の内訳（段階・恒星の記憶・外側の円盤・法則）を出すようにした", "The Supernova \"?\" now shows a breakdown of the stardust you'd get right now (stage, Stellar Memory, outer disk, laws)"),
     L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
   ] },
   { v: 16, date: "12/1", items: [
@@ -411,7 +413,7 @@ const LAWS = [
   { id: "cometu",   rar: "r", name: L("彗星の宇宙", "Comet Universe"), good: lv => L(`彗星になる確率 ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`, `Comet chance ${Math.round(COMET_CHANCE * 100)}% → ${40 + 10 * lv}%`), bad: L("流れ星が出る間隔 ×1.5", "Time between shooting stars ×1.5") },
   { id: "earlyneb", rar: "r", name: L("早い星雲", "Early Nebula"), good: lv => L(`星雲が周期の最初から出てくる。星雲の産出 ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`, `Nebulas appear from the start of each cycle. Nebula production ×${(1 + 0.5 * (lv - 1)).toFixed(1)}`), bad: L("ブラックホールに必要な星屑 ×1.5", "Stardust needed for a black hole ×1.5") },
   { id: "alignu",   rar: "e", name: L("直列の宇宙", "Aligned Universe"), good: lv => L(`直列中に起こした超新星の星屑 ×${2 + lv}`, `Stardust from supernovas during alignments ×${2 + lv}`), bad: L("直列していないとき、円盤の効果がない", "Disks do nothing outside alignments") },
-  { id: "remnant",  rar: "e", name: L("なごりの宇宙", "Lingering Universe"), good: lv => L(`超新星爆発を起こしても、物質（岩〜銀河）が${5 + 5 * lv}%残る`, `${5 + 5 * lv}% of your matter (rocks to galaxies) remains after a supernova`), bad: L("超新星の星屑 ×0.5", "Supernova stardust ×0.5") },
+  { id: "remnant",  rar: "e", name: L("なごりの宇宙", "Lingering Universe"), good: lv => L(`超新星爆発を起こしても、岩と惑星が${5 + 5 * lv}%残る`, `${5 + 5 * lv}% of your rocks and planets remain after a supernova`), bad: L("超新星の星屑 ×0.5", "Supernova stardust ×0.5") },
 ];
 const lawById = id => LAWS.find(l => l.id === id);
 // 装備している法則のレベル（装備していなければ0）
@@ -889,7 +891,7 @@ const snGain = () => Math.max(snBase() > 0 ? 1 : 0, Math.floor(snExpected())); /
 // 表示用：端数があるときは「3〜4」のように幅で出す
 const snGainText = () => {
   const x = snExpected(), lo = Math.floor(x), hi = Math.ceil(x);
-  return lo === hi ? fmt(lo) : `${fmt(lo)}〜${fmt(hi)}`;
+  return fmt(lo) === fmt(hi) ? fmt(lo) : L(`${fmt(lo)}〜${fmt(hi)}`, `${fmt(lo)}–${fmt(hi)}`); // 大きい数で「6.68e3〜6.68e3」にならないように
 };
 // 実際にもらえる量：端数の分は確率で+1（2.5なら半々で2か3）
 const rollGain = () => {
@@ -995,10 +997,11 @@ function supernova(silent, auto) {
   S.afterglow = glowLen;
   S.afterglowMax = glowLen;
   if (law("f_birth")) S.birthLeft = 30 + 10 * law("f_birth"); // 星の産声
-  // なごりの宇宙：物質の一部が残る（買った数は0に戻るので、値段は安いまま）
+  // なごりの宇宙：岩と惑星の一部が残る（買った数は0に戻るので、値段は安いまま）。
+  // 恒星・銀河まで残すと、超新星のすぐあとにまた超新星を起こせて連鎖してしまうので（17-1）、岩と惑星だけ
   if (law("remnant")) {
     const keepRate = (5 + 5 * law("remnant")) / 100;
-    for (let i = 0; i < 4; i++) S.amt[i] = Math.max(S.amt[i], Math.floor(prevAmt[i] * keepRate));
+    for (let i = 0; i < 2; i++) S.amt[i] = Math.max(S.amt[i], Math.floor(prevAmt[i] * keepRate));
   }
   reheat(); // 再加熱（インフレーション）
   if (!silent && !auto) { flash(); save(); }
@@ -2968,6 +2971,27 @@ function openNote(id) {
   $("noteClose").textContent = L("閉じる", "Close");
   $("noteModal").hidden = false;
 }
+// 超新星の「？」の上に、今起こしたときの星屑の内訳を出す（数字をタップしたときと同じ箱）
+function snBreakHtml() {
+  const base = snBase();
+  if (!base) return L(`<p class="num-focus"><b>今起こしたときの星屑</b><br>まだ起こせない（恒星 ${fmt(snReq())} 個で段階1）</p>`,
+    `<p class="num-focus"><b>Stardust if you go now</b><br>Not yet (stage 1 at ${fmt(snReq())} stars)</p>`);
+  const nm = id => (lawById(id) || FUSES.find(x => x.id === id) || { name: id }).name;
+  const parts = [L(`段階 ${base}（恒星 ${fmt(Math.floor(S.amt[2]))}）`, `stage ${base} (${fmt(Math.floor(S.amt[2]))} stars)`)];
+  const mem = memMultAt(lvl("memory"));
+  if (mem !== 1) parts.push(L(`恒星の記憶 ×${+mem.toFixed(2)}`, `Stellar Memory ×${+mem.toFixed(2)}`));
+  const rm = ringMult(2);
+  if (rm !== 1) parts.push(`${RINGS[2].name} ×${fmt(rm, true)}`);
+  const lw = [];
+  if (law("young")) lw.push(`${nm("young")} ×${+(2 + law("young")).toFixed(2)}`);
+  if (law("remnant")) lw.push(`${nm("remnant")} ×0.5`);
+  if (law("alignu") && aligned()) lw.push(`${nm("alignu")} ×${+(2 + law("alignu")).toFixed(2)}`);
+  if (cycleSn() !== 1) lw.push(`${nm("f_cycle")} ×${+cycleSn().toFixed(2)}`);
+  if (lw.length) parts.push(L(`法則 ×${+lawSnGain().toFixed(2)}（${lw.join("・")}）`, `laws ×${+lawSnGain().toFixed(2)} (${lw.join(", ")})`));
+  const comet = S.cometBoost > 0 ? L(`<br>彗星 ×2（あと${S.cometBoost}回）`, `<br>Comet ×2 (${S.cometBoost} left)`) : "";
+  return L(`<p class="num-focus"><b>今起こしたときの星屑 +${snGainText()}</b><br>内訳 ${parts.join(" × ")}${comet}</p>`,
+    `<p class="num-focus"><b>Stardust if you go now: +${snGainText()}</b><br>${parts.join(" × ")}${comet}</p>`);
+}
 function openHelp(id, asCard) {
   const h = helpById(id);
   if (!h) return;
@@ -2975,7 +2999,7 @@ function openHelp(id, asCard) {
   $("helpTitle").textContent = h.title;
   $("helpCard").hidden = !asCard;
   $("helpCard").textContent = asCard ? h.card : "";
-  $("helpBody").innerHTML = h.body;
+  $("helpBody").innerHTML = (id === "nova" && S.novaSeen ? snBreakHtml() : "") + h.body;
   $("helpBody").hidden = !!asCard;
   $("helpMore").hidden = !asCard;
   $("helpBack").hidden = !helpFromGuide;
