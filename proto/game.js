@@ -34,7 +34,7 @@ const CHANGELOG = [
     L("なごりの宇宙で残るものを「岩〜銀河」から「岩と惑星」に変えた。恒星が残ると、超新星のすぐあとにまた超新星を起こせて、自動超新星が止まらなくなっていた", "Lingering Universe now keeps rocks and planets instead of rocks to galaxies. Keeping stars let you go supernova again right away, so auto-supernova kept chaining"),
     L("超新星の「？」に、今起こしたときの星屑の内訳（段階・恒星の記憶・外側の円盤・法則）を出すようにした", "The Supernova \"?\" now shows a breakdown of the stardust you'd get right now (stage, Stellar Memory, outer disk, laws)"),
     L("設定をタブの帯の右端の歯車ボタンにした。物質 ⇄ 暗黒の切り替えは、物質側では右端、暗黒側では左端に出る。タブが多くて横にスクロールしても、歯車と切り替えはいつも見える", "Settings is now a gear button at the right end of the tab bar. The Matter ⇄ Dark switch sits at the right end on the matter side and the left end on the dark side. Both stay visible even when the tabs scroll sideways"),
-    L("暗黒物質の強化に「まとめて強化」を追加（一番安い強化から順に、買えるだけ買う）", "Added \"Buy all\" for dark matter upgrades (buys as many as you can, cheapest first)"),
+    L("暗黒タブの構造に「まとめて作る」を追加（解放してある構造を、それぞれ作れるだけ作る）", "Added \"Build all\" for dark structures (builds as many of each unlocked structure as you can)"),
     L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
   ] },
   { v: 16, date: "12/1", items: [
@@ -1831,7 +1831,7 @@ const HTML_EN = {
   "物質": "Matter",
   "？？？": "???",
   "設定": "Settings",
-  "まとめて強化": "Buy all",
+  "まとめて作る": "Build all",
   "？": "?",
   "＋": "+",
   "自動形成 ON": "Auto-form ON",
@@ -2092,23 +2092,25 @@ function buildDarkUI() {
 }
 let respecArmedAt = -1e9; // 振り直しは2回押し（1回目で確認の文に変わる）
 $("dkFuseBtn").addEventListener("click", () => { buyFuseOpen(); render(); });
-// まとめて強化：そのとき一番安い強化から1つずつ、買えるだけ買う（どれかを買うとほかも値上がりするので、安い順に買うとレベルがそろう）
-function buyDupAll() {
+// 構造をまとめて作る：解放してある構造を、それぞれ作れるだけ作る（構造ごとに代償の物質が違うので、順番は関係ない）
+function buildDarkAll() {
   if (!darkOpen()) return 0;
   let n = 0;
-  for (let guard = 0; guard < 5000; guard++) {
-    let best = null, bc = Infinity;
-    for (const u of DUPGRADES) { const c = dupCost(u.id); if (c < bc) { bc = c; best = u.id; } }
-    if (!best || S.dm < bc) break;
-    S.dm -= bc;
-    S.dmSpent = (S.dmSpent || 0) + bc;
-    S.dup[best] = dlvl(best) + 1;
-    n++;
-  }
-  if (n) { sfx("shop"); toast(L(`暗黒物質の強化を${n}回まとめて買った`, `Bought ${n} dark matter ${n === 1 ? "upgrade" : "upgrades"}`)); save(); }
+  DARK.forEach((d, k) => {
+    if (!darkUnlocked(k)) return;
+    const m = darkMax(k);
+    if (m <= 0) return;
+    const c = darkBulk(k, m);
+    if (!(S.amt[d.from] >= c)) return;
+    S.amt[d.from] -= c;
+    S.dkN[k] = dkN(k) + m;
+    n += m;
+  });
+  if (n) { sfx("buy"); toast(L(`構造を${n}個まとめて作った`, `Built ${n} ${n === 1 ? "structure" : "structures"}`)); save(); }
   return n;
 }
-$("dkBuyAll").addEventListener("click", () => { buyDupAll(); render(); });
+const canBuildDarkAny = () => DARK.some((d, k) => darkUnlocked(k) && darkMax(k) > 0);
+$("dkBuildAll").addEventListener("click", () => { buildDarkAll(); render(); });
 // ===== インフレーションタブ（p34） =====
 let inflArmedAt = -1e9; // 起こすのは2回押し（1回目で確認の文に変わる）
 const inflEls = {};
@@ -2313,7 +2315,7 @@ function renderDark() {
     el.cost.textContent = L(`${dmFmt(c)} 暗黒物質`, `${dmFmt(c)} dark matter`);
     el.btn.disabled = S.dm < c;
   });
-  $("dkBuyAll").disabled = !DUPGRADES.some(u => S.dm >= dupCost(u.id));
+  $("dkBuildAll").disabled = !canBuildDarkAny();
   const rb = $("dkRespec");
   const armed = performance.now() - respecArmedAt < 4000;
   rb.disabled = !(S.dmSpent > 0);
