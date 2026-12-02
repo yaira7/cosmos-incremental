@@ -26,6 +26,7 @@ const CHANGELOG = [
     L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
     L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
+    L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
     L("暗黒の収穫：インフレーションのタブが開いたあとは、超新星で消える構造が、5分ぶんの暗黒物質になる（超新星タブに「暗黒物質 +◯（収穫）」と出る）。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Dark harvest: once the Inflation tab is open, structures cleared by a supernova turn into 5 minutes' worth of dark matter (the Supernova tab shows \"+X dark matter (harvest)\"). Once you reach 1e300 dust, that requirement stays met until your next inflation"),
     L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える。暗黒物質の代金は起こすたびに2倍。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\". The dark matter cost doubles each time. How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
@@ -332,7 +333,7 @@ const seedGainFor = peak => peak >= CRUNCH_REQ ? 3 + Math.floor((Math.log10(peak
 // ※大きくなる数字にかかる効果は mult()・rOf() を通す（あとで break_infinity にするとき、直す場所をばらけさせないため）
 const INFL_FUSES = 4;        // 合成をこれだけ済ませるとタブが開く（全8レシピの半分）
 const INFL_DUST = 1e300;     // 1回の周回で塵がここに届いていること（宇宙の限界）
-const INFL_DM = 1e6;         // 起こすときに払う暗黒物質（残りは持ち越す）
+const INFL_DM = 5e9;         // 起こすときに払う暗黒物質（残りは持ち越す）。p35 で入れ子にして暗黒物質が増えたので 1e6 → 5e9（仮）
 const INFL_COSTS = [2, 3, 4, 5, 6]; // 各系統の1〜5段目の値段（e-fold）。3系統全部で60＝史実の60 e-fold
 const INFL_START_DUST = 50;  // 地平線4段目：ブラックホール・ビッグクランチのあと、星屑をこれだけ持って始まる
 const INFL_LINES = [
@@ -382,7 +383,7 @@ const INFL_DM_GROW = 2;       // 代金は起こすたびに ×2（p34-6 で ×1
 const HARVEST_SEC = 300;
 const harvestOn = () => inflOpen() && darkOpen();
 // dk：消える構造の数（構造ごと）。倍率は今の値（強化・クランチ回数は超新星で変わらない）
-const harvestFor = dk => DARK.reduce((s, d, k) => s + (dk[k] || 0) * d.dm, 0) * darkCrunchMult() * darkDense() * inflDmMult() * HARVEST_SEC;
+const harvestFor = dk => dmBaseFor(dk) * dmMults() * HARVEST_SEC;
 const harvestNow = () => harvestOn() ? harvestFor(DARK.map((d, k) => dkN(k) - Math.floor(dkN(k) * inflKeepDark()))) : 0;
 function inflDmCost() { const m = ilv("mono"); return INFL_DM * Math.pow(INFL_DM_GROW, S.inflations || 0) * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // 起こすたびに ×2（Yaira の A 案）。モノポール1段目 −20%・5段目 半分
 function inflKeepDark() { return ilv("mono") >= 3 ? 0.5 : 0; } // モノポール3段目：超新星のあと構造が半分残る
@@ -465,32 +466,32 @@ const lawNoAuto  = () => law("silent") > 0; // 静かな宇宙（16-2から：�
 // 合成カードのレベルは、材料の2枚のうち低いほうのレベル。材料のカードと同時には組み込めない。
 // 見つけていないレシピは「？？？」とヒントの一文だけ。材料のカードを組み込んだ宇宙を作ると、そのカードが鍵だとわかる
 const FUSE_REQ = 1e60;
-const FUSE_OPEN_COST = 3000;    // 合成の解放（暗黒物質）
+const FUSE_OPEN_COST = 6e5;     // 合成の解放（暗黒物質）。p35 で 3000 → 60万（仮）
 // 合成の値段（暗黒物質）はレシピごと。目標が高いレシピほど高い（p31。前は「合成した回数」で ×4 ずつ上がっていて、8レシピだと最後が8000万を超えた）
 const FUSES = [
-  { id: "f_vortex", cost: 5000, a: "spin", b: "meteor", goal: 1e70, name: L("流星の渦", "Meteor Vortex"),
+  { id: "f_vortex", cost: 1e6, a: "spin", b: "meteor", goal: 1e70, name: L("流星の渦", "Meteor Vortex"),
     hint: L("回るものと、降ってくるもの。", "Things that spin, and things that fall."),
     good: lv => L(`流れ星を拾うたびに、降着円盤が${2 + 2 * lv}刻ぶん進む。流れ星が出る間隔 ×0.85`, `Each shooting star you catch moves the accretion disks forward ${2 + 2 * lv} ticks. Time between shooting stars ×0.85`) },
-  { id: "f_scale", cost: 20000, a: "cheap", b: "heavy", goal: 1e90, name: L("釣り合う天秤", "Balanced Scales"),
+  { id: "f_scale", cost: 6e6, a: "cheap", b: "heavy", goal: 1e90, name: L("釣り合う天秤", "Balanced Scales"),
     hint: L("重さの代償は、安さで払える。", "The price of weight can be paid in cheapness."),
     good: lv => L(`節目の倍率 ×${(1.2 + 0.1 * lv).toFixed(1)}。越えた節目1つごとに値上がり幅 −1%（最大 −${5 + 5 * lv}%）`, `Milestone multiplier ×${(1.2 + 0.1 * lv).toFixed(1)}. Price growth −1% for each milestone passed (up to −${5 + 5 * lv}%)`) },
-  { id: "f_birth", cost: 80000, a: "young", b: "light", goal: 1e110, name: L("星の産声", "First Cry of Stars"),
+  { id: "f_birth", cost: 4e7, a: "young", b: "light", goal: 1e110, name: L("星の産声", "First Cry of Stars"),
     hint: L("若い宇宙では、光も急いで生まれてくる。", "In a young universe, even light hurries to be born."),
     good: lv => L(`超新星爆発のあと${30 + 10 * lv}秒間、物質（岩〜星雲）の産出 ×${4 + lv}`, `For ${30 + 10 * lv} seconds after a supernova, matter (rocks to nebulas) production ×${4 + lv}`) },
   // ここから下はp30で追加
-  { id: "f_glow", cost: 150000, a: "dense", b: "bright", goal: 1e120, name: L("光る塵雲", "Glowing Dust Cloud"),
+  { id: "f_glow", cost: 1.2e8, a: "dense", b: "bright", goal: 1e120, name: L("光る塵雲", "Glowing Dust Cloud"),
     hint: L("塵と星雲は、もとをたどれば同じもの。", "Dust and nebulas are, at their root, the same thing."),
     good: lv => L(`塵の産出 ×${1 + lv}。さらに星雲の数で ×log10(星雲+1)（最低 ×1）`, `Dust production ×${1 + lv}, and ×log10(nebulas+1) more (at least ×1)`) },
-  { id: "f_rain", cost: 200000, a: "cometu", b: "meteor", goal: 1e125, name: L("彗星の雨", "Comet Rain"),
+  { id: "f_rain", cost: 2e8, a: "cometu", b: "meteor", goal: 1e125, name: L("彗星の雨", "Comet Rain"),
     hint: L("流れ星の夜に、彗星はよく似合う。", "Comets suit a night of shooting stars."),
     good: lv => L(`彗星になる確率 +20%。彗星をつかまえると、星屑 ×2 と流星群の両方が起きる`, `Comet chance +20%. Catching a comet gives both stardust ×2 and a meteor shower`) },
-  { id: "f_cycle", cost: 300000, a: "young", b: "remnant", goal: 1e130, name: L("めぐる宇宙", "Cycling Universe"),
+  { id: "f_cycle", cost: 4.5e8, a: "young", b: "remnant", goal: 1e130, name: L("めぐる宇宙", "Cycling Universe"),
     hint: L("生まれたばかりの宇宙と、終わりを惜しむ宇宙。", "A newborn universe, and one reluctant to end."),
     good: lv => L(`ブラックホールの周期の中で超新星を起こすたびに、次からの超新星の星屑 +5%（最大 +${50 + 25 * lv}%。ブラックホールで0に戻る）`, `Each supernova in a black hole cycle gives +5% stardust to the following ones (up to +${50 + 25 * lv}%. Resets on a black hole)`) },
-  { id: "f_grand", cost: 500000, a: "longal", b: "sync", goal: 1e140, name: L("大直列", "Grand Alignment"),
+  { id: "f_grand", cost: 1e9, a: "longal", b: "sync", goal: 1e140, name: L("大直列", "Grand Alignment"),
     hint: L("長く、そしてぴたりとそろう。", "Long, and perfectly in line."),
     good: lv => L(`直列のあいだ、1刻ごとに直列の倍率 +${0.5 + 0.25 * lv}（直列が終わると戻る）`, `During an alignment, the alignment multiplier rises +${0.5 + 0.25 * lv} each tick (back to normal when it ends)`) },
-  { id: "f_bloom", cost: 800000, a: "earlyneb", b: "bright", goal: 1e150, name: L("早咲きの星雲", "Early-Blooming Nebula"),
+  { id: "f_bloom", cost: 2.4e9, a: "earlyneb", b: "bright", goal: 1e150, name: L("早咲きの星雲", "Early-Blooming Nebula"),
     hint: L("星雲は、待たずに咲く。", "Nebulas bloom without waiting."),
     good: lv => L(`星雲の産出 ×${3 + lv}。星雲の値上がり幅 −20%`, `Nebula production ×${3 + lv}. Nebula price growth −20%`) },
 ];
@@ -561,18 +562,22 @@ function doFuse(id) {
 // at = 何回目のビッグクランチから作れるか / from = 代償にする物質（TIERS の何番目か）
 // base・r = n個目の値段は base × r^n（代償の物質の個数）/ dm = 1つが毎秒生む暗黒物質
 const DARK_AT = 2;
+const DARK_R = 1.1;      // 構造の値段は1つごとに ×1.1（p35）
+const NEST_C = 0.01;     // 入れ子：上の構造1つごとに、すぐ下の構造の効果 +1%（その上の構造で強まる）
 const DARK = [
   // at の回数のビッグクランチのあと、質量ショップに「暗黒の解放」が並ぶ（mass の質量で買う。買ったらずっと残る）
   // 上り幅を小さめにして、粘っている間はこまめに作れるようにしている（そのぶん1つが生む暗黒物質は少なめ）
-  { id: "belt",     name: L("小惑星帯", "Asteroid Belt"), from: 0, base: 1e9,  r: 4,   dm: 0.01,  up: "dAlign", at: 2, mass: 8 },
-  { id: "system",   name: L("惑星系", "Planetary System"), from: 1, base: 1e6,  r: 4,   dm: 0.025, up: "dDisk",  at: 3, mass: 10 },
-  { id: "cluster",  name: L("星団", "Star Cluster"), from: 2, base: 3000, r: 2,   dm: 0.025, up: "dGrav",  at: 4, mass: 12 },
-  { id: "gcluster", name: L("銀河団", "Galaxy Cluster"), from: 3, base: 20,   r: 1.2, dm: 0.1,   up: null,     at: 5, mass: 15 },
+  // p35 入れ子：暗黒物質を生むのは小惑星帯だけ。惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。
+  // 値段の上り幅は全部 DARK_R（前は 4・4・2・1.2 で、数百個で止まっていた）。synR は前の上り幅（相性の強さを前と同じに保つため）
+  { id: "belt",     name: L("小惑星帯", "Asteroid Belt"), from: 0, base: 1e9,  r: DARK_R, synR: 4, dm: 0.01, up: "dAlign", at: 2, mass: 8 },
+  { id: "system",   name: L("惑星系", "Planetary System"), from: 1, base: 1e6,  r: DARK_R, synR: 4, up: "dDisk",  at: 3, mass: 10 },
+  { id: "cluster",  name: L("星団", "Star Cluster"), from: 2, base: 3000, r: DARK_R, synR: 2, up: "dGrav",  at: 4, mass: 12 },
+  { id: "gcluster", name: L("銀河団", "Galaxy Cluster"), from: 3, base: 20,   r: DARK_R, up: null,     at: 5, mass: 15 },
 ];
 const DARK_SYN = 0.08;   // 相性のいい構造1つごとに、強化の効果 +8%
-const DUP_BASE = 20;      // 暗黒物質の強化の最初の値段
-const DUP_R = 1.35;       // 1レベル上げるごとに値段 ×1.35（安く・小さく・たくさん買えるように）
-const DUP_CROSS = 1.04;   // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.04
+const DUP_BASE = 5;       // 暗黒物質の強化の最初の値段（p35：入れ子で暗黒物質が桁で増えるので、値段の伸びを大きくした。数字は仮）
+const DUP_R = 1.88;       // 1レベル上げるごとに値段 ×1.88（前は ×1.35）
+const DUP_CROSS = 1.086;  // ほかの強化を1レベル上げるごとに、この強化の値段 ×1.086（前は ×1.04）
 const DARK_REFUND = 0.8; // 振り直すと、使った暗黒物質のこの割合が戻る
 // per = 1レベルあたりの効果（相性の構造で増える）
 const DUPGRADES = [
@@ -616,14 +621,22 @@ const darkMax = k => {
 };
 // ビッグクランチの回数で暗黒物質が増える（2回で×1、5回で×2、10回で×3。だんだん伸びにくい）
 const darkCrunchMult = () => Math.sqrt(Math.max(1, (S.crunches || 0) - 1));
-const dmBase = k => dkN(k) * DARK[k].dm;   // 構造ごとの暗黒物質（倍率の前）
+// 入れ子の倍率（p35）：nestMult(k, dk) は構造 k が下の構造に掛ける倍率。銀河団から順に 1 + NEST_C × 個数 × （上の倍率）
+const nestMult = (k, dk = S.dkN || []) => { let m = 1; for (let j = DARK.length - 1; j >= k; j--) m = 1 + NEST_C * (dk[j] || 0) * m; return m; };
+const dmBaseFor = dk => (dk[0] || 0) * DARK[0].dm * nestMult(1, dk); // 倍率（クランチ・強化）の前
+const dmBase = () => dmBaseFor(S.dkN || []);
 const darkDense = () => 1 + dupVal("dDark"); // 暗黒を濃くする
-const dmRate = () => darkOpen() ? DARK.reduce((s, d, k) => s + dmBase(k), 0) * darkCrunchMult() * darkDense() * inflDmMult() : 0; // モノポール2段目で ×2
+const dmMults = () => darkCrunchMult() * darkDense() * inflDmMult();
+const dmRate = () => darkOpen() ? dmBase() * dmMults() : 0; // モノポール2段目で ×2
 const dupSynK = id => DARK.findIndex(d => d.up === id);
 // 相性は25個までは1つ +8%。そこから先は√でゆっくり増える（何百個も作ると重力が節目の数だけ掛け算されて爆発したため。15-1）
 const DARK_SYN_SOFT = 25;
 const synCount = n => n <= DARK_SYN_SOFT ? n : Math.sqrt(n * DARK_SYN_SOFT);
-const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + (DARK_SYN + inflSyn()) * synCount(dkN(k)); }; // モノポール4段目で +4%
+// 相性は「前の値段の上り幅で数えたら何個ぶんか」に直して数える（p35：値段が安くなって個数が増えても、相性の強さは前と同じ）
+const synEq = k => dkN(k) * Math.log(DARK_R) / Math.log(DARK[k].synR);
+const synPer = k => DARK_SYN * Math.log(DARK_R) / Math.log(DARK[k].synR); // 1つあたり（25個ぶんまで）
+const synSoftN = k => Math.round(DARK_SYN_SOFT * Math.log(DARK[k].synR) / Math.log(DARK_R));
+const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + (DARK_SYN + inflSyn()) * synCount(synEq(k)); }; // モノポール4段目で +4%
 const dupValAt = (id, lv) => DUPGRADES.find(u => u.id === id).per * lv * dupSyn(id);
 const dupVal = id => dupValAt(id, dlvl(id));
 const darkGrav = () => 1 + dupVal("dGrav");
@@ -2066,6 +2079,20 @@ function buildBH() {
   });
 }
 // ===== 暗黒タブの表示 =====
+// 入れ子の倍率の表示（大きくなるので1000からは fmt）
+const nestFmt = x => x < 1000 ? x.toFixed(x < 10 ? 2 : 1) : fmt(x);
+function darkDescHtml(k) {
+  const d = DARK[k], tn = TIERS[d.from].name, up = d.up ? DUPGRADES.find(u => u.id === d.up).name : null;
+  const above = DARK[k + 1], below = DARK[k - 1];
+  const main = k === 0
+    ? L(`${tn}を代償に作る。1つで暗黒物質 毎秒 ${d.dm}。${above.name}で強まる`, `Paid with ${plural(tn).toLowerCase()}. Each makes ${d.dm} dark matter / sec. Boosted by ${plural(above.name)}`)
+    : L(`${tn}を代償に作る。1つごとに${below.name}の効果 +${Math.round(NEST_C * 100)}%${above ? `。${above.name}で強まる` : ""}`, `Paid with ${plural(tn).toLowerCase()}. Each adds +${Math.round(NEST_C * 100)}% to ${plural(below.name)}${above ? `. Boosted by ${plural(above.name)}` : ""}`);
+  const per = (synPer(k) + (inflSyn() ? inflSyn() * Math.log(DARK_R) / Math.log(d.synR || 2) : 0)) * 100;
+  const syn = up
+    ? L(`相性：<b>${up}</b>（1つごとに効果 +${per.toFixed(2)}%。${synSoftN(k)}個から先はゆっくり）`, `Pairs with: <b>${up}</b> (+${per.toFixed(2)}% effect each; slower past ${synSoftN(k)})`)
+    : L("相性：なし（いちばん上の構造）", "Pairs with: none (the top structure)");
+  return `${main}<br>${syn}`;
+}
 const darkEls = [], dupEls = [];
 function buildDarkUI() {
   const sw = $("dkStructs");
@@ -2076,7 +2103,7 @@ function buildDarkUI() {
     row.className = "up dk-row";
     row.innerHTML = `
       <div class="up-name">${d.name}<span class="lv num"></span></div>
-      <div class="up-desc">${L(`${TIERS[d.from].name}を代償に作る。1つで暗黒物質 毎秒 ${d.dm}`, `Paid with ${plural(TIERS[d.from].name).toLowerCase()}. Each makes ${d.dm} dark matter / sec`)}<br>${up ? L(`相性：<b>${up}</b>（1つごとに効果 +${Math.round(DARK_SYN * 100)}%。${DARK_SYN_SOFT}個から先はゆっくり）`, `Pairs with: <b>${up}</b> (+${Math.round(DARK_SYN * 100)}% effect each; slower past ${DARK_SYN_SOFT})`) : L("相性：なし（そのかわり暗黒物質がたくさん）", "Pairs with: none (makes lots of dark matter instead)")}</div>
+      <div class="up-desc">${darkDescHtml(k)}</div>
       <div class="up-effect num"></div>
       <div class="dk-btns">
         <button class="buy dk" data-n="1"><span>${L("1つ作る", "Build 1")}</span><small class="num"></small></button>
@@ -2279,7 +2306,7 @@ function renderDark() {
   const cm = darkCrunchMult();
   $("dkRate").textContent = L(`毎秒 +${dmFmt(dmRate())}`, `+${dmFmt(dmRate())} / sec`);
   // 内訳（p31）：構造ごとの量と、掛かっている倍率。何を増やせば暗黒物質が増えるかがわかるように
-  const parts = DARK.map((d, k) => darkUnlocked(k) && dkN(k) > 0 ? `${d.name} ${dmFmt(dmBase(k))}` : null).filter(Boolean);
+  const parts = dkN(0) > 0 ? [`${DARK[0].name} ${dmFmt(dkN(0) * DARK[0].dm)}`].concat(DARK.slice(1).map((d, j) => darkUnlocked(j + 1) && dkN(j + 1) > 0 ? `${d.name} ×${nestFmt(nestMult(j + 1))}` : null).filter(Boolean)) : [];
   const mults = [];
   if (cm > 1) mults.push(L(`ビッグクランチ ${S.crunches}回 ×${cm.toFixed(2)}`, `${S.crunches} Big Crunches ×${cm.toFixed(2)}`));
   if (darkDense() > 1) mults.push(L(`暗黒を濃くする ×${darkDense().toFixed(1)}`, `Denser Darkness ×${darkDense().toFixed(1)}`));
@@ -2287,8 +2314,8 @@ function renderDark() {
   $("dkBreak").textContent = parts.length
     ? L(`内訳：${parts.join("・")}${mults.length ? `（${mults.join("、")}）` : ""}`, `Breakdown: ${parts.join(", ")}${mults.length ? ` (${mults.join(", ")})` : ""}`)
     : L("構造を作ると、暗黒物質が生まれはじめる", "Build structures to start making dark matter");
-  $("dkBreakHint").textContent = L("増やすには：構造を増やす（値段は物質で払う）、強化「暗黒を濃くする」、ビッグクランチの回数",
-    "To raise it: build more structures (paid in matter), the \"Denser Darkness\" upgrade, or more Big Crunches");
+  $("dkBreakHint").textContent = L("増やすには：構造を増やす（値段は物質で払う。上の構造ほど下を大きく強める）、強化「暗黒を濃くする」、ビッグクランチの回数",
+    "To raise it: build more structures (paid in matter; higher structures boost the ones below), the \"Denser Darkness\" upgrade, or more Big Crunches");
   // 自動超新星が低い段階だと、構造がすぐ消えてしまうことを知らせる
   const hint = $("dkHint");
   const lowNova = mlvl("autoNova") && S.autoNovaOn;
@@ -2314,7 +2341,9 @@ function renderDark() {
       return;
     }
     const tn = TIERS[d.from].name, have = S.amt[d.from], p = darkPrice(k), n = darkMax(k);
-    el.effect.innerHTML = L(`持っている${tn} ${fmt(Math.floor(have))}・ 毎秒 +${dmFmt(dkN(k) * d.dm * cm)} 暗黒物質`, `${plural(tn)} owned ${fmt(Math.floor(have))} · +${dmFmt(dkN(k) * d.dm * cm)} dark matter / sec`);
+    el.effect.innerHTML = k === 0
+      ? L(`持っている${tn} ${fmt(Math.floor(have))}・ 毎秒 +${dmFmt(dmRate())} 暗黒物質`, `${plural(tn)} owned ${fmt(Math.floor(have))} · +${dmFmt(dmRate())} dark matter / sec`)
+      : L(`持っている${tn} ${fmt(Math.floor(have))}・ ${DARK[k - 1].name}の効果 ×${nestFmt(nestMult(k))}`, `${plural(tn)} owned ${fmt(Math.floor(have))} · ${plural(DARK[k - 1].name)} ×${nestFmt(nestMult(k))}`);
     el.oneCost.textContent = L(`${tn} ${fmt(p)}`, `${fmt(p)} ${plural(tn).toLowerCase()}`);
     el.one.disabled = !(have >= p);
     el.maxLabel.textContent = n > 0 ? L(`作れるだけ（${n}個）`, `Build max (×${n})`) : L("作れるだけ", "Build max");
@@ -2867,17 +2896,19 @@ const HELP = [
     card: L("暗黒タブが開いた！ 物質を代償にして「構造」を作ると、暗黒物質が生まれる。暗黒物質はビッグクランチでも消えないので、強化を買って少しずつ積み上げよう。構造は超新星爆発で消えるので、自動超新星の段階を上げて粘るとたくさん作れる。", "The Dark tab is open! Pay with matter to build \"structures\", and they produce dark matter. Dark matter is kept even through Big Crunches, so build up upgrades little by little. Supernovas clear structures, so raise the auto-supernova stage and make a run last to build lots of them."),
     get body() { return L(`
 <p><b>構造を作る</b><br>物質（岩・惑星・恒星・銀河）を払って作る。払った物質は消えるけど、形成した数は減らないので、物質の値段は上がらない。1つ作るごとに、次の値段が上がる。</p>
+<p><b>入れ子</b><br>暗黒物質を生むのは小惑星帯だけ。惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（1つごとに +${Math.round(NEST_C * 100)}%）。上の構造が下を強めて、それがさらに下を強めるので、全部そろえると掛け算で大きくなる。</p>
 <p><b>暗黒物質</b><br>構造は毎秒、暗黒物質を生む。留守中も生まれる。ビッグクランチの回数が増えるほど、たくさん生まれる。2回で×1、5回で×2、10回で×3、17回で×4。最初の数回はぐんと増えて、そのあとは増え方がゆっくりになる（今は ${S.crunches || 0}回で ×${darkCrunchMult().toFixed(2)}）。</p>
 <p><b>超新星爆発で構造は消える</b><br>暗黒物質と強化は消えない（ブラックホール・ビッグクランチでも）。構造をたくさん作りたいときは、超新星タブで自動超新星の段階を上げるかOFFにして、1回の周回を長く粘ろう。星屑を稼ぎたいときは段階を下げて回す。</p>
 <p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
-<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を1つ持つごとに強化の効果が +${Math.round(DARK_SYN * 100)}%（${DARK_SYN_SOFT}個から先は増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なしのかわりに暗黒物質をたくさん生む。強化「暗黒を濃くする」は、暗黒物質そのものの産出を上げる。</p>
+<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を持つほど強化の効果が上がる（たくさん持つと増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なし（いちばん上の構造）。強化「暗黒を濃くする」は、暗黒物質そのものの産出を上げる。</p>
 <p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
 <p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`, `
 <p><b>Building structures</b><br>Pay with matter (rocks, planets, stars, galaxies). The matter you pay is gone, but the number you formed doesn't drop, so matter prices don't go up. Each structure makes the next one cost more.</p>
+<p><b>Nesting</b><br>Only asteroid belts make dark matter. Planetary systems boost belts, star clusters boost systems, and galaxy clusters boost star clusters (+${Math.round(NEST_C * 100)}% each). Higher structures boost lower ones, which boost the ones below them, so a full set multiplies into big numbers.</p>
 <p><b>Dark matter</b><br>Structures produce dark matter every second, even while you're away. More Big Crunches mean more dark matter: ×1 at 2, ×2 at 5, ×3 at 10, ×4 at 17. The first few make a big jump, then it slows down (now ×${darkCrunchMult().toFixed(2)} at ${S.crunches || 0}).</p>
 <p><b>Supernovas clear structures</b><br>Dark matter and upgrades are kept (even through black holes and Big Crunches). To build lots of structures, raise the auto-supernova stage or turn it off on the Supernova tab, and make a single run last. When you want stardust, lower the stage and keep cycling.</p>
 <p><b>Choosing what to pay</b><br>Paying stars lowers the stardust from supernovas. Paying galaxies slows down star growth. Deciding what to cut is part of the game.</p>
-<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and every one you own makes that upgrade +${Math.round(DARK_SYN * 100)}% stronger (more slowly past ${DARK_SYN_SOFT}): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair, but make lots of dark matter instead. The "Denser Darkness" upgrade raises dark matter production itself.</p>
+<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and the more of it you own, the stronger that upgrade gets (more slowly once you have lots): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair (they are the top structure). The "Denser Darkness" upgrade raises dark matter production itself.</p>
 <p><b>Respec</b><br>You can reset all upgrades to Lv0 and pick again. You get 80% of the dark matter you spent back. Switching between an idle build and an active build is an option too.</p>
 <p><b>Structures you can build</b><br>As you do more Big Crunches, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buy one with mass and you can build that structure (kept through Big Crunches).<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>`); } },
   { id: "inflation", title: L("インフレーション", "Inflation"),
