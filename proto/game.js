@@ -1082,7 +1082,8 @@ function bigCrunch() {
   buildTiers();
   if (choose) openChooser();
 }
-// インフレーション：ビッグクランチのリセットに加えて、円盤・暗黒物質の強化もリセット（暗黒の記憶で一部残る）。
+// インフレーション：ビッグクランチのリセットに加えて、暗黒物質の強化もリセット（暗黒の記憶で一部残る）。
+// 円盤はビッグクランチと同じ（小惑星帯の解放を買っていれば中間・外側の円盤が残る。Yaira「クランチの回数が残るなら円盤も残すべき」p34-1）。
 // 残すもの：法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種・払った残りの暗黒物質・インフラトン（CRUNCH_KEYS）
 function inflation() {
   if (!inflReady()) return;
@@ -1097,8 +1098,6 @@ function inflation() {
   markFirst("infl");
   countStat("infl");
   resetUniverse({ dm: S.dm - INFL_DM, dup, dmSpent, infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1 });
-  // 円盤もリセット（暗黒の解放で円盤が残るのは、ビッグクランチだけ）
-  S.mup.ring1 = 0; S.mup.ring2 = 0;
   toast(L(`インフレーション！ 宇宙が一気に膨らんだ。インフラトン +${g} e-fold`, `Inflation! The universe ballooned in an instant. +${g} e-fold of inflaton`));
   flash(true);
   save();
@@ -2141,8 +2140,8 @@ function renderInfl() {
   b.classList.toggle("armed", armed && inflReady());
   b.textContent = armed && inflReady() ? L("もう一度押すと起こす", "Tap again to trigger") : L("インフレーションを起こす", "Trigger inflation");
   const mem = darkMemory();
-  $("inKeep").textContent = L(`残る：法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種・残りの暗黒物質。リセット：物質〜質量・星屑・円盤・部品・暗黒物質の強化${mem >= 1 ? "（暗黒の記憶で全部残る）" : mem > 0 ? `（暗黒の記憶で${Math.round(mem * 100)}%残る）` : ""}`,
-    `Kept: law cards, fusions, Big Crunch count, dark unlocks, universe seeds, leftover dark matter. Reset: matter through mass, stardust, disks, parts, dark matter upgrades${mem >= 1 ? " (all kept by Dark Memory)" : mem > 0 ? ` (${Math.round(mem * 100)}% kept by Dark Memory)` : ""}`);
+  $("inKeep").textContent = L(`残る：法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種・残りの暗黒物質・円盤（ビッグクランチと同じ）。リセット：物質〜質量・星屑・部品・暗黒物質の強化${mem >= 1 ? "（暗黒の記憶で全部残る）" : mem > 0 ? `（暗黒の記憶で${Math.round(mem * 100)}%残る）` : ""}`,
+    `Kept: law cards, fusions, Big Crunch count, dark unlocks, universe seeds, leftover dark matter, disks (same as a Big Crunch). Reset: matter through mass, stardust, parts, dark matter upgrades${mem >= 1 ? " (all kept by Dark Memory)" : mem > 0 ? ` (${Math.round(mem * 100)}% kept by Dark Memory)` : ""}`);
   inflEls.lines.forEach(e => {
     const lv = ilv(e.l.id), max = INFL_COSTS.length;
     e.lv.textContent = lv >= max ? L(" 解いた！", " Solved!") : ` ${lv}/${max}`;
@@ -2837,12 +2836,12 @@ const HELP = [
     card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
 <p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質 ${fmt(INFL_DM)} を払う。払った残りの暗黒物質は持ち越す。</p>
-<p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される。さらに円盤と暗黒物質の強化もリセットされる。法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種は残る。</p>
+<p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。さらに暗黒物質の強化もリセットされる。法則カード・合成・ビッグクランチの回数・暗黒の解放・宇宙の種は残る。</p>
 <p><b>インフラトン</b><br>数え方は e-fold。1回で 4 e-fold、合成が${INFL_FUSES}つを超えた分だけ増える（8つ全部なら 8 e-fold）。合成を集めるほど早く進む。</p>
 <p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → 暗黒の記憶・暗黒物質</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
 <p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay ${fmt(INFL_DM)} dark matter. Any dark matter left over carries over.</p>
-<p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch. Disks and dark matter upgrades reset too. Law cards, fusions, your Big Crunch count, dark unlocks and universe seeds are kept.</p>
+<p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Dark matter upgrades reset as well. Law cards, fusions, your Big Crunch count, dark unlocks and universe seeds are kept.</p>
 <p><b>Inflaton</b><br>Counted in e-folds. Each inflation gives 4 e-fold, plus 1 for every fusion past ${INFL_FUSES} (8 e-fold with all 8). The more fusions you collect, the faster you go.</p>
 <p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → Dark Memory and dark matter</p>
 <p><b>60 e-fold</b><br>The universe is thought to have grown at least e^60 times in its first instant. Solving all three problems takes exactly 60 e-fold.</p>`); } },
