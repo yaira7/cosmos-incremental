@@ -292,6 +292,12 @@ button.obs-item:active { background: var(--bg); }
 .tabs.side-dark .tab { color: #8f89bd; }
 .tabs.side-dark .tab[aria-selected="true"] { color: #ece9ff; border-bottom-color: #b8a4ff; }
 .tabs.side-dark .tab-switch { background: var(--surface); color: var(--ink); border-color: var(--line); }
+/* 物質 → 暗黒の切り替えは、物質側では右端（次のステージ）、暗黒側では左端（前に戻る）。設定は歯車にして、いつも一番右に固定（スクロールしても見える） */
+/* タブが多くて横にスクロールするときも、切り替えは見えたままにする（歯車のすぐ左、暗黒側では左端に張り付く） */
+.tab-switch { order: 99; margin: 6px 6px 6px 4px; position: sticky; right: 42px; z-index: 1; box-shadow: 0 0 0 6px var(--bg); }
+.tabs.side-dark .tab-switch { order: -1; margin: 6px 4px 6px 0; right: auto; left: 0; box-shadow: 6px 0 0 0 #0b0a1c; }
+.tab.tab-settings { flex: 0 0 auto; order: 100; position: sticky; right: 0; z-index: 1; background: var(--bg); border-left: 1px solid var(--line); padding: 10px 12px; font-size: 16px; line-height: 1; }
+.tabs.side-dark .tab.tab-settings { background: #0b0a1c; border-left-color: #262150; }
 .tab.locked { color: var(--muted); opacity: 0.55; }
 .tabs {
   position: sticky;
@@ -979,7 +985,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" id="fuseTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="settings">設定</button>
+  <button class="tab tab-settings" role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙&#xFE0E;</button>
 </nav>
 
 <section class="panel" id="panel-matter">
@@ -1090,6 +1096,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <div id="dkStructs"></div>
   <h2 class="shop-title">暗黒物質の強化</h2>
   <p class="sn-text">上限なし。どれかを強化すると、ほかの強化の値段も少し上がる。</p>
+  <div class="row-actions"><button class="action" id="dkBuyAll" type="button">まとめて強化</button></div>
   <div id="dkShop"></div>
   <div class="dk-respec">
     <button class="action" id="dkRespec" type="button">強化を振り直す</button>
@@ -1178,6 +1185,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=17-2"></script>
+<script src="game.js?v=17-3"></script>
 </body>
 </html>
