@@ -26,7 +26,8 @@ const CHANGELOG = [
     L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
     L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
-    L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える。暗黒物質の代金は起こすたびに1.5倍。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\". The dark matter cost goes up ×1.5 each time. How long each took is shown under \"Recent inflations\" and in Records"),
+    L("暗黒の収穫：インフレーションのタブが開いたあとは、超新星で消える構造が、5分ぶんの暗黒物質になる（超新星タブに「暗黒物質 +◯（収穫）」と出る）。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Dark harvest: once the Inflation tab is open, structures cleared by a supernova turn into 5 minutes' worth of dark matter (the Supernova tab shows \"+X dark matter (harvest)\"). Once you reach 1e300 dust, that requirement stays met until your next inflation"),
+    L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える。暗黒物質の代金は起こすたびに2倍。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\". The dark matter cost doubles each time. How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
@@ -364,7 +365,8 @@ const freshIup = () => ({ hor: 0, flat: 0, mono: 0 });
 function ilv(id) { return (S.iup && S.iup[id]) || 0; }
 function inflOpen() { return (S.fused || []).length >= INFL_FUSES || (S.inflations || 0) > 0; }
 function inflGain() { return 4 + Math.max(0, (S.fused || []).length - INFL_FUSES); } // 合成が4つを超えた分だけ増える
-function inflDustOk() { return S.runPeak >= INFL_DUST; }
+// p34-9：一度届けば、超新星で周回が変わっても条件は残る（S.inflDust。インフレーションで0に戻る）。暗黒の収穫で超新星を起こしても、1e300 をやり直さなくていいように
+function inflDustOk() { return !!S.inflDust || S.runPeak >= INFL_DUST; }
 function inflReady() { return inflOpen() && inflDustOk() && S.dm >= inflDmCost(); }
 function inflSolvedAll() { return INFL_LINES.every(l => ilv(l.id) >= INFL_COSTS.length); }
 // 効果（mult・rOf・質量の条件・星屑ショップ・暗黒物質に掛かる）
@@ -374,8 +376,15 @@ function crunchMass() { const f = ilv("flat"); return f >= 5 ? 20 : f >= 4 ? 25 
 function inflShopCut() { return ilv("flat") >= 3 ? 0.8 : 1; }
 function inflDmMult() { return ilv("mono") >= 2 ? 2 : 1; }
 function inflSyn() { return ilv("mono") >= 4 ? 0.04 : 0; }
-const INFL_DM_GROW = 1.5;     // 代金は起こすたびに ×1.5（p34-6。×2 だと後半が重すぎた）
-function inflDmCost() { const m = ilv("mono"); return INFL_DM * Math.pow(INFL_DM_GROW, S.inflations || 0) * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // 起こすたびに ×1.5（Yaira の A 案）。モノポール1段目 −20%・5段目 半分
+const INFL_DM_GROW = 2;       // 代金は起こすたびに ×2（p34-6 で ×1.5 にしたが、p34-9 で暗黒の収穫を入れたので ×2 に戻した）
+// 暗黒の収穫（p34-9）：インフレーションのタブが開いたあと、超新星で消える構造が、HARVEST_SEC 秒ぶんの暗黒物質になる
+// （1e300 に届いたあと待つしかなかったので、「構造をまとめて作る→超新星で収穫」を手で回せるようにした）
+const HARVEST_SEC = 300;
+const harvestOn = () => inflOpen() && darkOpen();
+// dk：消える構造の数（構造ごと）。倍率は今の値（強化・クランチ回数は超新星で変わらない）
+const harvestFor = dk => DARK.reduce((s, d, k) => s + (dk[k] || 0) * d.dm, 0) * darkCrunchMult() * darkDense() * inflDmMult() * HARVEST_SEC;
+const harvestNow = () => harvestOn() ? harvestFor(DARK.map((d, k) => dkN(k) - Math.floor(dkN(k) * inflKeepDark()))) : 0;
+function inflDmCost() { const m = ilv("mono"); return INFL_DM * Math.pow(INFL_DM_GROW, S.inflations || 0) * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // 起こすたびに ×2（Yaira の A 案）。モノポール1段目 −20%・5段目 半分
 function inflKeepDark() { return ilv("mono") >= 3 ? 0.5 : 0; } // モノポール3段目：超新星のあと構造が半分残る
 // 再加熱：物質を持って始まる（買った数は0のままなので、値段は安いまま）
 function reheat() {
@@ -799,6 +808,7 @@ function freshState() {
     fuseClue: {},       // わかった鍵（材料のカード） { id: [材料のid] }
     birthLeft: 0,       // 星の産声の残り秒数
     inflations: 0,      // インフレーションを起こした回数（p34）
+    inflDust: 0,        // この宇宙（前のインフレーションから）で1回の周回の塵が1e300に届いたか（p34-9）
     inflTime: -1,       // 前のインフレーションからの経過秒数（p34-5）。-1 はまだ数えていない（最初の tick で遊んだ時間の合計から始める）
     infl: 0,            // 手持ちのインフラトン（e-fold）
     inflTotal: 0,       // これまでに手に入れたインフラトン
@@ -912,6 +922,7 @@ function tick(dt) {
   if (S.windBoost > 0) S.windBoost = Math.max(0, S.windBoost - dt);
   if (S.birthLeft > 0) S.birthLeft = Math.max(0, S.birthLeft - dt);
   if (S.dust > S.runPeak) S.runPeak = S.dust;
+  if (S.runPeak >= INFL_DUST && !S.inflDust) S.inflDust = 1; // インフレーションの塵の条件（p34-9）
   S.runTime += dt;
   S.bhTime += dt;
   S.crunchTime += dt;
@@ -969,7 +980,7 @@ function buyMax() {
 }
 
 // 超新星・ブラックホールで消えないもの
-const META_KEYS = ["tut", "newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime"];
+const META_KEYS = ["tut", "newSeen", "hintsShown", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "equip", "hist", "stats", "crunchTime", "seenVersion", "lawDraft", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "seeds", "cards", "laws", "crunches", "crunchSeen", "pity", "lastPull", "windBoost", "notation", "speed", "last", "mass", "massTotal", "blackholes", "bhSeen", "mup", "autoNovaOn", "autoNovaAt", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2", "autoLost", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime", "inflDust"];
 function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); return k; }
 
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
@@ -980,6 +991,7 @@ function supernova(silent, auto) {
   // 残光の長さは、終わった周回の長さで決まる（周回が短いほど、残光も短い）
   const glowLen = Math.min(AFTERGLOW_TIME, S.runTime * AFTERGLOW_RATIO);
   const sg = safeNum(g);
+  const hv = harvestNow(); // 暗黒の収穫（構造が消える前に数える）
   if (silent) {
     // 留守中：まとめて1行にする
     if (!awayNova) awayNova = { n: 0, t: 0, g: 0 };
@@ -992,7 +1004,7 @@ function supernova(silent, auto) {
   markFirst("nova");
   if (!silent && !auto) toast(S.supernovas === 0
     ? L(`はじめての超新星！ 星屑 +${fmt(g)}。下の星屑ショップで強化を買おう`, `Your first supernova! +${fmt(g)} stardust. Buy upgrades in the Stardust shop below`)
-    : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`));
+    : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`) + (hv > 0 ? L(`・暗黒物質 +${dmFmt(hv)}（収穫）`, ` · +${dmFmt(hv)} dark matter (harvest)`) : ""));
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
     cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignStart: S.alignStart, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
@@ -1000,6 +1012,7 @@ function supernova(silent, auto) {
   const prevAmt = S.amt.slice(), prevDk = S.dkN.slice();
   S = Object.assign(freshState(), keep);
   if (inflKeepDark()) S.dkN = prevDk.map(n => Math.floor(n * inflKeepDark())); // モノポール3段目
+  if (hv > 0) { S.dm += hv; S.dmTotal = (S.dmTotal || 0) + hv; }
   S.afterglow = glowLen;
   S.afterglowMax = glowLen;
   if (law("f_birth")) S.birthLeft = 30 + 10 * law("f_birth"); // 星の産声
@@ -1059,7 +1072,7 @@ function blackhole() {
 
 // ビッグクランチで消えないもの（設定・記録・法則カードまわり）
 const CRUNCH_KEYS = ["tut", "obs", "firstPullDone", "nebulaSeen", "helpSeen", "hist", "stats", "seenVersion", "chooseOnCrunch", "starsCaught", "costV3", "flashOn", "notation", "speed", "last", "hintOn", "supernovas", "stardustTotal", "memV2", "compV2",
-  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime"];
+  "seeds", "cards", "laws", "pity", "lastPull", "autoNovaOn", "autoNovaAt", "autoOn", "windBoost", "newSeen", "hintsShown", "dm", "dmTotal", "dup", "dmSpent", "fuseSeen", "fuseOpen", "fused", "fuseDone", "fuseClue", "inflations", "infl", "inflTotal", "iup", "inflTime", "inflDust"];
 // ビッグクランチと「法則を変えて作り直す」で共通の、宇宙のリセット
 const keepAutomationNow = () => S.crunches >= 1;
 const keepRingsNow = () => mlvl(DARK_UNLOCK_IDS[0]) > 0; // 1回目のビッグクランチのあとからは、自動化が消えない
@@ -1110,7 +1123,7 @@ function inflation() {
   const t = Math.round(Math.max(0, S.inflTime || 0)), cost = inflDmCost();
   pushHist("infl", { no: S.inflations + 1, t, dm: safeNum(cost), g });
   if (t > 0 && (!S.stats.best.inflCycle || t < S.stats.best.inflCycle)) S.stats.best.inflCycle = t;
-  resetUniverse({ dm: S.dm - cost, infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1, inflTime: 0 });
+  resetUniverse({ dm: S.dm - cost, infl: S.infl + g, inflTotal: S.inflTotal + g, inflations: S.inflations + 1, inflTime: 0, inflDust: 0 });
   toast(L(`インフレーション！ 宇宙が一気に膨らんだ。インフラトン +${g} e-fold`, `Inflation! The universe ballooned in an instant. +${g} e-fold of inflaton`));
   flash(true);
   save();
@@ -1602,6 +1615,7 @@ const SAVE_WORDS = [
   "f_glow", "f_rain", "f_cycle", "f_grand", "f_bloom", "alignStart",
   "dDark", "tut",
   "inflations", "infl", "inflTotal", "iup", "hor", "flat", "mono", "inflTime",
+  "inflDust",
 ];
 const wordCode = i => {
   const A = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -2162,9 +2176,11 @@ function renderInfl() {
   if ($("panel-dark3").hidden) return;
   $("inAmount").textContent = L(`インフラトン ${fmt(S.infl)} e-fold`, `${fmt(S.infl)} e-fold of inflaton`);
   const dustOk = inflDustOk(), dmOk = S.dm >= inflDmCost();
-  $("inDust").textContent = (dustOk ? "✓ " : "") + L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): best this run ${fmt(S.runPeak)}`);
+  $("inDust").textContent = (dustOk ? "✓ " : "") + (S.inflDust && S.runPeak < INFL_DUST
+    ? L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この宇宙で届いた（次のインフレーションまで残る）`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): reached in this universe (kept until your next inflation)`)
+    : L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): best this run ${fmt(S.runPeak)}`));
   $("inDust").classList.toggle("ok", dustOk);
-  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(inflDmCost())} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す。代金は起こすたびに1.5倍）`, `Pay ${fmt(inflDmCost())} dark matter: you have ${dmFmt(S.dm)} (the rest carries over; the cost goes up ×1.5 each time)`);
+  $("inDm").textContent = (dmOk ? "✓ " : "") + L(`暗黒物質 ${fmt(inflDmCost())} を払う：持っている ${dmFmt(S.dm)}（残りは持ち越す。代金は起こすたびに2倍）`, `Pay ${fmt(inflDmCost())} dark matter: you have ${dmFmt(S.dm)} (the rest carries over; the cost doubles each time)`);
   $("inDm").classList.toggle("ok", dmOk);
   const n = (S.fused || []).length;
   $("inGain").textContent = L(`もらえるインフラトン：+${inflGain()} e-fold（4 ＋ 合成が${INFL_FUSES}つを超えた分。今 ${n}つ）`, `Inflaton you'll get: +${inflGain()} e-fold (4 + fusions past ${INFL_FUSES}; you have ${n})`);
@@ -2869,12 +2885,14 @@ const HELP = [
     trigger: () => inflOpen() && !S.choosing,
     card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
-<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること。そして暗黒物質を払う（1回目は ${fmt(INFL_DM)}。起こすたびに1.5倍になる。モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
+<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること（一度届けば、次のインフレーションまで超新星を起こしても残る）。そして暗黒物質を払う（1回目は ${fmt(INFL_DM)}。起こすたびに2倍になる。モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
+<p><b>暗黒の収穫</b><br>このタブが開いてからは、超新星で消える構造が、その構造が ${HARVEST_SEC / 60} 分で生むぶんの暗黒物質になる。構造を「まとめて作る」→超新星、をくり返すと暗黒物質を早く貯められる（超新星のあとは構造の値段が安く戻る）。</p>
 <p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
 <p><b>インフラトン</b><br>数え方は e-fold。1回で 4 e-fold、合成が${INFL_FUSES}つを超えた分だけ増える（8つ全部なら 8 e-fold）。合成を集めるほど早く進む。</p>
 <p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフレーションの代金・暗黒物質・構造</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
-<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit), then pay dark matter (${fmt(INFL_DM)} the first time, going up ×1.5 each time you trigger it; the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
+<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit; once reached, it stays met through supernovas until your next inflation), then pay dark matter (${fmt(INFL_DM)} the first time, doubling each time you trigger it; the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
+<p><b>Dark harvest</b><br>Once this tab is open, structures cleared by a supernova turn into the dark matter they would make in ${HARVEST_SEC / 60} minutes. Repeat "Build all" → supernova to gather dark matter faster (structure prices go back down after a supernova).</p>
 <p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
 <p><b>Inflaton</b><br>Counted in e-folds. Each inflation gives 4 e-fold, plus 1 for every fusion past ${INFL_FUSES} (8 e-fold with all 8). The more fusions you collect, the faster you go.</p>
 <p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflation cost, dark matter and structures</p>
@@ -3327,6 +3345,7 @@ function render() {
   $("snPreview").textContent = g > 0
     ? L(`手持ちの星屑 ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}〜${fmt(S.stardust + hi)}`}`, `Stardust ${fmt(S.stardust)} → ${g === hi ? fmt(S.stardust + g) : `${fmt(S.stardust + g)}–${fmt(S.stardust + hi)}`}`)
       + (canBuy.length ? L(`（買える強化：${canBuy.join("、")}）`, ` (you could buy: ${canBuy.join(", ")})`) : "")
+      + (harvestNow() > 0 ? L(`・暗黒物質 +${dmFmt(harvestNow())}（収穫）`, ` · +${dmFmt(harvestNow())} dark matter (harvest)`) : "")
     : "\u00a0"; // 空でも1行分の高さを残す
   renderShop();
   renderBH();
