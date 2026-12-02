@@ -27,7 +27,7 @@ const CHANGELOG = [
     L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
-    L("暗黒の記録：インフレーションのタブが開いたあとは、超新星を起こしたときに、その周回で構造がどこまで育ったかが記録される。一番いい記録で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Dark record: once the Inflation tab is open, each supernova records how far your structures grew that run. Your best record raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach 1e300 dust, that requirement stays met until your next inflation"),
+    L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach 1e300 dust, that requirement stays met until your next inflation"),
     L("インフレーションを追加。合成を4つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を払って起こせる。インフラトン（e-fold）で「3つの問題」の強化を買える。暗黒物質の代金は起こすたびに2倍。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 4 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), pay dark matter to trigger it. Spend inflaton (e-fold) on upgrades for the \"three problems\". The dark matter cost doubles each time. How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
@@ -378,22 +378,23 @@ function inflShopCut() { return ilv("flat") >= 3 ? 0.8 : 1; }
 function inflDmMult() { return ilv("mono") >= 2 ? 2 : 1; }
 function inflSyn() { return ilv("mono") >= 4 ? 0.04 : 0; }
 const INFL_DM_GROW = 2;       // 代金は起こすたびに ×2（p34-6 で ×1.5 にしたが、p34-9 で暗黒の収穫を入れたので ×2 に戻した）
-// 暗黒の記録（p36）：インフレーションのタブが開いたあと、超新星を起こすと、その周回で構造がどこまで育ったか
+// 宇宙の網（p36。最初の仮の名前は「暗黒の記録」。中の名前 dkRec・rec◯ はそのまま）：インフレーションのタブが開いたあと、超新星を起こすと、その周回で構造がどこまで育ったか
 // （dmBase＝構造だけで出せる暗黒物質/秒。倍率の前）を記録する。このインフレーションの間の一番いい記録で、暗黒物質の倍率が決まる。
 // 記録を超えたときだけ上がるので、連打しても意味がない。インフレーションで0に戻る（ブラックホールで星屑ショップが消えるのと同じ）。
 // p34-9 の「暗黒の収穫」（構造が5分ぶんの暗黒物質になる）は、まとめて作る→超新星の連打が正解になってしまうのでやめた（Yaira「なくしていい」）
-const REC_P = 0.2;             // 倍率 ＝ 記録^REC_P（仮。記録が10倍で倍率 ×1.58）
+const REC_P = 0.5;             // 倍率 ＝ (記録÷REC_REF)^REC_P（仮）。p36 は 0.2 で、記録2倍でも ×1.15 しか上がらず「強くなった感じがしない」（Yaira）→ p36-1 で 0.5（記録2倍で ×1.41、4倍で ×2）
+const REC_REF = 1;             // 記録がこれを超えると倍率がつきはじめる（全体が強くなりすぎないように）
 const recOn = () => inflOpen() && darkOpen();
-const recMultFor = r => Math.max(1, Math.pow(Math.max(r || 0, 0), REC_P));
+const recMultFor = r => Math.max(1, Math.pow(Math.max(r || 0, 0) / REC_REF, REC_P));
 const recMult = () => recMultFor(S.dkRec);
 const recNow = () => recOn() ? dmBase() : 0; // 今超新星を起こしたら記録される値
 // 超新星タブの見込み：記録を超えていれば「×a → ×b」、まだなら「記録まであと ×c」
 const recPreview = () => {
   if (!recOn()) return "";
   const r = recNow(), old = recMult();
-  if (r > (S.dkRec || 0) && recMultFor(r) > old) return L(`・暗黒物質 ×${recFmt(old)} → ×${recFmt(recMultFor(r))}（記録更新）`, ` · Dark matter ×${recFmt(old)} → ×${recFmt(recMultFor(r))} (new record)`);
-  if (S.dkRec > 0 && r <= 0) return L(`・暗黒の記録 ×${recFmt(old)}（構造を作ると記録に挑める）`, ` · Dark record ×${recFmt(old)} (build structures to beat it)`);
-  return S.dkRec > 0 ? L(`・暗黒の記録まで 構造 あと ×${recFmt(S.dkRec / Math.max(r, 1e-9))}`, ` · Structures ×${recFmt(S.dkRec / Math.max(r, 1e-9))} short of your dark record`) : "";
+  if (r > (S.dkRec || 0) && recMultFor(r) > old) return L(`・暗黒物質 ×${recFmt(old)} → ×${recFmt(recMultFor(r))}（宇宙の網が広がる）`, ` · Dark matter ×${recFmt(old)} → ×${recFmt(recMultFor(r))} (Cosmic Web grows)`);
+  if (S.dkRec > 0 && r <= 0) return L(`・宇宙の網 ×${recFmt(old)}（構造を作ると広げられる）`, ` · Cosmic Web ×${recFmt(old)} (build structures to grow it)`);
+  return S.dkRec > 0 ? L(`・宇宙の網を広げるには 構造 あと ×${recFmt(S.dkRec / Math.max(r, 1e-9))}`, ` · Structures ×${recFmt(S.dkRec / Math.max(r, 1e-9))} short of growing the Cosmic Web`) : "";
 };
 const recFmt = m => m < 10 ? m.toFixed(2) : m < 1000 ? m.toFixed(1) : fmt(m);
 function inflDmCost() { const m = ilv("mono"); return INFL_DM * Math.pow(INFL_DM_GROW, S.inflations || 0) * (m >= 5 ? 0.5 : m >= 1 ? 0.8 : 1); } // 起こすたびに ×2（Yaira の A 案）。モノポール1段目 −20%・5段目 半分
@@ -1030,7 +1031,7 @@ function supernova(silent, auto) {
   markFirst("nova");
   if (!silent && !auto) toast(S.supernovas === 0
     ? L(`はじめての超新星！ 星屑 +${fmt(g)}。下の星屑ショップで強化を買おう`, `Your first supernova! +${fmt(g)} stardust. Buy upgrades in the Stardust shop below`)
-    : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`) + (recUp && recMultFor(rec) > recOld ? L(`・暗黒物質 ×${recFmt(recOld)} → ×${recFmt(recMultFor(rec))}（暗黒の記録を更新）`, ` · Dark matter ×${recFmt(recOld)} → ×${recFmt(recMultFor(rec))} (new dark record)`) : ""));
+    : L(`超新星！ 星屑 +${fmt(g)}`, `Supernova! +${fmt(g)} stardust`) + (recUp && recMultFor(rec) > recOld ? L(`・暗黒物質 ×${recFmt(recOld)} → ×${recFmt(recMultFor(rec))}（宇宙の網が広がった）`, ` · Dark matter ×${recFmt(recOld)} → ×${recFmt(recMultFor(rec))} (the Cosmic Web grew)`) : ""));
   const keep = Object.assign(keepMeta(), {
     stardust: S.stardust + g, stardustTotal: S.stardustTotal + g, supernovas: S.supernovas + 1,
     cycleStardust: S.cycleStardust + g, bhNotified: S.bhNotified, bhTime: S.bhTime, bhNovas: S.bhNovas + 1, cycleMsSeen: S.cycleMsSeen, cometBoost: S.cometBoost, koku: S.koku, ringPause: S.ringPause, alignLeft: S.alignLeft, alignStart: S.alignStart, alignCount: S.alignCount, rings: S.rings, up: S.up, autoOn: S.autoOn, novaSeen: true,
@@ -2324,7 +2325,7 @@ function renderDark() {
   if (cm > 1) mults.push(L(`ビッグクランチ ${S.crunches}回 ×${cm.toFixed(2)}`, `${S.crunches} Big Crunches ×${cm.toFixed(2)}`));
   if (darkDense() > 1) mults.push(L(`暗黒を濃くする ×${darkDense().toFixed(1)}`, `Denser Darkness ×${darkDense().toFixed(1)}`));
   if (inflDmMult() > 1) mults.push(L(`モノポール ×${inflDmMult()}`, `Monopole ×${inflDmMult()}`));
-  if (recMult() > 1) mults.push(L(`暗黒の記録 ×${recFmt(recMult())}`, `Dark record ×${recFmt(recMult())}`));
+  if (recMult() > 1) mults.push(L(`宇宙の網 ×${recFmt(recMult())}`, `Cosmic Web ×${recFmt(recMult())}`));
   $("dkBreak").textContent = parts.length
     ? L(`内訳：${parts.join("・")}${mults.length ? `（${mults.join("、")}）` : ""}`, `Breakdown: ${parts.join(", ")}${mults.length ? ` (${mults.join(", ")})` : ""}`)
     : L("構造を作ると、暗黒物質が生まれはじめる", "Build structures to start making dark matter");
@@ -2931,13 +2932,13 @@ const HELP = [
     card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
 <p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること（一度届けば、次のインフレーションまで超新星を起こしても残る）。そして暗黒物質を払う（1回目は ${fmt(INFL_DM)}。起こすたびに2倍になる。モノポール問題で安くなる）。払った残りの暗黒物質は持ち越す。</p>
-<p><b>暗黒の記録</b><br>このタブが開いてからは、超新星を起こしたときに、その周回で構造がどこまで育ったか（構造だけで出せる暗黒物質の毎秒）が記録される。このインフレーションの間の一番いい記録で、暗黒物質の倍率が決まる（記録が10倍になると倍率は約1.6倍）。記録を超えたときしか上がらないので、構造を育ててから起こすのが大事。代金に届きそうにないときは、記録を伸ばして出直そう。インフレーションで記録は0に戻る。</p>
+<p><b>宇宙の網</b><br>このタブが開いてからは、超新星を起こすと、その周回で構造がどこまで育ったか（構造だけで出せる暗黒物質の毎秒）が、宇宙の網に刻まれる。このインフレーションの間で一番広く張った網で、暗黒物質の倍率が決まる（構造の力が4倍になると倍率は2倍）。前の網より広く張れたときしか広がらないので、構造を育ててから起こすのが大事。代金に届きそうにないときは、網を広げて出直そう。インフレーションで網はほどける（0に戻る）。</p>
 <p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
 <p><b>インフラトン</b><br>数え方は e-fold。1回で 4 e-fold、合成が${INFL_FUSES}つを超えた分だけ増える（8つ全部なら 8 e-fold）。合成を集めるほど早く進む。</p>
 <p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフレーションの代金・暗黒物質・構造</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
 <p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit; once reached, it stays met through supernovas until your next inflation), then pay dark matter (${fmt(INFL_DM)} the first time, doubling each time you trigger it; the Monopole Problem makes it cheaper). Any dark matter left over carries over.</p>
-<p><b>Dark record</b><br>Once this tab is open, each supernova records how far your structures grew that run (the dark matter per second they make on their own). Your best record during this inflation sets a dark matter multiplier (10× the record gives about 1.6× the multiplier). It only rises when you beat your record, so grow your structures before you go supernova. If the cost looks out of reach, push your record and start over. The record resets on inflation.</p>
+<p><b>Cosmic Web</b><br>Once this tab is open, each supernova weaves how far your structures grew that run (the dark matter per second they make on their own) into the Cosmic Web. Your widest web during this inflation sets a dark matter multiplier (4× the structure power gives 2× the multiplier). It only grows when you beat your widest web, so grow your structures before you go supernova. If the cost looks out of reach, widen the web and start over. The web unravels (resets) on inflation.</p>
 <p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
 <p><b>Inflaton</b><br>Counted in e-folds. Each inflation gives 4 e-fold, plus 1 for every fusion past ${INFL_FUSES} (8 e-fold with all 8). The more fusions you collect, the faster you go.</p>
 <p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflation cost, dark matter and structures</p>
