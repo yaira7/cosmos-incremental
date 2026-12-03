@@ -905,7 +905,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p40（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p41（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1250,7 +1250,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p40"></script>
+<script src="game.js?v=p41"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1300,7 +1300,7 @@ const sfxBtns = PROTO_SFX.map(([name, label, note, arg]) => {
 });
 let sfxAllTimer = null;
 document.getElementById("protoSfx").addEventListener("click", () => { document.getElementById("protoSfxModal").hidden = false; });
-// インフレーションを試す（試作版だけ）：合成 INFL_FUSES 個・この周回の塵1e300・暗黒物質100万を用意する。もう一度押すと、インフラトン+20
+// インフレーションを試す（試作版だけ）：合成 INFL_FUSES 個・この周回の塵（INFL_DUST）・暗黒物質100万を用意する。もう一度押すと、インフラトン+20
 document.getElementById("protoInfl").addEventListener("click", () => {
   S.fuseSeen = true; S.fuseOpen = true;
   if (S.crunches < 2) S.crunches = 2;
@@ -1309,7 +1309,7 @@ document.getElementById("protoInfl").addEventListener("click", () => {
     S.fuseDone[f.id] = 1; if (!S.fused.includes(f.id)) S.fused.push(f.id);
   });
   if (S.runPeak >= INFL_DUST && S.dm >= inflDmCost()) { S.infl += 20; S.inflTotal += 20; toast("試作版：インフラトン +20 e-fold"); }
-  else toast(`試作版：合成${INFL_FUSES}つ・塵1e300・暗黒物質を用意した（もう一度押すとインフラトン+20）`);
+  else toast(`試作版：合成${INFL_FUSES}つ・塵${fmt(INFL_DUST)}・暗黒物質を用意した（もう一度押すとインフラトン+20）`);
   S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost());
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark3"]').click(); render(); save();

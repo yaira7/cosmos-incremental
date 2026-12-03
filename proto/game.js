@@ -27,10 +27,10 @@ const CHANGELOG = [
     L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
-    L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach 1e300 dust, that requirement stays met until your next inflation"),
+    L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵の条件（1e250）は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach the dust requirement (1e250), it stays met until your next inflation"),
     L("構造の相性の増え方をゆるくした（25個ぶんまでは今までどおり1つ +8%、そこから先はだんだんゆっくり）。構造を何千個も作ると、重力の効果が強くなりすぎていたため", "Pairing now grows more gently (+8% each up to 25 structures as before, slowing down more after that). With thousands of structures, Gravity was getting far too strong"),
     L("合成のレシピを6つ追加（全部で14）：近道・尾を引く星・凍る円盤・静かな塵・重力の井戸・重なる軌道。今まで合成に使われていなかった近い節目・冷えた宇宙・膨らむ宇宙・静かな宇宙・直列の宇宙も材料になる", "Added 6 fusion recipes (14 in all): Shortcut, Trailing Stars, Frozen Disks, Hushed Dust, Gravity Well and Overlapping Orbits. Near Milestones, Cold Universe, Swelling Universe, Silent Universe and Aligned Universe are now fusion materials too"),
-    L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を全部インフラトン（e-fold）に変えて起こせる（暗黒物質が多いほどたくさんもらえる。+1.37 のように小数でももらえる）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), trigger it to turn all your dark matter into inflaton (e-fold; more dark matter gives more, fractions included, like +1.37). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
+    L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が 1e250 に届いたら、暗黒物質を全部インフラトン（e-fold）に変えて起こせる（暗黒物質が多いほどたくさんもらえる。+1.37 のように小数でももらえる）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches 1e250 dust, trigger it to turn all your dark matter into inflaton (e-fold; more dark matter gives more, fractions included, like +1.37). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
@@ -329,12 +329,12 @@ const crunchReady = () => seedGainFor(S.runPeak) > 0 && crunchMassOk();
 const seedGainFor = peak => peak >= CRUNCH_REQ ? 3 + Math.floor((Math.log10(peak) - 50) / 10) : 0;
 
 // ===== インフレーション（暗黒側の3つ目のタブ・p34〜。数字は全部仮で、遊んでから決める） =====
-// 合成を INFL_FUSES 個済ませるとタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いていて、暗黒物質を払うと起こせる。
+// 合成を INFL_FUSES 個済ませるとタブが開く。1回の周回で塵が INFL_DUST（p40 から 1e250）に届いていて、暗黒物質を払うと起こせる。
 // インフラトン（数え方は e-fold）が手に入り、インフレーション理論が解いた3つの問題（地平線・平坦性・モノポール）の強化を買える。
 // 1e300 の壁はそのまま。3つとも解くと「宇宙の限界を壊す」（break_infinity。まだ作っていない）。
 // ※大きくなる数字にかかる効果は mult()・rOf() を通す（あとで break_infinity にするとき、直す場所をばらけさせないため）
 const INFL_FUSES = 6;        // 合成をこれだけ済ませるとタブが開く（全レシピの半分くらい。p37 でレシピが8→14になったので 4 → 6）
-const INFL_DUST = 1e300;     // 1回の周回で塵がここに届いていること（宇宙の限界）
+const INFL_DUST = 1e250;     // 1回の周回で塵がここに届いていること。p40 で 1e300（宇宙の限界）→ 1e250（上限ぴったりだと「届く/届かない」の2択になり、合成の引きしだいで 1e260〜1e280 で何百時間も足踏みした。Yaira OK）
 const INFL_DM = 1e13;        // p39 で 1e10 → 1e13（ロボットで1回 +10〜14 e-fold・5回で全部解けてしまった）。p38：インフレーションで持っている暗黒物質を全部インフラトンに変える。これだけあると 1 e-fold（仮）
 const INFL_COSTS = [2, 3, 4, 5, 6]; // 各系統の1〜5段目の値段（e-fold）。3系統全部で60＝史実の60 e-fold（p37 で一度 [3,5,8,12,17] にしたが、p38 で「インフラトンを稼ぐのが大変」な形にしたので戻した）
 const INFL_START_DUST = 50;  // 地平線4段目：ブラックホール・ビッグクランチのあと、星屑をこれだけ持って始まる
@@ -370,7 +370,7 @@ function inflOpen() { return (S.fused || []).length >= INFL_FUSES || (S.inflatio
 // p38（Yaira の A 案）：インフレーションを起こすと、持っている暗黒物質を全部払って、量に応じたインフラトンをもらう。
 // もらえる量 ＝ (暗黒物質 ÷ INFL_DM)^INFL_P × 倍率。1以上にならないと起こせない。
 // p40：小数のまま持つ（+1.37 など）。p39 は切り捨てで、後半ずっと +1 に張りついていた（Yaira「ありだね」）
-// 0.25乗なので、暗黒物質が10倍で ×1.78、16倍で ×2。1e300 のあと待てば少し増えるが、待つほど割に合わなくなる
+// 0.25乗なので、暗黒物質が10倍で ×1.78、16倍で ×2。条件に届いたあと待てば少し増えるが、待つほど割に合わなくなる
 // （同じ速さで貯まるなら、周回にかかった時間の1/3くらい待つのが一番効率がいい）。暗黒物質を強化に使うか、インフラトンに回すかの判断にもなる
 const INFL_P = 0.25;          // （仮）
 const INFL_FUSE_BONUS = 0.1;  // 合成1つごとに倍率 +10%（タブが開く数を超えた分。合成を集めるほど稼ぎやすい）
@@ -2258,8 +2258,8 @@ function renderInfl() {
   $("inAmount").textContent = L(`インフラトン ${efFmt(S.infl)} e-fold`, `${efFmt(S.infl)} e-fold of inflaton`);
   const dustOk = inflDustOk(), g = inflGain(), dmOk = g >= 1;
   $("inDust").textContent = (dustOk ? "✓ " : "") + (S.inflDust && S.runPeak < INFL_DUST
-    ? L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この宇宙で届いた（次のインフレーションまで残る）`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): reached in this universe (kept until your next inflation)`)
-    : L(`1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run (the universe's limit): best this run ${fmt(S.runPeak)}`));
+    ? L(`1回の周回で塵 ${fmt(INFL_DUST)}：この宇宙で届いた（次のインフレーションまで残る）`, `${fmt(INFL_DUST)} dust in a single run: reached in this universe (kept until your next inflation)`)
+    : L(`1回の周回で塵 ${fmt(INFL_DUST)}：この周回の最高 ${fmt(S.runPeak)}`, `${fmt(INFL_DUST)} dust in a single run: best this run ${fmt(S.runPeak)}`));
   $("inDust").classList.toggle("ok", dustOk);
   $("inDm").textContent = (dmOk ? "✓ " : "") + (dmOk
     ? L(`暗黒物質 ${dmFmt(S.dm)} を全部インフラトンに変える（暗黒物質がこの2倍なら +${efFmt(inflGainFor(S.dm * 2))}）`, `Turn all ${dmFmt(S.dm)} dark matter into inflaton (twice as much would give +${efFmt(inflGainFor(S.dm * 2))})`)
@@ -2972,18 +2972,18 @@ const HELP = [
   { id: "inflation", title: L("インフレーション", "Inflation"),
     unlock: () => inflOpen(),
     trigger: () => inflOpen() && !S.choosing,
-    card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を宇宙の限界（1e300）まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to the universe's limit (1e300), then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
+    card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を 1e250 まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to 1e250, then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
     get body() { return L(`
-<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)}（宇宙の限界）に届いていること（一度届けば、次のインフレーションまで超新星を起こしても残る）。そして、持っている暗黒物質で 1 e-fold 以上もらえること（暗黒物質 ${fmt(INFL_DM)} で 1 e-fold）。</p>
+<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)} に届いていること（一度届けば、次のインフレーションまで超新星を起こしても残る）。そして、持っている暗黒物質で 1 e-fold 以上もらえること（暗黒物質 ${fmt(INFL_DM)} で 1 e-fold）。</p>
 <p><b>宇宙の網</b><br>このタブが開いてからは、超新星を起こすと、その周回で構造がどこまで育ったか（構造だけで出せる暗黒物質の毎秒）が、宇宙の網に刻まれる。このインフレーションの間で一番広く張った網で、暗黒物質の倍率が決まる（構造の力が4倍になると倍率は2倍）。前の網より広く張れたときしか広がらないので、構造を育ててから起こすのが大事。暗黒物質の伸びが悪いときは、網を広げて出直そう。インフレーションで網はほどける（0に戻る）。</p>
 <p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
-<p><b>インフラトン</b><br>数え方は e-fold。起こすと、持っている暗黒物質が全部インフラトンに変わる。暗黒物質が16倍になると、もらえる量は2倍（${fmt(INFL_DM)} で 1、${fmt(INFL_DM * 16)} で 2、${fmt(INFL_DM * 81)} で 3。その間は 1.37 のように小数でもらえる）。合成が${INFL_FUSES}つを超えた分、1つごとに +${INFL_FUSE_BONUS * 100}%。1e300 に届いたあと待てば少し増えるけれど、待つほど割に合わなくなる。暗黒物質を強化に使うか、インフラトンに回すかも考えどころ。</p>
+<p><b>インフラトン</b><br>数え方は e-fold。起こすと、持っている暗黒物質が全部インフラトンに変わる。暗黒物質が16倍になると、もらえる量は2倍（${fmt(INFL_DM)} で 1、${fmt(INFL_DM * 16)} で 2、${fmt(INFL_DM * 81)} で 3。その間は 1.37 のように小数でもらえる）。合成が${INFL_FUSES}つを超えた分、1つごとに +${INFL_FUSE_BONUS * 100}%。塵の条件に届いたあと待てば少し増えるけれど、待つほど割に合わなくなる。暗黒物質を強化に使うか、インフラトンに回すかも考えどころ。</p>
 <p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフラトン・暗黒物質・構造</p>
 <p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
-<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (the universe's limit; once reached, it stays met through supernovas until your next inflation), and have enough dark matter for at least 1 e-fold (${fmt(INFL_DM)} dark matter gives 1 e-fold).</p>
+<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (once reached, it stays met through supernovas until your next inflation), and have enough dark matter for at least 1 e-fold (${fmt(INFL_DM)} dark matter gives 1 e-fold).</p>
 <p><b>Cosmic Web</b><br>Once this tab is open, each supernova weaves how far your structures grew that run (the dark matter per second they make on their own) into the Cosmic Web. Your widest web during this inflation sets a dark matter multiplier (4× the structure power gives 2× the multiplier). It only grows when you beat your widest web, so grow your structures before you go supernova. If your dark matter is growing slowly, widen the web and start over. The web unravels (resets) on inflation.</p>
 <p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
-<p><b>Inflaton</b><br>Counted in e-folds. When you trigger it, all your dark matter turns into inflaton. 16× the dark matter gives 2× the inflaton (${fmt(INFL_DM)} gives 1, ${fmt(INFL_DM * 16)} gives 2, ${fmt(INFL_DM * 81)} gives 3, with fractions like 1.37 in between). Each fusion past ${INFL_FUSES} adds +${INFL_FUSE_BONUS * 100}%. Waiting after reaching 1e300 earns a little more, but it pays off less the longer you wait. Spending dark matter on upgrades or saving it for inflaton is your call too.</p>
+<p><b>Inflaton</b><br>Counted in e-folds. When you trigger it, all your dark matter turns into inflaton. 16× the dark matter gives 2× the inflaton (${fmt(INFL_DM)} gives 1, ${fmt(INFL_DM * 16)} gives 2, ${fmt(INFL_DM * 81)} gives 3, with fractions like 1.37 in between). Each fusion past ${INFL_FUSES} adds +${INFL_FUSE_BONUS * 100}%. Waiting after reaching the dust requirement earns a little more, but it pays off less the longer you wait. Spending dark matter on upgrades or saving it for inflaton is your call too.</p>
 <p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflaton, dark matter and structures</p>
 <p><b>60 e-fold</b><br>The universe is thought to have grown at least e^60 times in its first instant. Solving all three problems takes exactly 60 e-fold.</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
