@@ -40,6 +40,8 @@ const CHANGELOG = [
     L("設定をタブの帯の右端の歯車ボタンにした。物質 ⇄ 暗黒の切り替えは、物質側では右端、暗黒側では左端に出る。タブが多くて横にスクロールしても、歯車と切り替えはいつも見える", "Settings is now a gear button at the right end of the tab bar. The Matter ⇄ Dark switch sits at the right end on the matter side and the left end on the dark side. Both stay visible even when the tabs scroll sideways"),
     L("暗黒タブの構造に「まとめて作る」を追加（解放してある構造を、それぞれ作れるだけ作る）", "Added \"Build all\" for dark structures (builds as many of each unlocked structure as you can)"),
     L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
+    L("法則カードの「選ぶ」「外す」と、合成の「合成」ボタンが押せないことがあったのを直した（指で押している間にボタンが作り直されていた）", "Fixed the law card Pick/Remove buttons and the Fuse button sometimes not responding (they were being rebuilt while you pressed them)"),
+    L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
   ] },
   { v: 16, date: "12/1", items: [
     L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
@@ -1899,6 +1901,7 @@ const HTML_EN = {
   "0 宇宙の種": "0 universe seeds",
   "ガチャを引く": "Draw a card",
   "この宇宙の法則": "Laws of this universe",
+  "合成のレシピ": "Fusion recipes",
   "この法則で宇宙を始める": "Start the universe with these laws",
   "前回と同じ法則で始める": "Start with the same laws as last time",
   "新しいバージョンがあります": "A new version is available",
@@ -2308,9 +2311,25 @@ function renderFuse() {
   $("fuAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
   $("fuIntro").textContent = L("レシピの2枚の法則カードを組み込んだ宇宙で、1回の周回の塵が目標に届くと、暗黒物質で新しい法則を合成できる。元の2枚は残る。合成したカードのレベルは材料の低いほうと同じで、材料のカードとは一緒に組み込めない。",
     "In a universe built with a recipe's two law cards, reach the dust goal in a single run, then spend dark matter to fuse a brand-new law. You keep both original cards. The fused card's level matches the lower of the two, and it can't be equipped together with them.");
-  const list = $("fuList");
+  renderFuseList($("fuList"), false);
+}
+// 合成のレシピの一覧。inChooser＝ビッグクランチのあとの「法則を選ぶ画面」用（ボタンなし・まだ合成していないものだけ・選んでいる法則で2枚そろうか）
+function renderFuseList(list, inChooser) {
+  const draft = inChooser ? currentDraft() : S.laws;
+  const rows = FUSES.filter(f => !inChooser || !S.fused.includes(f.id));
+  const shown = f => (S.fuseClue[f.id] || []).length >= 2 && !S.fuseDone[f.id] && !S.fused.includes(f.id) && draft.includes(f.a) && draft.includes(f.b);
+  // 中身が変わったときだけ作り直す（毎回作り直すと、指で押している間にボタンが入れ替わって押せなかった）
+  const key = JSON.stringify([LANG, inChooser, draft, S.fused, S.fuseDone, S.fuseClue, rows.map(f => [Math.min(S.cards[f.a] || 0, S.cards[f.b] || 0), S.dm >= fuseCost(f.id), !inChooser && shown(f) ? fmt(S.runPeak) : 0])]);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
   list.innerHTML = "";
-  FUSES.forEach(f => {
+  if (inChooser && !rows.length) {
+    const p = document.createElement("p");
+    p.className = "sn-text";
+    p.textContent = L("合成できるものは全部合成した。", "You've fused every recipe.");
+    list.appendChild(p);
+  }
+  rows.forEach(f => {
     const cost = fuseCost(f.id);
     const fused = S.fused.includes(f.id), done = !!S.fuseDone[f.id];
     const clue = S.fuseClue[f.id] || [];
@@ -2336,13 +2355,14 @@ function renderFuse() {
       const keys = [f.a, f.b].map(m => clue.includes(m) ? lawById(m).name : L("？？？", "???")).join(L(" ＋ ", " + "));
       line("fuse-line", L(`鍵：${keys}`, `Keys: ${keys}`) + (clue.length < 2 ? L("（鍵のカードを組み込んだ宇宙を作るとわかる）", " (found by building a universe with a key card)") : ""));
       if (clue.length >= 2 && !done) {
-        const both = S.laws.includes(f.a) && S.laws.includes(f.b);
+        const both = draft.includes(f.a) && draft.includes(f.b);
         line("fuse-line" + (both ? " ok" : ""), L(`目標：2枚を組み込んだ周回で塵 ${fmt(f.goal)}`, `Goal: ${fmt(f.goal)} dust in a run with both cards`) +
-          (both ? L(`（この周回の最高 ${fmt(S.runPeak)}）`, ` (best this run: ${fmt(S.runPeak)})`) : L("（今の宇宙には2枚そろっていない）", " (your current universe doesn't have both)")));
+          (inChooser ? (both ? L("（選んでいる法則で2枚そろう）", " (both are in the laws you've picked)") : "")
+          : both ? L(`（この周回の最高 ${fmt(S.runPeak)}）`, ` (best this run: ${fmt(S.runPeak)})`) : L("（今の宇宙には2枚そろっていない）", " (your current universe doesn't have both)")));
       }
     }
     row.appendChild(body);
-    if (!fused) {
+    if (!fused && !inChooser) {
       const b = document.createElement("button");
       b.className = "buy law-btn dkm";
       b.innerHTML = `<span>${L("合成", "Fuse")}</span><small class="num">${L(`${dmFmt(cost)} 暗黒物質`, `${dmFmt(cost)} dark matter`)}</small>`;
@@ -2640,8 +2660,12 @@ function renderLawList(list, titleEl, inChooser) {
   titleEl.textContent = inChooser
     ? L(`この宇宙の法則（${draft.length} / ${lawSlots()}）`, `Laws of this universe (${draft.length} / ${lawSlots()})`)
     : L(`法則（${draft.length} / ${lawSlots()}）`, `Laws (${draft.length} / ${lawSlots()})`);
-  list.innerHTML = "";
   const owned = LAWS.filter(l => cardLv(l.id));
+  // 中身が変わったときだけ作り直す（毎回作り直すと、指で押している間にボタンが入れ替わって押せなかった）
+  const key = JSON.stringify([LANG, inChooser, draft, S.laws, lawSlots(), owned.map(l => l.id + ":" + cardLv(l.id))]);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
+  list.innerHTML = "";
   if (owned.length === 0) {
     const p = document.createElement("p");
     p.className = "sn-text";
@@ -2699,6 +2723,8 @@ function renderChooser() {
   $("chSeeds").textContent = L(`${fmt(S.seeds)} 宇宙の種`, `${fmt(S.seeds)} universe seeds`);
   renderGacha($("chPull"), $("chPity"), $("chResult"));
   renderLawList($("chList"), $("chSlots"), true);
+  $("chFuse").hidden = !S.fuseOpen; // 合成のレシピも見られるように（どの法則を選ぶか決めるときに要る）
+  if (S.fuseOpen) renderFuseList($("chFuList"), true);
   const prev = S.laws.length ? S.laws.map(id => lawById(id).name).join(L("・", ", ")) : L("法則なし", "no laws");
   $("chSame").textContent = L(`前回と同じ法則で始める（${prev}）`, `Start with the same laws as last time (${prev})`);
 }

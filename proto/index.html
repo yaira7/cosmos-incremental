@@ -749,6 +749,7 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .chooser-box { max-width: 520px; margin: 0 auto; }
 .chooser-eyebrow { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--planet); }
 .chooser-title { margin: 2px 0 4px; font-size: 20px; text-wrap: balance; }
+.ch-fuse { margin-top: 12px; }
 .chooser-actions { display: grid; gap: 8px; margin-top: 16px; }
 .chooser-actions button.action { min-height: 44px; }
 
@@ -905,7 +906,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p42（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p43（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -985,6 +986,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <div id="chResult" hidden></div>
     <h3 class="shop-title" id="chSlots">この宇宙の法則</h3>
     <div id="chList"></div>
+    <details class="hist ch-fuse" id="chFuse" hidden><summary>合成のレシピ</summary><div class="hist-body" id="chFuList"></div></details>
     <div class="chooser-actions">
       <button class="nova crunch" id="chStart">この法則で宇宙を始める</button>
       <button class="action" id="chSame">前回と同じ法則で始める</button>
@@ -1250,7 +1252,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p42"></script>
+<script src="game.js?v=p43"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
