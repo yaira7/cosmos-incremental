@@ -41,6 +41,7 @@ const CHANGELOG = [
     L("暗黒タブの構造に「まとめて作る」を追加（解放してある構造を、それぞれ作れるだけ作る）", "Added \"Build all\" for dark structures (builds as many of each unlocked structure as you can)"),
     L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
     L("法則カードの「選ぶ」「外す」と、合成の「合成」ボタンが押せないことがあったのを直した（指で押している間にボタンが作り直されていた）", "Fixed the law card Pick/Remove buttons and the Fuse button sometimes not responding (they were being rebuilt while you pressed them)"),
+    L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
     L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
   ] },
   { v: 16, date: "12/1", items: [
@@ -2069,6 +2070,10 @@ function buildTiers() {
 }
 
 const shopEls = [];
+// 手持ちの CHEAP_FRAC 以下で買えるものに「ほぼタダ」の印（p44。Yaira が暗黒物質をインフラトン用に貯めて、ほぼタダの強化を買っていなかった）
+const CHEAP_FRAC = 0.01;
+const CHEAP_TAG = `<span class="cheap-tag" hidden>${L("ほぼタダ", "Almost free")}</span>`;
+const isCheap = (cost, have) => cost <= have * CHEAP_FRAC;
 function buildShop() {
   const wrap = $("shop");
   wrap.innerHTML = "";
@@ -2077,13 +2082,13 @@ function buildShop() {
     const row = document.createElement("div");
     row.className = "up";
     row.innerHTML = `
-      <div class="up-name">${u.name}<span class="lv num"></span></div>
+      <div class="up-name">${u.name}<span class="lv num"></span>${CHEAP_TAG}</div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
       <button class="buy sd"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
     row.querySelector("button.buy").addEventListener("click", () => { buyUpgrade(u); render(); });
     wrap.appendChild(row);
-    shopEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
+    shopEls.push({ row, cheap: row.querySelector(".cheap-tag"), lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
   });
 }
 function renderShop() {
@@ -2100,6 +2105,7 @@ function renderShop() {
     const c = u.cost(lv);
     el.cost.textContent = L(`${fmt(c)} 星屑`, `${fmt(c)} stardust`);
     el.btn.disabled = blocked || maxed || S.stardust < c;
+    el.cheap.hidden = el.btn.disabled || !isCheap(c, S.stardust);
   });
 }
 
@@ -2179,13 +2185,13 @@ function buildDarkUI() {
     const row = document.createElement("div");
     row.className = "up";
     row.innerHTML = `
-      <div class="up-name">${u.name}<span class="lv num"></span></div>
+      <div class="up-name">${u.name}<span class="lv num"></span>${CHEAP_TAG}</div>
       <div class="up-desc">${u.desc}</div>
       <div class="up-effect num"></div>
       <button class="buy dkm"><span>${L("強化", "Buy")}</span><small class="num"></small></button>`;
     row.querySelector("button.buy").addEventListener("click", () => { buyDup(u.id); render(); });
     uw.appendChild(row);
-    dupEls.push({ row, lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
+    dupEls.push({ row, cheap: row.querySelector(".cheap-tag"), lv: row.querySelector(".lv"), effect: row.querySelector(".up-effect"), btn: row.querySelector("button.buy"), cost: row.querySelector("button.buy small") });
   });
 }
 let respecArmedAt = -1e9; // 振り直しは2回押し（1回目で確認の文に変わる）
@@ -2378,6 +2384,8 @@ function renderDark() {
   const open = darkOpen();
   tab.textContent = open ? L("暗黒", "Dark") : L("？？？", "???");
   tab.classList.toggle("locked", !open);
+  // ほぼタダ（手持ちの1%以下）の強化があればタブに点（p44）
+  tab.classList.toggle("ready", open && DUPGRADES.some(u => isCheap(dupCost(u.id), S.dm)));
   if ($("panel-dark").hidden) return;
   $("dkAmount").textContent = L(`${dmFmt(S.dm)} 暗黒物質`, `${dmFmt(S.dm)} dark matter`);
   const cm = darkCrunchMult();
@@ -2437,6 +2445,7 @@ function renderDark() {
     const c = dupCost(u.id);
     el.cost.textContent = L(`${dmFmt(c)} 暗黒物質`, `${dmFmt(c)} dark matter`);
     el.btn.disabled = S.dm < c;
+    el.cheap.hidden = el.btn.disabled || !isCheap(c, S.dm);
   });
   $("dkBuildAll").disabled = !canBuildDarkAny();
   const rb = $("dkRespec");
