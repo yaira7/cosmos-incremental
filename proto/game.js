@@ -28,6 +28,7 @@ const CHANGELOG = [
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
     L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵1e300の条件は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach 1e300 dust, that requirement stays met until your next inflation"),
+    L("構造の相性の増え方をゆるくした（10個ぶんまでは1つ +8%、そこから先はだんだんゆっくり）。構造を何千個も作ると、重力の効果が強くなりすぎていたため", "Pairing now grows more gently (+8% each up to 10 structures, slowing down after that). With thousands of structures, Gravity was getting far too strong"),
     L("合成のレシピを6つ追加（全部で14）：近道・尾を引く星・凍る円盤・静かな塵・重力の井戸・重なる軌道。今まで合成に使われていなかった近い節目・冷えた宇宙・膨らむ宇宙・静かな宇宙・直列の宇宙も材料になる", "Added 6 fusion recipes (14 in all): Shortcut, Trailing Stars, Frozen Disks, Hushed Dust, Gravity Well and Overlapping Orbits. Near Milestones, Cold Universe, Swelling Universe, Silent Universe and Aligned Universe are now fusion materials too"),
     L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が宇宙の限界（1e300）に届いたら、暗黒物質を全部インフラトン（e-fold）に変えて起こせる（暗黒物質が多いほどたくさんもらえる）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches the universe's limit (1e300 dust), trigger it to turn all your dark matter into inflaton (e-fold; more dark matter gives more). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
@@ -672,12 +673,15 @@ const darkDense = () => 1 + dupVal("dDark"); // 暗黒を濃くする
 const dmMults = () => darkCrunchMult() * darkDense() * inflDmMult() * recMult();
 const dmRate = () => darkOpen() ? dmBase() * dmMults() : 0; // モノポール2段目で ×2
 const dupSynK = id => DARK.findIndex(d => d.up === id);
-// 相性は25個までは1つ +8%。そこから先は√でゆっくり増える（何百個も作ると重力が節目の数だけ掛け算されて爆発したため。15-1）
-const DARK_SYN_SOFT = 25;
-const synCount = n => n <= DARK_SYN_SOFT ? n : Math.sqrt(n * DARK_SYN_SOFT);
+// 相性は10個（p38 までは25個）までは1つ +8%。そこから先はゆっくり増える（何百個も作ると重力が節目の数だけ掛け算されて爆発したため。15-1）
+// p39：入れ子で構造が何千個も作れるようになり、√でもまた重力が爆発した（Yaira の y14、1e300 の手前で物質5段の倍率が ×1e57）。
+// 全部の相性を同じルールで、√ → 対数に（Yaira の案2）。DARK_SYN_SOFT 個のところで√と同じ傾き（SYN_LOG_K）から始まって、だんだん平らになる。上限はない
+const DARK_SYN_SOFT = 10;  // p39 で 25 → 10（対数にするだけだと 1e300 の手前で ×1e44 までしか下がらなかった。10 にすると ×1e26・周回の途中 ×1e15）
+const SYN_LOG_K = 0.5;
+const synCount = n => n <= DARK_SYN_SOFT ? n : DARK_SYN_SOFT * (1 + SYN_LOG_K * Math.log(n / DARK_SYN_SOFT));
 // 相性は「前の値段の上り幅で数えたら何個ぶんか」に直して数える（p35：値段が安くなって個数が増えても、相性の強さは前と同じ）
 const synEq = k => dkN(k) * Math.log(DARK_R) / Math.log(DARK[k].synR);
-const synPer = k => DARK_SYN * Math.log(DARK_R) / Math.log(DARK[k].synR); // 1つあたり（25個ぶんまで）
+const synPer = k => DARK_SYN * Math.log(DARK_R) / Math.log(DARK[k].synR); // 1つあたり（DARK_SYN_SOFT 個ぶんまで）
 const synSoftN = k => Math.round(DARK_SYN_SOFT * Math.log(DARK[k].synR) / Math.log(DARK_R));
 const dupSyn = id => { const k = dupSynK(id); return k < 0 ? 1 : 1 + (DARK_SYN + inflSyn()) * synCount(synEq(k)); }; // モノポール4段目で +4%
 const dupValAt = (id, lv) => DUPGRADES.find(u => u.id === id).per * lv * dupSyn(id);
