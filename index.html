@@ -492,6 +492,8 @@ button.nova {
 }
 .up:last-child { border-bottom: none; }
 .up-name { font-weight: 700; }
+.cheap-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); vertical-align: 1px; }
+.cheap-tag[hidden] { display: none; }
 .up-name .lv { font-weight: 500; font-size: 13px; color: var(--muted); margin-left: 6px; }
 .up-desc { font-size: 13px; color: var(--muted); }
 .up-effect { font-size: 13px; }
@@ -523,6 +525,25 @@ button.buy.sd small { color: #fff; opacity: 0.85; }
 button.buy.dk { background: var(--surface-2); border-color: var(--line); }
 button.buy.dkm { background: var(--dm); border-color: var(--dm); color: #120f2a; text-align: center; min-width: 88px; }
 button.buy.dkm small { color: #120f2a; opacity: 0.8; }
+/* インフレーションタブ（p34）：暗黒の上に、膨らむ光の色 */
+.infl-panel { --inf: #ffb38a; background: radial-gradient(ellipse at 50% 0%, #3a1d3c 0%, #120a24 55%, #07061a 85%); }
+.in-big { color: var(--inf); text-shadow: 0 0 20px rgba(255, 179, 138, 0.5); }
+.infl-panel .dk-fuse { border-color: var(--inf); }
+.infl-panel .fuse-line.ok { color: var(--inf); }
+.infl-panel #inBtn:not(:disabled) { background: var(--inf); border-color: var(--inf); color: #2a1220; font-weight: 700; }
+.infl-panel #inBtn.armed { background: none; border-color: var(--inf); color: var(--inf); }
+button.buy.inm { background: var(--inf); border-color: var(--inf); color: #2a1220; text-align: center; min-width: 88px; }
+button.buy.inm small { color: #2a1220; opacity: 0.8; }
+.in-line { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.in-line.solved { border-color: var(--inf); box-shadow: 0 0 14px rgba(255, 179, 138, 0.25); }
+.in-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.in-name { font-weight: 700; color: var(--inf); }
+.in-sub { font-size: 12px; color: var(--muted); }
+.in-head .lv { margin-left: auto; font-size: 13px; color: var(--muted); }
+.in-done { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.in-done li { margin: 2px 0; }
+.in-next { margin-top: 6px; }
+.in-limit { text-align: center; color: var(--muted); font-size: 13px; }
 .dk-respec { margin-top: 20px; text-align: center; }
 .dk-respec button.armed { border-color: var(--dm); color: var(--dm); }
 /* ブラックホール */
@@ -724,6 +745,7 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .chooser-box { max-width: 520px; margin: 0 auto; }
 .chooser-eyebrow { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--planet); }
 .chooser-title { margin: 2px 0 4px; font-size: 20px; text-wrap: balance; }
+.ch-fuse { margin-top: 12px; }
 .chooser-actions { display: grid; gap: 8px; margin-top: 16px; }
 .chooser-actions button.action { min-height: 44px; }
 
@@ -750,10 +772,11 @@ button.action.on { background: var(--accent); color: var(--accent-ink); border-c
 .update-box button.nova { margin-top: 14px; }
 .help-q { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; vertical-align: middle; cursor: pointer; position: relative; }
 .help-q::after { content: ""; position: absolute; inset: -11px; } /* 押しやすいように当たり判定を広げる */
-.help-card { font-size: 15px; line-height: 1.7; margin: 0 0 8px; }
+.help-card { font-size: 15px; line-height: 1.7; margin: 0 0 8px; white-space: pre-line; }
 .help-body { font-size: 14px; line-height: 1.7; max-height: 55vh; overflow-y: auto; }
 .help-body p { margin: 0 0 10px; }
 .help-body b { color: var(--accent); }
+.note-modal { z-index: 19; } /* 手引きの上に重ねる */
 .help-body .num-focus { background: var(--line); border-radius: 8px; padding: 8px 10px; }
 #dust, .tier .info { cursor: pointer; }
 .help-more { display: block; margin: 4px 0 0; }
@@ -906,6 +929,14 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   </div>
 </div>
 
+<div class="update-notice note-modal" id="noteModal" hidden>
+  <div class="update-box" role="dialog" aria-labelledby="noteTitle">
+    <h2 class="chooser-title" id="noteTitle"></h2>
+    <div class="help-body" id="noteBody"></div>
+    <button class="nova" id="noteClose"></button>
+  </div>
+</div>
+
 <div class="update-notice sound-ask" id="soundAsk" hidden>
   <div class="update-box" role="dialog" aria-labelledby="soundAskTitle">
     <h2 class="chooser-title" id="soundAskTitle">音を鳴らす？</h2>
@@ -940,6 +971,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     <div id="chResult" hidden></div>
     <h3 class="shop-title" id="chSlots">この宇宙の法則</h3>
     <div id="chList"></div>
+    <details class="hist ch-fuse" id="chFuse" hidden><summary>合成のレシピ</summary><div class="hist-body" id="chFuList"></div></details>
     <div class="chooser-actions">
       <button class="nova crunch" id="chStart">この法則で宇宙を始める</button>
       <button class="action" id="chSame">前回と同じ法則で始める</button>
@@ -997,7 +1029,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <button class="tab locked" role="tab" aria-selected="false" data-tab="crunch" data-group="matter" id="crunchTab">？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" data-group="dark" id="darkTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" id="fuseTab" hidden>？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" id="inflTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
   <button class="tab tab-settings" role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙&#xFE0E;</button>
 </nav>
@@ -1124,6 +1156,12 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <div id="fuList"></div>
 </section>
 
+<section class="panel dark-panel infl-panel" id="panel-dark3" hidden>
+  <div class="sn-big num in-big" id="inAmount"></div>
+  <div id="inBody"></div>
+  <details class="hist" id="inflHist"><summary>最近のインフレーション</summary><div class="hist-body" id="inflHistBody"></div></details>
+</section>
+
 <section class="panel" id="panel-settings" hidden>
   <div class="book-btns">
     <button class="action book-btn" id="guideBtn">宇宙の手引き</button>
@@ -1199,6 +1237,6 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=17-6"></script>
+<script src="game.js?v=18"></script>
 </body>
 </html>

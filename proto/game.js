@@ -20,17 +20,23 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 17; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 18; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
-  { v: 17, date: "12/1", items: [
-    L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
-    L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
-    L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
+  { v: 18, date: "12/5", items: [
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
     L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵の条件（1e250）は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach the dust requirement (1e250), it stays met until your next inflation"),
     L("構造の相性の増え方をゆるくした（25個ぶんまでは今までどおり1つ +8%、そこから先はだんだんゆっくり）。構造を何千個も作ると、重力の効果が強くなりすぎていたため", "Pairing now grows more gently (+8% each up to 25 structures as before, slowing down more after that). With thousands of structures, Gravity was getting far too strong"),
     L("合成のレシピを6つ追加（全部で14）：近道・尾を引く星・凍る円盤・静かな塵・重力の井戸・重なる軌道。今まで合成に使われていなかった近い節目・冷えた宇宙・膨らむ宇宙・静かな宇宙・直列の宇宙も材料になる", "Added 6 fusion recipes (14 in all): Shortcut, Trailing Stars, Frozen Disks, Hushed Dust, Gravity Well and Overlapping Orbits. Near Milestones, Cold Universe, Swelling Universe, Silent Universe and Aligned Universe are now fusion materials too"),
-    L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が 1e250 に届いたら、暗黒物質を全部インフラトン（e-fold）に変えて起こせる（暗黒物質が多いほどたくさんもらえる。+1.37 のように小数でももらえる）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches 1e250 dust, trigger it to turn all your dark matter into inflaton (e-fold; more dark matter gives more, fractions included, like +1.37). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
+    L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が 1e250 に届いたら起こせる。そのインフレーションの間に生まれた暗黒物質の合計がインフラトン（e-fold）に変わる（多いほどたくさんもらえる。+1.37 のように小数でももらえる。暗黒物質を強化に使っても減らない）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches 1e250 dust, you can trigger it: all the dark matter made since the last inflation turns into inflaton (e-fold; more gives more, fractions included, like +1.37, and spending dark matter on upgrades doesn't lower it). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
+    L("超新星タブの説明を減らした（「いいこと」の箱・お知らせ・自動で出る説明カードをやめて、チュートリアルで伝えるようにした）。はじめて起こす前は、起こしたら買える強化がボタンの下に出る", "Trimmed the Supernova tab's explanations (no more \"why go supernova\" box, toast, or automatic help card; the tutorial covers it). Before your first supernova, the upgrades you could buy are listed under the button"),
+    L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
+   ], fixes: [
+    L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
+    L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
+    L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
+  ] },
+  { v: 17, date: "12/1", items: [
+    L("合成のレシピを5つ追加（全部で8つ）：光る塵雲・彗星の雨・めぐる宇宙・大直列・早咲きの星雲。どれも目標は1e120から先", "Added 5 fusion recipes (8 in all): Glowing Dust Cloud, Comet Rain, Cycling Universe, Grand Alignment, and Early-Blooming Nebula. Their goals start at 1e120"),
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
@@ -42,9 +48,6 @@ const CHANGELOG = [
     L("暗黒タブの構造に「まとめて作る」を追加（解放してある構造を、それぞれ作れるだけ作る）", "Added \"Build all\" for dark structures (builds as many of each unlocked structure as you can)"),
     L("宇宙をタップしたときに小さな音が鳴るようにした（図鑑に記録したときは今まで通り図鑑の音）", "Tapping the universe now plays a soft sound (catalog discoveries still play their own sound)"),
     L("法則カードの「選ぶ」「外す」と、合成の「合成」ボタンが押せないことがあったのを直した（指で押している間にボタンが作り直されていた）", "Fixed the law card Pick/Remove buttons and the Fuse button sometimes not responding (they were being rebuilt while you pressed them)"),
-    L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
-    L("インフラトンの量を「持っている暗黒物質」から「前のインフレーションから生まれた暗黒物質の合計」で決めるようにした。暗黒物質を強化に使ってもインフラトンは減らない。もらえる量も約1.5倍に", "Inflaton is now based on the total dark matter made since your last inflation, not what you hold. Spending dark matter on upgrades no longer lowers your inflaton. You also get about 1.5× as much"),
-    L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
   ] },
   { v: 16, date: "12/1", items: [
     L("合成を追加。1回の周回で塵が1e60に届くと、暗黒タブに「合成の解放」が並ぶ（暗黒物質で買う）。買うと暗黒側に「合成」タブが開く", "Added Fusion. Once you reach 1e60 dust in a single run, \"Unlock Fusion\" appears on the Dark tab (bought with dark matter). Buying it opens the Fusion tab on the dark side"),
@@ -673,7 +676,8 @@ const darkMax = k => {
   return Math.max(0, n);
 };
 // ビッグクランチの回数で暗黒物質が増える（2回で×1、5回で×2、10回で×3。だんだん伸びにくい）
-const darkCrunchMult = () => Math.sqrt(Math.max(1, (S.crunches || 0) - 1));
+const darkCrunchMultFor = n => Math.sqrt(Math.max(1, (n || 0) - 1)); // ビッグクランチ n 回の暗黒物質の倍率
+const darkCrunchMult = () => darkCrunchMultFor(S.crunches);
 // 入れ子の倍率（p35）：nestMult(k, dk) は構造 k が下の構造に掛ける倍率。銀河団から順に 1 + NEST_C × 個数 × （上の倍率）
 const nestMult = (k, dk = S.dkN || []) => { let m = 1; for (let j = DARK.length - 1; j >= k; j--) m = 1 + NEST_C * (dk[j] || 0) * m; return m; };
 const dmBaseFor = dk => (dk[0] || 0) * DARK[0].dm * nestMult(1, dk); // 倍率（クランチ・強化）の前
@@ -2880,204 +2884,181 @@ const HELP = [
   { id: "matter", title: L("物質と節目", "Matter and milestones"),
     unlock: () => true,
     trigger: () => S.supernovas === 0 && S.stardustTotal === 0,
-    card: L("上の段の物質は、1つ下の段の物質を自動で産出する。岩は塵を、惑星は岩を、恒星は惑星を産出する。同じ物質を決まった数そろえる（節目）と、その物質の産出が2倍になる。", "Each tier of matter automatically produces the tier below it. Rocks produce dust, planets produce rocks, stars produce planets. Form enough of the same matter (a milestone) and its production doubles."),
+    card: L("塵を使って物質を形成することができます。岩を形成することで塵の産出速度を上げることができます。塵を使って上位の物質を形成することで下位の物質を自動で産出できます。また、同じ物質を決まった数形成するごとに節目を超え、その物質の産出速度が2倍ずつ増えていきます。", "You can spend dust to form matter. Forming rocks speeds up your dust production. Forming higher tiers of matter with dust makes them produce the tier below automatically. Each time you form a set number of the same matter you pass a milestone, and that matter's production doubles."),
     body: L(`
-<p><b>上の段が下の段を産出する</b><br>岩は塵を、惑星は岩を、恒星は惑星を、銀河は恒星を、毎秒産出する。上の段を形成すると、下の段が勝手に増えていく。</p>
-<p><b>値段</b><br>同じ物質を1つ形成するごとに、次の値段が少し上がる。</p>
-<p><b>節目</b><br>同じ物質を10個、35個、85個…とそろえるたびに、その物質の産出が2倍になる。節目の間隔はだんだん広がる。星屑ショップの「重力」で、節目の倍率を強くできる。</p>
-<p><b>まとめて形成</b><br>そのとき一番安いものから順に、形成できるだけ形成する。</p>`, `
-<p><b>Upper tiers produce lower tiers</b><br>Every second, rocks produce dust, planets produce rocks, stars produce planets, and galaxies produce stars. Form an upper tier and the tier below grows on its own.</p>
-<p><b>Prices</b><br>Each time you form the same matter, the next one costs a little more.</p>
-<p><b>Milestones</b><br>Every time you reach 10, 35, 85… of the same matter, its production doubles. Milestones get further apart as you go. "Gravity" in the Stardust shop makes milestone multipliers stronger.</p>
-<p><b>Form all</b><br>Forms as much as you can, always picking the cheapest option first.</p>`) },
+<p><b>物質の産出</b><br>岩は塵を、惑星は岩を、恒星は惑星を、銀河は恒星を、毎秒産出します。つまり、上位の物質が多ければ多いほど、塵の産出量が増えていきます。</p>
+<p><b>値段</b><br>物質の値段は形成するたびに少しずつ上がっていきます。</p>
+<p><b>節目</b><br>同じ物質を10個、35個、85個…とそろえるたび、その物質の産出量が2倍ずつ増えていきます。節目の間隔はだんだん広がっていきます。</p>
+<p><b>まとめて形成</b><br>一番安いものから順番に塵がなくなるまで自動で形成することができます。</p>`, `
+<p><b>Matter production</b><br>Every second, rocks produce dust, planets produce rocks, stars produce planets, and galaxies produce stars. In other words, the more upper-tier matter you have, the more dust you make.</p>
+<p><b>Prices</b><br>Matter gets a little more expensive every time you form it.</p>
+<p><b>Milestones</b><br>Every time you reach 10, 35, 85… of the same matter, its production doubles. Milestones get further apart as you go.</p>
+<p><b>Form all</b><br>Automatically forms things in order, cheapest first, until your dust runs out.</p>`) },
   { id: "nova", title: L("超新星と星屑", "Supernovas and stardust"),
     unlock: () => S.novaSeen,
     // p33：説明カードは自動では出さない（「？」でいつでも読める）
-    card: L("恒星を500集めると、超新星爆発を起こせる。物質はリセットされるけど、星屑が手に入る。星屑で強化を買うと、次の周回がずっと速くなる。", "Collect 500 stars and you can go supernova. Your matter resets, but you get stardust. Spend it on upgrades and your next run goes much faster."),
+    card: L("恒星を500個集めると超新星爆発を起こすことができます。超新星爆発を起こすと塵と物質をすべて失う代わりに、星屑が手に入ります。星屑は、強化を買うのに使用できます。強化を買うことで次の周回が速くなります。", "Collect 500 stars and you can go supernova. Going supernova loses all your dust and matter, but you get stardust in return. Stardust is used to buy upgrades, and upgrades make your next run faster."),
     body: L(`
-<p><b>起こすと</b><br>塵と物質（岩〜銀河）がリセットされて、星屑が手に入る。星屑と星屑ショップの強化は残る。</p>
-<p><b>もらえる星屑</b><br>恒星500で1つ。そこから恒星が10倍になるごとに+1（5000で2つ、5万で3つ…）。長く粘っても星屑はゆっくりしか増えないので、早めに起こして強化を重ねるほうが速いことが多い。</p>
-<p><b>毎分の星屑</b><br>超新星タブに、今起こしたときの「1分あたりの星屑」が出る。この数字が下がり始めたら起こしどき。</p>
-<p><b>自動超新星</b><br>質量ショップで買える。恒星が決めた段階に届いたら、自動で起こしてくれる。</p>`, `
-<p><b>What happens</b><br>Dust and matter (rocks to galaxies) reset, and you get stardust. Stardust and Stardust shop upgrades are kept.</p>
-<p><b>Stardust you get</b><br>1 for 500 stars, then +1 each time your stars grow ×10 (2 at 5,000, 3 at 50,000…). Stardust grows slowly even if you wait a long time, so going early and stacking upgrades is often faster.</p>
-<p><b>Stardust per minute</b><br>The Supernova tab shows how much stardust per minute you'd get by going now. When this number starts dropping, it's a good time to go.</p>
-<p><b>Auto-supernova</b><br>Available in the Mass shop. It goes supernova for you when your stars reach the stage you set.</p>`) },
+<p><b>超新星爆発を起こすと</b><br>塵と物質をすべて失う代わりに星屑を手に入れることができます。超新星爆発を起こしても、これまでの星屑と星屑ショップでの強化は残ります。</p>
+<p><b>もらえる星屑の数</b><br>超新星爆発を起こすと基本は1つの星屑がもらえます。さらに、恒星を余剰に貯めることで10倍になるごとに1つずつ増えていきます（恒星5000個で星屑2つ、恒星5万個で3つ…）。超新星タブの「毎分 ◯ 星屑」の数字が下がり始めたら起こした方がいいです。</p>`, `
+<p><b>When you go supernova</b><br>You lose all your dust and matter, but get stardust instead. The stardust you already have and your Stardust shop upgrades are kept.</p>
+<p><b>Stardust you get</b><br>A supernova gives 1 stardust to start with. Save up extra stars and you get 1 more each time they grow ×10 (2 stardust at 5,000 stars, 3 at 50,000…). When the "◯ stardust per minute" number on the Supernova tab starts dropping, it's a good time to go.</p>`) },
   { id: "star", title: L("流れ星", "Shooting stars"),
     unlock: () => (S.starsCaught || 0) > 0,
     body: L(`
-<p>遊んでいる間だけ、ときどき宇宙を流れ星が横切る。タップすると、どれか1つが起きる。</p>
+<p>ゲームを開いている間、宇宙に時々流れ星が横切ることがあります。タップすると以下の効果のうちどれか一つが発生します。</p>
 <p>・追い風：${WIND_TIME}秒間、塵の産出 ×${WIND_MULT}<br>・塵の雨：60秒分の塵がもらえる<br>・軌道の加速：降着円盤がそれぞれ3回転進む（ブラックホールのあと）</p>
-<p>ブラックホール周期の節目で、流れ星が2倍来るようになったり、ときどき彗星が来るようになったりする。</p>`, `
-<p>While you're playing, shooting stars sometimes cross the universe. Tap one and one of these happens:</p>
+<p>ブラックホールの周期を進めることで流れ星に変化が訪れるかも…？</p>`, `
+<p>While the game is open, shooting stars sometimes cross the universe. Tap one and one of these happens:</p>
 <p>· Tailwind: dust production ×${WIND_MULT} for ${WIND_TIME} seconds<br>· Dust shower: get 60 seconds' worth of dust<br>· Orbit boost: each accretion disk moves forward 3 turns (after black holes)</p>
-<p>Black hole cycle milestones can double shooting stars, and sometimes bring comets.</p>`) },
+<p>As your black hole cycles go on, the shooting stars might change…?</p>`) },
   { id: "bh", title: L("ブラックホールと質量", "Black holes and mass"),
     unlock: () => S.bhSeen || S.blackholes > 0,
     trigger: () => S.blackholes > 0 || S.crunches > 0 || massGainFor(S.cycleStardust) > 0,
-    card: L("星屑を集めると、ブラックホールを作れる。星屑と星屑ショップの強化もリセットされるけど、質量が手に入る。質量は質量ショップで使う。", "Collect stardust and you can create a black hole. Stardust and Stardust shop upgrades reset too, but you get mass. Spend mass in the Mass shop."),
+    card: L("星屑を集めることでブラックホールを作ることができます。塵と物質に加え、星屑と星屑ショップでの強化も失いますが、質量が手に入ります。質量は、質量ショップでの強化に使用できます。", "Collect stardust and you can create a black hole. On top of your dust and matter, you lose your stardust and Stardust shop upgrades, but you get mass. Mass is spent on upgrades in the Mass shop."),
     body: L(`
-<p><b>作ると</b><br>物質・星屑・星屑ショップの強化がリセットされて、質量が手に入る。質量と質量ショップは残る。</p>
-<p><b>もらえる質量</b><br>「この周期で手に入れた星屑の合計」で決まる。星屑ショップで使った星屑も数に入る。合計が2倍になるごとに質量が+1。${noteQ("mass")}</p>
-<p><b>作れる条件</b><br>この周期で手に入れた星屑が、決まった量に届くこと。1回目は30で、回数が増えると多くなる。</p>
-<p><b>周期</b><br>ブラックホールから次のブラックホールまでを「周期」と呼ぶ。周期の途中で節目が来ると、その周期の間だけ新しいものが出てくる。</p>`, `
-<p><b>What happens</b><br>Matter, stardust, and Stardust shop upgrades reset, and you get mass. Mass and the Mass shop are kept.</p>
-<p><b>Mass you get</b><br>Depends on the total stardust you gained this cycle. Stardust you spent in the Stardust shop counts too. Each time the total doubles, you get +1 mass.${noteQ("mass")}</p>
-<p><b>Requirement</b><br>Gain a set amount of stardust this cycle. It's 30 the first time and goes up with each black hole.</p>
-<p><b>Cycles</b><br>The time from one black hole to the next is a "cycle". Milestones during a cycle bring new things, for that cycle only.</p>`) },
+<p><b>ブラックホールを作ると</b><br>塵と物質、星屑と星屑ショップでの強化をすべて失いますが、質量が手に入ります。これまでの質量と質量ショップでの強化は残ります。</p>
+<p><b>周期</b><br>ブラックホールから次のブラックホールまでの間を「周期」と呼びます。周期の途中には節目があり、周期の節目を超えるとその周期の間新しい要素が解放されます。</p>
+<p><b>ブラックホール作成条件</b><br>この周期で手に入れた星屑の合計（使った分も含む）が決まった量に届くことでブラックホールを作れるようになります。1回目は30個ですが、回数が増えるごとに多くなります。</p>
+<p><b>もらえる質量の数</b><br>この周期で手に入れた星屑の合計（使った分も含む）で決まります。${noteQ("mass")}基本は合計が2倍になるごとにもらえる質量が1ずつ増えていきます。</p>`, `
+<p><b>When you create a black hole</b><br>You lose all your dust and matter, stardust and Stardust shop upgrades, but you get mass. The mass you already have and your Mass shop upgrades are kept.</p>
+<p><b>Cycles</b><br>The time from one black hole to the next is called a "cycle". Each cycle has milestones along the way, and passing one unlocks something new for the rest of that cycle.</p>
+<p><b>Requirement</b><br>You can create a black hole once the total stardust you gained this cycle (including what you spent) reaches a set amount. It's 30 the first time and goes up with each one.</p>
+<p><b>Mass you get</b><br>Depends on the total stardust you gained this cycle (including what you spent).${noteQ("mass")} Basically, each time that total doubles, you get 1 more mass.</p>`) },
   { id: "disks", title: L("降着円盤と刻", "Accretion disks and ticks"),
     unlock: () => S.blackholes > 0 || S.crunches > 0,
     trigger: () => S.blackholes > 0 || S.crunches > 0,
-    card: L("ブラックホールのまわりに降着円盤ができた。円盤は回るたびに強くなる。回転数は超新星爆発では消えず、ブラックホールで0に戻る。", "An accretion disk formed around the black hole. Disks get stronger with every turn. Turns are kept through supernovas, and reset to 0 with a black hole."),
+    card: L("降着円盤が解放されました。円盤はブラックホールの周りをまわっており、1回転するごとに効果が強くなっていきます。回転数はブラックホールで0に戻ります。", "Accretion disks are unlocked. The disks circle the black hole, and each turn makes their effect stronger. Turns reset to 0 with a black hole."),
     body: L(`
-<p><b>円盤</b><br>内側の円盤は塵の産出、中間の円盤は惑星・恒星・銀河の産出、外側の円盤は超新星の星屑を強くする。1回転するたびに倍率が上がる。中間と外側は質量ショップで手に入る。</p>
-<p><b>刻</b><br>円盤の1回転の長さは「刻」で数える。内側は2刻、中間は6刻、外側は24刻で1回転する。法則カードによっては、刻そのものが短くなる。</p>
-<p><b>回転数</b><br>超新星爆発では消えない。ブラックホールを作ると0に戻る。</p>`, `
-<p><b>Disks</b><br>The inner disk boosts dust production, the middle disk boosts planet, star & galaxy production, and the outer disk boosts stardust from supernovas. Each turn raises the multiplier. The middle and outer disks come from the Mass shop.</p>
-<p><b>Ticks</b><br>A disk turn is measured in "ticks". The inner disk turns every 2 ticks, the middle every 6, and the outer every 24. Some law cards make ticks shorter.</p>
-<p><b>Turns</b><br>Kept through supernovas. Reset to 0 when you create a black hole.</p>`) },
+<p><b>円盤</b><br>円盤は3種類あります。内側が塵を産出、中間が惑星・恒星・銀河を産出、外側が超新星爆発で得られる星屑の数を増やします。1回転するごとに効果の倍率が上がっていきます。中間と外側は質量ショップで買うことができます。</p>
+<p><b>刻</b><br>円盤の1回転の時間は「刻」で数えます。基本、内側が2刻、中間が6刻、外側が24刻で1回転します。</p>
+<p><b>回転数</b><br>ブラックホールを作ると回転数は0に戻ります。</p>`, `
+<p><b>Disks</b><br>There are 3 disks. The inner one boosts dust production, the middle one boosts planet, star & galaxy production, and the outer one raises the stardust you get from supernovas. Each turn raises the multiplier. The middle and outer disks can be bought in the Mass shop.</p>
+<p><b>Ticks</b><br>A disk's turn is measured in "ticks". Normally the inner disk turns every 2 ticks, the middle every 6, and the outer every 24.</p>
+<p><b>Turns</b><br>Turns reset to 0 when you create a black hole.</p>`) },
   { id: "align", title: L("直列", "Alignment"),
     unlock: () => S.blackholes > 0 && mlvl("ring1") > 0,
     trigger: () => (S.alignCount || 0) > 0,
-    card: L("直列が起きた！ 回っている円盤が全部、同時に1回転し終わると「直列」。しばらくの間、円盤の上乗せ分が3倍になる。", "Alignment! When every spinning disk finishes a turn at the same time, that's an \"alignment\". For a while, disk bonuses are ×3."),
+    card: L("直列が起きました！回っている円盤がすべて同時に1回転し終えると「直列」状態になります。直列が起きるとしばらくの間、円盤の効果の上乗せ分が3倍になります。（上乗せ分とは現在の倍率から1を引いた分です）", "Alignment! When every spinning disk finishes a turn at the same time, they go into \"alignment\". For a while, the bonus part of each disk's effect is ×3. (The bonus part is the current multiplier minus 1.)"),
     body: L(`
-<p><b>起きる条件</b><br>回っている円盤が2つ以上あって、全部が同時に1回転し終わったとき。たとえば2刻・6刻・24刻なら、24刻ごとにそろう。</p>
-<p><b>効果</b><br>6刻のあいだ、円盤の上乗せ分が3倍になる（内側が ×21 なら ×61）。共鳴の石を付けた円盤は、もっと大きくなる。</p>
-<p><b>長さ</b><br>直列は、直列の間隔の半分より長くは続かない。</p>
-<p><b>次の直列</b><br>ブラックホールタブの「次の直列まで」のゲージで分かる。</p>`, `
-<p><b>When it happens</b><br>When 2 or more disks are spinning and they all finish a turn at the same time. For example, with 2, 6, and 24 ticks, they line up every 24 ticks.</p>
-<p><b>Effect</b><br>For 6 ticks, disk bonuses are ×3 (an inner disk at ×21 becomes ×61). A disk with the Resonance Stone gets even more.</p>
-<p><b>Length</b><br>An alignment never lasts longer than half the time between alignments.</p>
-<p><b>Next alignment</b><br>Check the "Until the next alignment" gauge on the Black Hole tab.</p>`) },
+<p><b>条件</b><br>2つ以上の円盤が回っているときに、回っている円盤すべてが同時に1回転し終えると直列は発生します。ブラックホールタブの「次の直列まで」のゲージで次の直列発生までの時間が分かります。</p>
+<p><b>効果</b><br>6刻の間、円盤の効果の上乗せ分が3倍になります。なお、直列の間隔が12刻以下の場合、6刻ではなく直列の間隔の半分の長さになります。</p>`, `
+<p><b>When it happens</b><br>When 2 or more disks are spinning and all of them finish a turn at the same time, an alignment happens. The "Until the next alignment" gauge on the Black Hole tab shows how long until the next one.</p>
+<p><b>Effect</b><br>For 6 ticks, the bonus part of each disk's effect is ×3. If alignments come every 12 ticks or less, it lasts half the time between alignments instead of 6 ticks.</p>`) },
   { id: "parts", title: L("部品", "Parts"),
     unlock: () => S.blackholes > 0,
     trigger: () => PARTS.some(p => mlvl(p.id) > 0),
-    card: L("部品を手に入れた！ 円盤に1つずつ付けられて、回り方や強さが変わる。「部品を付け替える」から付けてみよう。", "You got a part! Each disk can hold one, and it changes how the disk spins and how strong it is. Try \"Change parts\"."),
+    card: L("部品を手に入れました！円盤に付けることで回る速さや強さが変わります。「部品を付け替える」から付けることができます。", "You got a part! Putting it on a disk changes how fast it spins and how strong it is. You can attach it from \"Change parts\"."),
     body: L(`
-<p><b>付け方</b><br>円盤1つに部品1つ。同じ部品は1つしか付けられない。付け替えた円盤は、区切りのいい刻まで止まってから回り直す（回りかけの1回転はなくなる）。</p>
-<p><b>加速の軸</b><br>1回転にかかる時間が半分になるけど、1回転ごとの効果も小さくなる。直列が起きやすくなる。</p>
-<p><b>重り</b><br>1回転に2倍の時間がかかるけど、1回転ごとの効果が3倍。円盤がよく育つ。</p>
-<p><b>共鳴の石</b><br>付けた円盤は止まる。直列のとき、この円盤の力が ×5（ほかは ×3）。止まった円盤は直列の判定から外れるので、残りの円盤がそろいやすくなる。</p>
-<p><b>はみ出し歯車（上級）</b><br>1回転が1刻長くなるけど、回転数が2倍たまる。付ける場所によっては直列が崩れる。</p>
-<p><b>考え方の目安</b><br>周期の前半は重りや加速で円盤を育てる。後半は、一番育った円盤に共鳴の石を付けて、直列で力を解き放つ。付け替え画面で、直列のときの倍率を見比べられる。</p>`, `
-<p><b>Equipping</b><br>One part per disk. You can only use each part once. A disk you change stops until the next clean tick, then starts again (any turn in progress is lost).</p>
-<p><b>Swift Axle</b><br>Halves the time per turn, but each turn gives less. Alignments happen more often.</p>
-<p><b>Weight</b><br>Each turn takes twice as long, but gives 3× as much. Great for growing a disk.</p>
-<p><b>Resonance Stone</b><br>The disk stops. During alignments, this disk's power is ×5 (others are ×3). A stopped disk doesn't count for alignments, so the other disks line up more easily.</p>
-<p><b>Odd Gear (advanced)</b><br>Each turn takes 1 tick longer, but builds up 2× the turns. Depending on where you put it, it can throw alignments off.</p>
-<p><b>A rule of thumb</b><br>Early in a cycle, grow your disks with the Weight or Swift Axle. Later, put the Resonance Stone on your most-grown disk and unleash its power during alignments. The parts screen lets you compare alignment multipliers.</p>`) },
+<p><b>部品の付け方</b><br>円盤1つにつき部品は1つ付けることができます。同じ部品を複数の円盤に付けることはできません。なお、付け替えた際、円盤は0刻に戻り、区切りの良い刻に再度動き出します。</p>
+<p><b>部品「加速の軸」</b><br>1回転にかかる時間が半分になりますが、1回転するごとに強くなる効果が少なくなります。（つまり直列が発生しやすくなります）</p>
+<p><b>部品「重り」</b><br>1回転するのに2倍の時間がかかるようになりますが、1回転するごとに強くなる効果の量が増えます。</p>
+<p><b>部品「共鳴の石」</b><br>この部品を付けた円盤は回らなくなりますが、直列の時の円盤の効果の上乗せ分が3倍ではなく5倍になります。（止まった円盤は直列の判定から外れます）</p>
+<p><b>部品「はみ出し歯車」（上級部品）</b><br>1回転するのにかかる時間が1刻長くなりますが、回転数が2倍たまるようになります。</p>`, `
+<p><b>Attaching parts</b><br>Each disk can hold one part. The same part can't go on more than one disk. When you change a disk's part, it goes back to tick 0 and starts again at the next clean tick.</p>
+<p><b>Part: Swift Axle</b><br>Halves the time per turn, but each turn adds less strength. (So alignments happen more easily.)</p>
+<p><b>Part: Weight</b><br>Each turn takes twice as long, but adds more strength.</p>
+<p><b>Part: Resonance Stone</b><br>The disk with this part stops spinning, but during alignments its bonus is ×5 instead of ×3. (A stopped disk doesn't count toward alignments.)</p>
+<p><b>Part: Odd Gear (advanced)</b><br>Each turn takes 1 tick longer, but builds up 2× the turns.</p>`) },
   { id: "cycle", title: L("周期の節目", "Cycle milestones"),
     unlock: () => S.blackholes > 0,
     trigger: () => msCount() > 0,
-    card: L("周期の節目！ この周期で集めた星屑が増えると、周期の間だけ新しいものが出てくる。ブラックホールを作ると消えて、次の周期でまた順番に出てくる。", "Cycle milestone! As you collect stardust this cycle, new things appear for the rest of the cycle. They vanish when you create a black hole, then come back one by one in the next cycle."),
+    card: L("周期の節目を迎えました！この周期で集めた星屑が増えるとその周期の間新しい要素が増えます。", "You reached a cycle milestone! As the stardust you collect this cycle grows, new things appear for the rest of the cycle."),
     body: L(`
-<p>この周期で集めた星屑が、ブラックホールの条件のある割合を超えると、周期の間だけ新しいものが出てくる。</p>
-<p>・1/64：流れ星が2倍の頻度で来る<br>・1/16：5つ目の物質「星雲」が形成できる（銀河を産出する）。一度でも出すと、自動形成がLv5まで上げられるようになって、星雲も自動で形成できる<br>・1/4：流れ星の${Math.round(COMET_CHANCE * 100)}%が彗星になる。つかまえると、次の${COMET_NOVAS}回の超新星の星屑 ×2（残っていれば足される）か、${SHOWER_TIME}秒の流星群のどちらかが起きる。流星群の流れ星は、1つつかまえるごとに塵の産出${SHOWER_REWARD}秒分</p>
-<p>ブラックホールタブのゲージの下に、次の節目が出ている。</p>`, `
-<p>When the stardust you collected this cycle passes a certain share of the black hole requirement, something new appears for the rest of the cycle.</p>
-<p>· 1/64: shooting stars come twice as often<br>· 1/16: you can form a 5th matter, "Nebula" (produces galaxies). Once you've had one, Auto-form can go up to Lv5 and form nebulas too<br>· 1/4: ${Math.round(COMET_CHANCE * 100)}% of shooting stars become comets. Catch one for either stardust ×2 on your next ${COMET_NOVAS} supernovas (stacks with any left) or a ${SHOWER_TIME}-second meteor shower. Each shooting star caught during a shower gives ${SHOWER_REWARD} seconds of dust production</p>
-<p>The next milestone is shown under the gauge on the Black Hole tab.</p>`) },
+<p>この周期で集めた星屑の数が、ブラックホールを作る条件の一定の割合（1/64 など）を超えると、その周期の間新しい要素が解放されます。</p>
+<p>・1/64：流れ星が来る頻度が2倍になる<br>・1/16：銀河を産出する5つ目の物質「星雲」が形成できるようになる。一度解放すると自動形成レベル5まで上げられるようになる。<br>・1/4：彗星が降ってくるようになる。${noteQ("comet")}</p>
+<p>次の節目は、ブラックホールタブのゲージの下に書かれています。</p>`, `
+<p>When the stardust you collected this cycle passes a certain share (like 1/64) of the black hole requirement, something new unlocks for the rest of the cycle.</p>
+<p>· 1/64: shooting stars come twice as often<br>· 1/16: you can form a 5th matter, "Nebula", which produces galaxies. Once unlocked, Auto-form can be raised up to level 5.<br>· 1/4: comets start to fall.${noteQ("comet")}</p>
+<p>The next milestone is written under the gauge on the Black Hole tab.</p>`) },
   { id: "crunch", title: L("ビッグクランチ", "Big Crunch"),
     unlock: () => S.crunchSeen,
     trigger: () => S.crunchSeen,
-    card: L("ビッグクランチ：宇宙を一点に潰して作り直す。条件は「1回の周回で塵を大量に貯める」と「質量を持っておく」の2つ。宇宙の種が手に入る。", "Big Crunch: crush the universe to a point and rebuild it. You need a huge amount of dust in a single run, and mass in hand. You get universe seeds."),
+    card: L("育てた宇宙を一点に潰して作り直すことができます。条件は「一回の周回で塵が1e50に届くこと」と「質量を一定量持っていること」の2つです。行うと宇宙の種が手に入ります。", "You can crush the universe you've grown into a single point and rebuild it. There are 2 requirements: reach 1e50 dust in a single run, and have a set amount of mass in hand. Doing it gives you universe seeds."),
     get body() { return L(`
-<p><b>起こすと</b><br>物質・星屑・質量・ショップ・円盤がすべてリセットされて、宇宙の種が手に入る。</p>
-<p><b>条件1：1回の周回で塵 1e50</b><br>超新星爆発をはさまない1回の周回で貯める必要がある。自動超新星を止めて、1回の周回をじっくり育てよう。塵がさらに100億倍になるごとに、種が+1。</p>
-<p><b>条件2：質量を${crunchMass()}持っている</b><br>質量ショップで使うと減る。どこかで「貯める側」に切り替えよう。</p>`, `
-<p><b>What happens</b><br>Matter, stardust, mass, shops, and disks all reset, and you get universe seeds.</p>
-<p><b>Requirement 1: 1e50 dust in a single run</b><br>It has to be one run with no supernova in between. Turn off auto-supernova and grow one run carefully. Every further ×10 billion dust gives +1 seed.</p>
-<p><b>Requirement 2: ${crunchMass()} mass in hand</b><br>Spending mass in the Mass shop lowers it. At some point, switch to saving it up.</p>`); } },
+<p><b>ビッグクランチを起こすと</b><br>物質、星屑、質量、星屑ショップ・質量ショップ、降着円盤がすべてリセットされる代わりに、宇宙の種が手に入ります。</p>
+<p><b>条件1：一度の周回で塵1e50個に届く</b><br>超新星爆発や、ブラックホールを起こさずに貯める必要があります。塵が100億倍（1e10倍）になるごとにもらえる種の数が1ずつ増えます。</p>
+<p><b>条件2：質量を${crunchMass()}持っている</b><br>質量ショップで使うと条件から遠のいてしまいますので、どこかで使わないで貯め始める判断が必要になります。</p>`, `
+<p><b>When you Big Crunch</b><br>Matter, stardust, mass, the Stardust and Mass shops, and accretion disks all reset, and in return you get universe seeds.</p>
+<p><b>Requirement 1: reach 1e50 dust in a single run</b><br>You have to save it up without a supernova or black hole in between. Every time your dust grows ×10 billion (×1e10), you get 1 more seed.</p>
+<p><b>Requirement 2: have ${crunchMass()} mass</b><br>Spending mass in the Mass shop moves you away from this, so at some point you'll need to decide to stop spending and start saving.</p>`); } },
   { id: "dark", title: L("暗黒物質", "Dark matter"),
     unlock: () => darkOpen(),
     trigger: () => darkOpen() && !S.choosing,
-    card: L("暗黒タブが開いた！ 物質を代償にして「構造」を作ると、暗黒物質が生まれる。暗黒物質はビッグクランチでも消えないので、強化を買って少しずつ積み上げよう。構造は超新星爆発で消えるので、自動超新星の段階を上げて粘るとたくさん作れる。", "The Dark tab is open! Pay with matter to build \"structures\", and they produce dark matter. Dark matter is kept even through Big Crunches, so build up upgrades little by little. Supernovas clear structures, so raise the auto-supernova stage and make a run last to build lots of them."),
+    card: L("暗黒タブが解放されました！物質で「構造」を作ることができます。構造は「暗黒物質」を産出します。暗黒物質はビッグクランチをしても消えません。しかし、構造は超新星爆発で消えてしまいます。\nヒント：超新星の強化をある程度まで行った後に構造をたくさん作ると、暗黒物質をためやすいです。", "The Dark tab is unlocked! You can build \"structures\" with matter. Structures produce \"dark matter\". Dark matter isn't lost even in a Big Crunch, but structures disappear with a supernova.\nTip: build lots of structures after you've upgraded a fair way with stardust, and dark matter is easier to save up."),
     get body() { return L(`
-<p><b>構造を作る</b><br>物質（岩・惑星・恒星・銀河）を払って作る。払った物質は消えるけど、形成した数は減らないので、物質の値段は上がらない。1つ作るごとに、次の値段が上がる。</p>
-<p><b>入れ子</b><br>暗黒物質を生むのは小惑星帯だけ。惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（1つごとに +${Math.round(NEST_C * 100)}%）。上の構造が下を強めて、それがさらに下を強めるので、全部そろえると掛け算で大きくなる。</p>
-<p><b>暗黒物質</b><br>構造は毎秒、暗黒物質を生む。留守中も生まれる。ビッグクランチの回数が増えるほど、たくさん生まれる。2回で×1、5回で×2、10回で×3、17回で×4。最初の数回はぐんと増えて、そのあとは増え方がゆっくりになる（今は ${S.crunches || 0}回で ×${darkCrunchMult().toFixed(2)}）。</p>
-<p><b>超新星爆発で構造は消える</b><br>暗黒物質と強化は消えない（ブラックホール・ビッグクランチでも）。構造をたくさん作りたいときは、超新星タブで自動超新星の段階を上げるかOFFにして、1回の周回を長く粘ろう。星屑を稼ぎたいときは段階を下げて回す。</p>
-<p><b>代償にする物質を選ぶ</b><br>恒星を払うと、超新星でもらえる星屑が減る。銀河を払うと、恒星が増えにくくなる。どれを削るかも考えどころ。</p>
-<p><b>強化と相性</b><br>暗黒物質で強化を買える。上限はないけど、どれかを強化するとほかの強化の値段も少し上がる。構造にはそれぞれ相性のいい強化があって、その構造を持つほど強化の効果が上がる（たくさん持つと増え方がゆっくりになる）：${DARK.filter(d => d.up).map(d => `${d.name}→${DUPGRADES.find(u => u.id === d.up).name}`).join("、")}。銀河団は相性なし（いちばん上の構造）。強化「暗黒を濃くする」は、暗黒物質そのものの産出を上げる。</p>
-<p><b>振り直し</b><br>強化は全部Lv0に戻して振り直せる。使った暗黒物質の8割が戻る。放置する日と触る日で組み替えるのもあり。</p>
-<p><b>作れる構造</b><br>ビッグクランチの回数で、ブラックホールタブの質量ショップに「暗黒の解放」が並ぶ。質量で買うと、その構造が作れるようになる（ビッグクランチでも消えない）。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>`, `
-<p><b>Building structures</b><br>Pay with matter (rocks, planets, stars, galaxies). The matter you pay is gone, but the number you formed doesn't drop, so matter prices don't go up. Each structure makes the next one cost more.</p>
-<p><b>Nesting</b><br>Only asteroid belts make dark matter. Planetary systems boost belts, star clusters boost systems, and galaxy clusters boost star clusters (+${Math.round(NEST_C * 100)}% each). Higher structures boost lower ones, which boost the ones below them, so a full set multiplies into big numbers.</p>
-<p><b>Dark matter</b><br>Structures produce dark matter every second, even while you're away. More Big Crunches mean more dark matter: ×1 at 2, ×2 at 5, ×3 at 10, ×4 at 17. The first few make a big jump, then it slows down (now ×${darkCrunchMult().toFixed(2)} at ${S.crunches || 0}).</p>
-<p><b>Supernovas clear structures</b><br>Dark matter and upgrades are kept (even through black holes and Big Crunches). To build lots of structures, raise the auto-supernova stage or turn it off on the Supernova tab, and make a single run last. When you want stardust, lower the stage and keep cycling.</p>
-<p><b>Choosing what to pay</b><br>Paying stars lowers the stardust from supernovas. Paying galaxies slows down star growth. Deciding what to cut is part of the game.</p>
-<p><b>Upgrades and affinity</b><br>Spend dark matter on upgrades. There's no cap, but upgrading one makes the others a little pricier. Each structure has an upgrade it pairs well with, and the more of it you own, the stronger that upgrade gets (more slowly once you have lots): ${DARK.filter(d => d.up).map(d => `${d.name} → ${DUPGRADES.find(u => u.id === d.up).name}`).join(", ")}. Galaxy clusters have no pair (they are the top structure). The "Denser Darkness" upgrade raises dark matter production itself.</p>
-<p><b>Respec</b><br>You can reset all upgrades to Lv0 and pick again. You get 80% of the dark matter you spent back. Switching between an idle build and an active build is an option too.</p>
-<p><b>Structures you can build</b><br>As you do more Big Crunches, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buy one with mass and you can build that structure (kept through Big Crunches).<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>`); } },
+<p><b>構造</b><br>物質（岩・惑星・恒星・銀河）を払うことで構造を作ることができます。物質を払っても形成した数が消えるわけではないので、物質の値段や節目は変わりません。構造は、1つ作るごとに値段が上がっていきます。なお、超新星爆発を起こすと構造は失われます。</p>
+<p><b>構造の解放</b><br>ビッグクランチを行った回数に応じて、ブラックホールタブの質量ショップに「暗黒の解放」シリーズが並びます。それを購入することで、その構造がつくれるようになります。なお、この強化はビッグクランチで消えません。<br>${DARK.map(d => `${d.name}：ビッグクランチ${d.at}回目から・質量${d.mass}`).join("<br>")}</p>
+<p><b>暗黒物質</b><br>小惑星帯は毎秒暗黒物質を産出します。惑星系・星団・銀河団は暗黒物質の産出量を増やします（惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を、1つごとに +${Math.round(NEST_C * 100)}% 強めます）。また、ビッグクランチの回数が増えるごとにも暗黒物質の産出量が増えます。${noteQ("dark")}</p>
+<p><b>強化</b><br>暗黒物質を使うことで強化を購入することができます。強化に上限はありません。強化の値段は強化するごとに上がっていきます。また、どれかを強化するとほかの強化も少しずつ値段が上がっていきます。<br>一部の強化は相性の良い構造を買うごとに効果が${Math.round(DARK_SYN * 100)}％上昇します。なお、この効果上昇は${DARK_SYN_SOFT}個から先は上がり幅がゆっくりになります。</p>
+<p><b>振り直し</b><br>強化はリセットして振り直すことができます。その際これまでに強化に使用した暗黒物質の8割が戻ってきます。</p>`, `
+<p><b>Structures</b><br>You can build structures by paying matter (rocks, planets, stars, galaxies). Paying matter doesn't take away the number you formed, so matter prices and milestones don't change. Each structure you build makes the next one cost more. Structures are lost when you go supernova.</p>
+<p><b>Unlocking structures</b><br>Depending on how many Big Crunches you've done, "Unlock Dark" items appear in the Mass shop on the Black Hole tab. Buying one lets you build that structure. These are kept through Big Crunches.<br>${DARK.map(d => `${d.name}: from Big Crunch ${d.at}, ${d.mass} mass`).join("<br>")}</p>
+<p><b>Dark matter</b><br>Asteroid belts produce dark matter every second. Planetary systems, star clusters and galaxy clusters raise that production (systems boost belts, clusters boost systems, and galaxy clusters boost star clusters, +${Math.round(NEST_C * 100)}% each). More Big Crunches also raise dark matter production.${noteQ("dark")}</p>
+<p><b>Upgrades</b><br>You can buy upgrades with dark matter. There's no cap. Each upgrade gets pricier as you level it, and leveling any upgrade makes the others a little pricier too.<br>Some upgrades get +${Math.round(DARK_SYN * 100)}% stronger for each structure they pair well with. Past ${DARK_SYN_SOFT} of a structure, that boost grows more slowly.</p>
+<p><b>Respec</b><br>You can reset your upgrades and pick again. You get back 80% of the dark matter you spent on them.</p>`); } },
   { id: "inflation", title: L("インフレーション", "Inflation"),
     unlock: () => inflOpen(),
     trigger: () => inflOpen() && !S.choosing,
-    card: L("暗黒側に「インフレーション」タブが開いた！ 1回の周回で塵を 1e250 まで貯めて、暗黒物質を払うと起こせる。インフラトンが手に入って、次の宇宙を楽にする強化が買える。", "The Inflation tab is open on the dark side! Fill a single run with dust up to 1e250, then pay dark matter to trigger it. You get inflaton to buy upgrades that make your next universes easier."),
+    card: L("暗黒側に「インフレーション」タブが開きました！1回の周回で塵を1e250まで貯めると、暗黒物質をインフラトンに変換することができます。インフラトンで次の宇宙を楽にする強化を買うことができます。", "The Inflation tab is open on the dark side! Once you save up 1e250 dust in a single run, you can turn dark matter into inflaton. Inflaton buys upgrades that make your next universes easier."),
     get body() { return L(`
-<p><b>起こす条件</b><br>1回の周回で塵 ${fmt(INFL_DUST)} に届いていること（一度届けば、次のインフレーションまで超新星を起こしても残る）。そして、このインフレーションの間に生まれた暗黒物質で 1 e-fold 以上もらえること（${fmt(INFL_DM)} で 1 e-fold）。</p>
-<p><b>宇宙の網</b><br>このタブが開いてからは、超新星を起こすと、その周回で構造がどこまで育ったか（構造だけで出せる暗黒物質の毎秒）が、宇宙の網に刻まれる。このインフレーションの間で一番広く張った網で、暗黒物質の倍率が決まる（構造の力が4倍になると倍率は2倍）。前の網より広く張れたときしか広がらないので、構造を育ててから起こすのが大事。暗黒物質の伸びが悪いときは、網を広げて出直そう。インフレーションで網はほどける（0に戻る）。</p>
-<p><b>起こすと</b><br>ビッグクランチと同じように宇宙が作り直される（円盤もビッグクランチと同じ）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残る。</p>
-<p><b>インフラトン</b><br>数え方は e-fold。もらえる量は、前のインフレーションから（はじめてなら今まで）生まれた暗黒物質の合計で決まる。強化に使っても減らないので、暗黒物質は迷わず強化に使っていい。起こすと、持っている暗黒物質は0に戻る。生まれた量が16倍になると、もらえる量は2倍（${fmt(INFL_DM)} で 1、${fmt(INFL_DM * 16)} で 2、${fmt(INFL_DM * 81)} で 3。その間は 1.37 のように小数でもらえる）。合成が${INFL_FUSES}つを超えた分、1つごとに +${INFL_FUSE_BONUS * 100}%。塵の条件に届いたあと待てば少し増えるけれど、待つほど割に合わなくなる。</p>
-<p><b>3つの問題</b><br>インフレーション理論が解いたとされる3つの謎を、そのまま強化の系統にした。各5段、値段は ${INFL_COSTS.join("・")} e-fold。全部で ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold。<br>・地平線問題：遠く離れた場所どうしが同じ温度になっている謎 → 物質を持って始まる・産出<br>・平坦性問題：宇宙がほとんど平らでちょうどいい謎 → 値段・ビッグクランチの質量<br>・モノポール問題：予言された磁気単極子が見つからない謎 → インフラトン・暗黒物質・構造</p>
-<p><b>60 e-fold</b><br>宇宙は始まりの一瞬で少なくとも e の60乗倍に膨らんだとされる。3つの問題を全部解くと、ちょうど60 e-fold。</p>`, `
-<p><b>Requirements</b><br>Reach ${fmt(INFL_DUST)} dust in a single run (once reached, it stays met through supernovas until your next inflation), and have made enough dark matter since your last inflation for at least 1 e-fold (${fmt(INFL_DM)} gives 1 e-fold).</p>
-<p><b>Cosmic Web</b><br>Once this tab is open, each supernova weaves how far your structures grew that run (the dark matter per second they make on their own) into the Cosmic Web. Your widest web during this inflation sets a dark matter multiplier (4× the structure power gives 2× the multiplier). It only grows when you beat your widest web, so grow your structures before you go supernova. If your dark matter is growing slowly, widen the web and start over. The web unravels (resets) on inflation.</p>
-<p><b>What happens</b><br>The universe is rebuilt just like a Big Crunch (disks too follow the Big Crunch rules). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept.</p>
-<p><b>Inflaton</b><br>Counted in e-folds. How much you get depends on the total dark matter made since your last inflation (or ever, the first time). Spending it on upgrades doesn't lower that, so spend freely. Triggering it resets the dark matter you hold to 0. 16× the dark matter made gives 2× the inflaton (${fmt(INFL_DM)} gives 1, ${fmt(INFL_DM * 16)} gives 2, ${fmt(INFL_DM * 81)} gives 3, with fractions like 1.37 in between). Each fusion past ${INFL_FUSES} adds +${INFL_FUSE_BONUS * 100}%. Waiting after reaching the dust requirement earns a little more, but it pays off less the longer you wait.</p>
-<p><b>The three problems</b><br>Three puzzles inflation theory is said to have solved, each turned into an upgrade line. 5 steps each, costing ${INFL_COSTS.join(", ")} e-fold, ${INFL_COSTS.reduce((a, b) => a + b, 0) * INFL_LINES.length} e-fold in all.<br>· Horizon Problem: why distant places share the same temperature → head start and production<br>· Flatness Problem: why the universe is so nearly flat → prices and Big Crunch mass<br>· Monopole Problem: why the predicted magnetic monopoles are nowhere to be found → inflaton, dark matter and structures</p>
-<p><b>60 e-fold</b><br>The universe is thought to have grown at least e^60 times in its first instant. Solving all three problems takes exactly 60 e-fold.</p>`); } },
+<p><b>起こす条件</b><br>・1回の周回で塵${fmt(INFL_DUST)}に届いていること（一度届いたら次のインフレーションまで残ります）<br>・このインフレーションの間に生まれた暗黒物質が${fmt(inflDmCost())}以上であること</p>
+<p><b>宇宙の網</b><br>インフレーションタブが解放されてからは、超新星爆発を起こすたびに、その周回で構造がどこまで育ったかが「宇宙の網」に刻まれます。このインフレーションの間で一番広く張った網によって、暗黒物質の産出の倍率が決まります（構造の力が4倍になると、倍率は2倍になります）。網は前より広く張れたときしか広がらないので、構造をしっかり育ててから超新星爆発を起こすことが大切です。暗黒物質の伸びが悪いと感じたら、網を広げてから出直してみましょう。</p>
+<p><b>インフレーションを起こすと</b><br>ビッグクランチと同じように宇宙が作り直されます（降着円盤もビッグクランチと同じ扱いです）。法則カード・合成・ビッグクランチの回数・暗黒の解放・暗黒物質の強化・宇宙の種は残りますが、持っている暗黒物質は0に戻ります。また、宇宙の網も0に戻ります。</p>
+<p><b>インフラトン</b><br>インフラトンは「e-fold」という単位で数えます。もらえる量は、前のインフレーションから（初めてならこれまでに）生まれた暗黒物質の合計で決まります。暗黒物質を強化に使ってももらえる量は減らないので、暗黒物質は気にせず強化に使って大丈夫です。<br>生まれた暗黒物質が16倍になるごとに、もらえる量が2倍になります（${fmt(INFL_DM)}で1、${fmt(INFL_DM * 16)}で2、${fmt(INFL_DM * 81)}で3。その間は1.37のように小数でもらえます）。また、合成が${INFL_FUSES}つを超えた分だけ、1つごとにもらえる量が${Math.round(INFL_FUSE_BONUS * 100)}％増えます。<br>塵の条件に届いたあとも待てば少しずつ増えますが、待てば待つほど効率は悪くなります。</p>`, `
+<p><b>Requirements</b><br>· Reach ${fmt(INFL_DUST)} dust in a single run (once reached, it stays met until your next inflation)<br>· Make at least ${fmt(inflDmCost())} dark matter during this inflation</p>
+<p><b>Cosmic Web</b><br>Once the Inflation tab is unlocked, each supernova weaves how far your structures grew that run into the "Cosmic Web". The widest web you've woven during this inflation sets your dark matter production multiplier (4× the structure power gives 2× the multiplier). The web only grows when you beat your widest one, so grow your structures well before you go supernova. If your dark matter feels slow, widen the web and start the run over.</p>
+<p><b>When you inflate</b><br>The universe is rebuilt just like a Big Crunch (accretion disks follow the Big Crunch rules too). Law cards, fusions, your Big Crunch count, dark unlocks, dark matter upgrades and universe seeds are kept, but the dark matter you hold goes back to 0, and so does the Cosmic Web.</p>
+<p><b>Inflaton</b><br>Inflaton is counted in "e-folds". How much you get depends on the total dark matter made since your last inflation (or ever, the first time). Spending dark matter on upgrades doesn't lower it, so feel free to spend.<br>Each time the dark matter made grows 16×, you get twice as much (${fmt(INFL_DM)} gives 1, ${fmt(INFL_DM * 16)} gives 2, ${fmt(INFL_DM * 81)} gives 3, with fractions like 1.37 in between). Each fusion past ${INFL_FUSES} also gives ${Math.round(INFL_FUSE_BONUS * 100)}% more.<br>Waiting after you reach the dust requirement earns a little more, but the longer you wait, the less it pays off.</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
     unlock: () => S.crunches > 0,
     trigger: () => S.crunches > 0 && !S.choosing,
-    card: L("宇宙の種でガチャを引くと、法則カードが出る。カードを付けると、次の宇宙のルールが変わる。いいことと悪いことがセットのカードもある。", "Spend universe seeds to draw law cards. Equipped cards change the rules of your next universe. Some cards come with both an upside and a downside."),
+    card: L("宇宙の種で法則ガチャを引くと、法則カードが出ます。法則カードをセットすると次の宇宙のルールが変わります。", "Spend universe seeds on law draws to get law cards. Setting law cards changes the rules of your next universe."),
     body: L(`
-<p><b>ガチャ</b><br>宇宙の種${GACHA_COST}つで1回。最初の1回はレア以上が確定。${PITY}回のうちにエピックが出なければ、${PITY}回目はエピック確定。同じカードが出るとレベルが上がる（最大Lv${LAW_MAX}）。</p>
-<p><b>法則の枠</b><br>付けられるカードの数には限りがある。ビッグクランチの回数で増える。</p>
-<p><b>付け替え</b><br>カードを選ぶと「次の宇宙の下書き」になる。使うには、その法則で宇宙を作り直す（ビッグクランチと同じように全部リセット）。今付けているカードのレベルが上がったときは、すぐ反映される。</p>`, `
-<p><b>Card draws</b><br>${GACHA_COST} universe seed per draw. Your first draw is guaranteed Rare or better. If no Epic shows up in ${PITY} draws, the ${PITY}th is a guaranteed Epic. Drawing a card you have raises its level (up to Lv${LAW_MAX}).</p>
-<p><b>Law slots</b><br>You can only equip so many cards. You get more slots with more Big Crunches.</p>
-<p><b>Changing laws</b><br>Picking cards makes a "draft" for your next universe. To use it, rebuild the universe with those laws (everything resets, like a Big Crunch). If an equipped card levels up, that applies right away.</p>`) },
+<p><b>法則ガチャ</b><br>宇宙の種${GACHA_COST}個で1回法則ガチャを回すことができます。最初の1回目はレア以上確定、${PITY}回のうちにエピックが出なければ${PITY}回目はエピック確定です。同じ法則カードが出るとレベルが最大${LAW_MAX}まで上がります。</p>
+<p><b>法則の枠</b><br>法則カードは解放された枠の数までしかセットすることができません。枠の数はビッグクランチを起こした回数で増えます。</p>
+<p><b>法則カードの付け替え</b><br>法則カードを選ぶと下書き状態になります。「この法則で宇宙を作り直す」を押すとビッグクランチを起こしたときと同じように宇宙が作りなおされ、その法則カードが適用されます。なお、法則カードのレベルは即時反映されます。</p>`, `
+<p><b>Law draws</b><br>Each law draw costs ${GACHA_COST} universe seed. Your first draw is guaranteed Rare or better, and if no Epic shows up in ${PITY} draws, the ${PITY}th is a guaranteed Epic. Drawing a law card you already have raises its level, up to ${LAW_MAX}.</p>
+<p><b>Law slots</b><br>You can only set as many law cards as you have unlocked slots. You get more slots with more Big Crunches.</p>
+<p><b>Changing law cards</b><br>Picking law cards puts them in a draft. Press "Rebuild the universe with these laws" and the universe is rebuilt just like a Big Crunch, with those law cards applied. Law card levels apply right away.</p>`) },
   { id: "obs", title: L("観測と図鑑", "Observing and the catalog"),
     unlock: () => S.bought[1] > 0 || S.supernovas > 0,
     trigger: () => S.bought[1] > 0 || S.supernovas > 0,
-    card: L("宇宙の絵に照準が出ている天体は、タップすると「観測」できる。観測すると図鑑に記録されて、塵の産出が少し上がる。物質が育つと、新しい天体が見えてくる。", "Tap a body with a target on it in the universe picture to \"observe\" it. Observed bodies go into the catalog and slightly raise dust production. As your matter grows, new bodies come into view."),
+    card: L("宇宙の絵に照準が出ているときタップするとそれを「観測」することができます。観測すると図鑑に記録されて塵の産出が少し上がります。", "When a target shows up in the universe picture, tap it to \"observe\" it. Observed things go into the catalog and slightly raise dust production."),
     body: L(`
-<p><b>観測</b><br>まだ観測していない天体が見えていると、そこに照準が出る。タップすると図鑑に記録される。同じ天体は1回だけ。押し間違えても何も起きない。</p>
-<p><b>ごほうび</b><br>1つ記録するごとに、塵の産出 +${Math.round(OBS_BONUS * 100)}%（ずっと残る）。</p>
-<p><b>見つけ方</b><br>物質を形成して節目を越えると、絵が変わって新しい天体が見えてくる。流れ星や彗星は、つかまえると記録される。ごくたまに、探査機やめずらしいものが飛んでくることも。</p>
-<p><b>図鑑</b><br>設定タブの「宇宙の図鑑」で見られる。まだ見つけていない天体は「？？？」。</p>`, `
-<p><b>Observing</b><br>When a body you haven't observed is visible, a target appears on it. Tap it to record it in the catalog. Each body counts once. Tapping the wrong spot does nothing.</p>
-<p><b>Reward</b><br>Each recorded body gives +${Math.round(OBS_BONUS * 100)}% dust production (permanently).</p>
-<p><b>Finding them</b><br>Form matter and pass milestones, and the picture changes to show new bodies. Shooting stars and comets are recorded when you catch them. Once in a while, probes and other rare things fly by.</p>
-<p><b>Catalog</b><br>Open "Cosmic catalog" in Settings. Bodies you haven't found yet show as "???".</p>`) },
+<p><b>観測</b><br>まだ観測したことがない天体が見えていると、そこに照準が出ます。それをタップすると図鑑に記録されます。また、流れ星なども捕まえると記録されます。</p>
+<p><b>図鑑</b><br>設定の中の「宇宙の図鑑」でこれまで観測した天体の一覧を見ることができます。図鑑に記録されている天体の数に応じて塵の産出が${Math.round(OBS_BONUS * 100)}％ずつ増えます。</p>`, `
+<p><b>Observing</b><br>When a body you've never observed is visible, a target appears on it. Tap it to record it in the catalog. Shooting stars and the like are recorded when you catch them too.</p>
+<p><b>Catalog</b><br>"Cosmic catalog" in Settings lists everything you've observed. Each recorded body raises dust production by ${Math.round(OBS_BONUS * 100)}%.</p>`) },
   { id: "numbers", title: L("数字の読み方", "Reading numbers"),
     unlock: () => true,
     // 表は SUF（略記の一覧）から作るので、略記を増やしたら自動で表も増える
     get body() {
       const rows = SUF.slice(1).map((u, g) => `<tr><td class="num">1.00${u}</td><td class="num">1.00e${(g + 1) * 3}</td></tr>`).join("");
       return numFocusHtml() + L(`
-<p>大きな数は、設定タブの「数字の表記」で<b>略記</b>（1.23M など）か<b>指数</b>（1.23e6 など）を選べる。</p>
+<p>数字の表記の仕方は設定タブで<b>略記</b>（1.23M など）か<b>指数</b>（1.23e6 など）を選ぶことができます。</p>
 <table class="num-table"><thead><tr><th>略記</th><th>指数で書くと</th></tr></thead><tbody>${rows}</tbody></table>
-<p><b>e のうしろの数字は「0がいくつ付くか」</b><br>1.23e45 なら、1.23 のあとに0が45個くらい付く大きさ。</p>
-<p>K（千）・M（百万）・B（十億）・T（兆）から先は、0が3つずつ増えていく。</p>
-<p>Dc より大きくなると、略記を選んでいても指数で表示される。</p>
-<p>上の塵の数や、物質の「◯個 持っている」をタップすると、その数字の読み方が見られる。</p>`, `
-<p>In Settings, "Number format" lets you choose <b>short</b> (like 1.23M) or <b>scientific</b> (like 1.23e6) for big numbers.</p>
+<p><b>指数表記の読み方</b><br>指数表記の数は、e の前の数の小数点を、e の後ろの数字の分だけ右にずらした大きさです（1.23e45 なら46桁の数）。</p>
+<p>K（千）・M（百万）・B（十億）・T（兆）から先は、0が3つずつ増えていきます。</p>
+<p>なお、Dc を超えると、略記を選んでいても指数で表示されるようになります。</p>
+<p>画面左上の塵の数や、物質の「〇個持っている」をタップすると数字の見方が分かります。</p>`, `
+<p>In Settings you can choose <b>short</b> (like 1.23M) or <b>scientific</b> (like 1.23e6) for how numbers are written.</p>
 <table class="num-table"><thead><tr><th>Short</th><th>Scientific</th></tr></thead><tbody>${rows}</tbody></table>
-<p><b>The number after e is "how many zeros"</b><br>1.23e45 means 1.23 followed by roughly 45 zeros.</p>
+<p><b>Reading scientific numbers</b><br>Take the number before the e and move its decimal point right by the number after the e (1.23e45 is a 46-digit number).</p>
 <p>After K (thousand), M (million), B (billion), and T (trillion), each step adds 3 more zeros.</p>
 <p>Past Dc, numbers are shown in scientific format even if you picked short.</p>
-<p>Tip: tap the dust amount at the top, or the "You have" line of any matter, to see how to read that number.</p>`);
+<p>Tap the dust amount at the top left, or the "You have" line of any matter, to see how to read that number.</p>`);
     } },
   { id: "offline", title: L("留守中", "While you're away"),
     unlock: () => true,
     body: L(`
-<p>ページを閉じていた間も、最大24時間分まで進む。自動形成と自動超新星も、留守中に動く。</p>
-<p>流れ星と直列の演出は、遊んでいる間だけ。留守中も円盤は回って、直列の効果は入る。</p>
-<p>セーブはこのブラウザに保存される。別の端末に移すときや控えを取るときは、設定タブの「書き出す」を使おう。</p>`, `
-<p>Progress continues while the page is closed, for up to 24 hours. Auto-form and auto-supernova keep working while you're away.</p>
-<p>Shooting stars and alignment effects only show while you're playing. Disks keep turning while you're away, and alignment bonuses still apply.</p>
-<p>Your save is stored in this browser. To move to another device or make a backup, use "Export" in Settings.</p>`) },
+<p>ゲームを閉じている間も最大で24時間分までゲームを開いている間と同じようにゲームは進行します。</p>`, `
+<p>While the game is closed, it keeps going just as if it were open, for up to 24 hours.</p>`) },
+  { id: "save", title: L("セーブ", "Saving"),
+    unlock: () => true,
+    body: L(`
+<p>セーブデータはこのブラウザに保存されています。別の端末に移すときなどは、設定タブの「書き出す」ボタンを押してください。</p>`, `
+<p>Your save data is stored in this browser. To move it to another device, press the "Export" button in Settings.</p>`) },
 ];
 const helpById = id => HELP.find(h => h.id === id);
 let helpQueue = [], helpOpen = null;
@@ -3139,6 +3120,28 @@ ${S.bhSeen ? `<p class="num-focus"><b>This cycle</b><br>Stardust ${fmt(now)} →
 <table class="num-table"><thead><tr><th>Stardust this cycle</th><th>Mass</th></tr></thead><tbody>${rows.filter(g => sdFor(g) > 0 && g - bonus >= 1).map(g => `<tr><td class="num">${fmt(sdFor(g))}+</td><td class="num">${g}</td></tr>`).join("")}</tbody></table>
 <p><b>When you can make one</b> (which black hole in this universe)</p>
 <table class="num-table"><thead><tr><th>Black hole</th><th>Stardust needed</th></tr></thead><tbody>${reqRows.map(r => `<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}${r[2]}</td></tr>`).join("")}</tbody></table>`);
+    },
+  },
+  // 彗星（周期の節目 1/4 の「？」から）
+  comet: {
+    title: () => L("彗星", "Comets"),
+    body: () => L(`<p>彗星は流れ星の${Math.round(cometChance() * 100)}％で降ってきます。捕まえると以下の効果のうちどちらかが発生します。</p>
+<p>・次の${COMET_NOVAS}回の超新星爆発で得られる星屑の量が2倍になる<br>・${SHOWER_TIME}秒の間、流れ星がたくさん降ってくる流星群が発生する（流星群の流れ星は、捕まえると必ず塵の産出${SHOWER_REWARD}秒分がもらえます）</p>`,
+      `<p>${Math.round(cometChance() * 100)}% of shooting stars fall as comets. Catch one and one of these happens:</p>
+<p>· Stardust from your next ${COMET_NOVAS} supernovas is doubled<br>· A ${SHOWER_TIME}-second meteor shower, with lots of shooting stars (each one you catch always gives ${SHOWER_REWARD} seconds of dust production)</p>`),
+  },
+  // 暗黒物質（ビッグクランチの回数ごとの倍率の表）
+  dark: {
+    title: () => L("ビッグクランチの回数と暗黒物質", "Big Crunches and dark matter"),
+    body: () => {
+      const rows = [2, 3, 5, 10, 17, 26, 37, 50].map(n => `<tr><td class="num">${fmt(n)}</td><td class="num">×${darkCrunchMultFor(n).toFixed(2)}</td></tr>`).join("");
+      const now = S.crunches || 0;
+      return L(`<p>ビッグクランチの回数が増えるほど、暗黒物質の産出量が増えます。</p>
+<table class="num-table"><thead><tr><th>ビッグクランチの回数</th><th>暗黒物質の倍率</th></tr></thead><tbody>${rows}</tbody></table>
+<p>（今は ${fmt(now)}回で ×${darkCrunchMult().toFixed(2)}）</p>`,
+        `<p>The more Big Crunches you do, the more dark matter you produce.</p>
+<table class="num-table"><thead><tr><th>Big Crunches</th><th>Dark matter multiplier</th></tr></thead><tbody>${rows}</tbody></table>
+<p>(Now ×${darkCrunchMult().toFixed(2)} at ${fmt(now)})</p>`);
     },
   },
 };
