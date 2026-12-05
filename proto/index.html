@@ -317,6 +317,17 @@ button.obs-item:active { background: var(--bg); }
 .proto-sfx-list button.playing { border-color: var(--accent); color: var(--accent); }
 .proto-sfx-list small { display: block; color: var(--muted); font-size: 11px; }
 .tab.locked { color: var(--muted); opacity: 0.55; }
+/* タブが帯に入りきらないとき（スマホ）、左右の端に「まだある」の矢印。押すとその向きに流れる。17-6
+   幅0の張り付きの箱の中に矢印を浮かせるので、タブの並びは変わらない */
+.tab-arrow-wrap { flex: 0 0 0; width: 0; position: sticky; z-index: 2; align-self: stretch; }
+.tab-arrow-wrap.l { order: -2; left: 0; }
+.tab-arrow-wrap.r { order: 98; right: 0; }
+.tab-arrow { position: absolute; top: 0; bottom: 0; width: 34px; border: none; padding: 0 6px; font: inherit; font-size: 18px; line-height: 1; color: var(--ink); cursor: pointer; }
+.tab-arrow-wrap.l .tab-arrow { left: 0; text-align: left; background: linear-gradient(to right, var(--bg) 55%, transparent); }
+.tab-arrow-wrap.r .tab-arrow { right: 0; text-align: right; background: linear-gradient(to left, var(--bg) 55%, transparent); }
+.tabs.side-dark .tab-arrow { color: #ece9ff; }
+.tabs.side-dark .tab-arrow-wrap.l .tab-arrow { background: linear-gradient(to right, #0b0a1c 55%, transparent); }
+.tabs.side-dark .tab-arrow-wrap.r .tab-arrow { background: linear-gradient(to left, #0b0a1c 55%, transparent); }
 .tabs {
   position: sticky;
   top: var(--top-h, 60px);
@@ -703,6 +714,7 @@ button.law-btn { min-width: 84px; text-align: center; }
   .col-left .universe-wrap { flex: 1; height: auto; min-height: 320px; }
   .col-right { display: block; padding: 12px 0 calc(24px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
   .col-right .tabs { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 4; margin-top: 0; }
+  .col-right .tabs.side-dark { background: #0b0a1c; } /* 暗黒側の帯は暗いまま（ライトモードで「暗黒」の文字が見えなくなっていた）17-6 */
 }
 
 /* 自動形成：オンのときは色付きにする */
@@ -908,7 +920,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p44（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p45（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1038,6 +1050,8 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 <div id="tabsAnchor"></div>
 <nav class="tabs" role="tablist">
   <button class="tab-switch" id="tabSwitch" type="button" hidden></button>
+  <span class="tab-arrow-wrap l" id="tabArrowL" hidden><button class="tab-arrow" type="button" tabindex="-1">‹</button></span>
+  <span class="tab-arrow-wrap r" id="tabArrowR" hidden><button class="tab-arrow" type="button" tabindex="-1">›</button></span>
   <button class="tab" role="tab" aria-selected="true" data-tab="matter" data-group="matter">物質</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="nova" data-group="matter" id="novaTab">？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="bh" data-group="matter" id="bhTab">？？？</button>
@@ -1254,7 +1268,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p44"></script>
+<script src="game.js?v=p45"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1312,9 +1326,9 @@ document.getElementById("protoInfl").addEventListener("click", () => {
     S.cards[f.a] = Math.max(1, S.cards[f.a] || 0); S.cards[f.b] = Math.max(1, S.cards[f.b] || 0);
     S.fuseDone[f.id] = 1; if (!S.fused.includes(f.id)) S.fused.push(f.id);
   });
-  if (S.runPeak >= INFL_DUST && S.dm >= inflDmCost()) { S.infl += 20; S.inflTotal += 20; toast("試作版：インフラトン +20 e-fold"); }
+  if (S.runPeak >= INFL_DUST && S.dmMade >= inflDmCost()) { S.infl += 20; S.inflTotal += 20; toast("試作版：インフラトン +20 e-fold"); }
   else toast(`試作版：合成${INFL_FUSES}つ・塵${fmt(INFL_DUST)}・暗黒物質を用意した（もう一度押すとインフラトン+20）`);
-  S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost());
+  S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost()); S.dmMade = Math.max(S.dmMade, inflDmCost());
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark3"]').click(); render(); save();
 });

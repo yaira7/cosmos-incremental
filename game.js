@@ -25,6 +25,7 @@ const CHANGELOG = [
     L("合成の値段をレシピごとに決めた（目標が高いレシピほど高い）。前は合成するたびに ×4 ずつ上がっていた", "Fusion costs are now set per recipe (higher goals cost more). They used to go up ×4 with every fusion"),
     L("暗黒物質の強化に「暗黒を濃くする」を追加（暗黒物質の産出が上がる）。暗黒タブに暗黒物質の内訳を出すようにした", "Added the \"Denser Darkness\" dark matter upgrade (raises dark matter production). The Dark tab now shows a dark matter breakdown"),
    ], fixes: [
+    L("スマホでタブが帯に入りきらないとき、左右の端に矢印を出すようにした（押すとその向きに流れる）。端で半分隠れているタブを押すと、そのタブと隣が見えるように帯が寄る。PCのライトモードで、暗黒側のタブの帯が明るくなって文字が見えなかったのを直した", "When the tabs don't fit on a phone, arrows now appear at the ends of the tab bar (tap to scroll). Tapping a half-hidden tab scrolls it fully into view. Fixed the dark-side tab bar turning light (and unreadable) in light mode on PC"),
     L("直列・彗星の札が、塵の桁数によって塵の横に出たり下に出たりして、表示がガタガタ動いていたのを直した。札はいつも塵の下に出る", "Fixed the alignment/comet badges jumping between beside and below the dust count as its digits changed. The badges now always sit below the dust"),
     L("なごりの宇宙で残るものを「岩〜銀河」から「岩と惑星」に変えた。恒星が残ると、超新星のすぐあとにまた超新星を起こせて、自動超新星が止まらなくなっていた", "Lingering Universe now keeps rocks and planets instead of rocks to galaxies. Keeping stars let you go supernova again right away, so auto-supernova kept chaining"),
     L("超新星の「？」に、今起こしたときの星屑の内訳（段階・恒星の記憶・外側の円盤・法則）を出すようにした", "The Supernova \"?\" now shows a breakdown of the stardust you'd get right now (stage, Stellar Memory, outer disk, laws)"),
@@ -3123,6 +3124,8 @@ function showTabGroup(g) {
     (t && !t.classList.contains("locked") ? t : first || document.querySelector('.tab[data-tab="settings"]')).click();
   }
   renderTabGroup();
+  const curTab = document.querySelector('.tab[aria-selected="true"]');
+  if (curTab && curTab.dataset.group === g) revealTab(curTab); else if (tabsBarEl().scrollTo) tabsBarEl().scrollTo({ left: 0 }); // jsdom（テスト）には scrollTo がない
 }
 function renderTabGroup() {
   const sw = $("tabSwitch");
@@ -3142,6 +3145,9 @@ function renderTabGroup() {
   const others = [...document.querySelectorAll(`.tab[data-group="${other}"]`)];
   sw.classList.toggle("ready", others.some(t => t.classList.contains("ready")));
   sw.classList.toggle("has-new", others.some(t => t.classList.contains("has-new")));
+  $("tabArrowL").firstElementChild.setAttribute("aria-label", L("左のタブを見る", "Show tabs on the left"));
+  $("tabArrowR").firstElementChild.setAttribute("aria-label", L("右のタブを見る", "Show tabs on the right"));
+  syncTabArrows();
 }
 $("tabSwitch").addEventListener("click", () => { showTabGroup(tabGroup === "matter" ? "dark" : "matter"); render(); });
 
@@ -3154,6 +3160,7 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
     ["matter", "nova", "bh", "crunch", "dark", "dark2", "settings"].forEach(k => $("panel-" + k).hidden = k !== tab.dataset.tab);
     if (tab.dataset.group) lastTab[tab.dataset.group] = tab.dataset.tab;
+    revealTab(tab, true); // 帯の端で半分隠れていたタブを押したら、その左右も見えるように寄せる（17-6）
     if (tab.dataset.tab === "bh") resizeBH();
     syncSettings();
     // 下までスクロールしてから切り替えたときは、新しいタブを一番上から見せる
@@ -3161,6 +3168,51 @@ document.querySelectorAll(".tab[data-tab]").forEach(tab => {
     if (window.scrollY > target) window.scrollTo({ top: Math.max(0, target) });
   });
 });
+// ===== タブの帯の矢印（17-6） =====
+// スマホでタブが帯に入りきらないとき、左右の端に矢印を出す（スクロールバーは消してあるので、横に流せることに気づきにくい）。
+// 張り付いている切り替え・歯車の下に隠れる範囲も数えて、選んだタブとその隣が見えるように帯を寄せる
+function tabsBarEl() { return document.querySelector(".tabs"); } // 起動の途中でも呼べるように関数で
+function tabStickyW() {
+  const tabsBar = tabsBarEl();
+  let l = 0, r = 0;
+  const sw = $("tabSwitch"), gear = document.querySelector(".tab-settings");
+  if (gear && !gear.hidden) r += gear.offsetWidth;
+  if (!sw.hidden) { const w = sw.offsetWidth + 10; if (tabsBar.classList.contains("side-dark")) l += w; else r += w; }
+  return { l, r };
+}
+function syncTabArrows() {
+  const tabsBar = tabsBarEl();
+  const { l, r } = tabStickyW();
+  const max = tabsBar.scrollWidth - tabsBar.clientWidth;
+  const al = $("tabArrowL"), ar = $("tabArrowR");
+  const hl = !(max > 2 && tabsBar.scrollLeft > 2), hr = !(max > 2 && tabsBar.scrollLeft < max - 2);
+  if (al.hidden !== hl) al.hidden = hl;
+  if (ar.hidden !== hr) ar.hidden = hr;
+  if (al.style.left !== l + "px") al.style.left = l + "px";
+  if (ar.style.right !== r + "px") ar.style.right = r + "px";
+}
+function revealTab(tab, smooth) {
+  const tabsBar = tabsBarEl();
+  if (!tab || tab.hidden || !tab.dataset.group) return;
+  const { l, r } = tabStickyW();
+  const pad = 40; // 隣のタブが少し見えるくらい
+  const left = tab.offsetLeft, right = left + tab.offsetWidth;
+  const viewL = tabsBar.scrollLeft + l, viewR = tabsBar.scrollLeft + tabsBar.clientWidth - r;
+  let to = null;
+  if (left - pad < viewL) to = left - pad - l;
+  else if (right + pad > viewR) to = right + pad - tabsBar.clientWidth + r;
+  if (to !== null && tabsBar.scrollTo) tabsBar.scrollTo({ left: Math.max(0, to), behavior: smooth ? "smooth" : "auto" });
+}
+function scrollTabs(dir) {
+  const tabsBar = tabsBarEl();
+  const { l, r } = tabStickyW();
+  if (tabsBar.scrollBy) tabsBar.scrollBy({ left: dir * Math.max(60, (tabsBar.clientWidth - l - r) * 0.7), behavior: "smooth" });
+}
+$("tabArrowL").firstElementChild.addEventListener("click", () => scrollTabs(-1));
+$("tabArrowR").firstElementChild.addEventListener("click", () => scrollTabs(1));
+tabsBarEl().addEventListener("scroll", syncTabArrows, { passive: true });
+window.addEventListener("resize", () => { syncTabArrows(); revealTab(document.querySelector('.tab[aria-selected="true"]')); });
+
 // 塵の表示の高さを測って、タブが止まる位置（--top-h）に使う
 const topHeight = () => document.querySelector(".top").getBoundingClientRect().height;
 function syncTopHeight() { document.documentElement.style.setProperty("--top-h", topHeight() + "px"); }
