@@ -563,6 +563,37 @@ button.buy.inm small { color: #2a1220; opacity: 0.8; }
 .in-next { margin-top: 6px; }
 .in-limit { text-align: center; color: var(--muted); font-size: 13px; }
 .dk-respec { margin-top: 20px; text-align: center; }
+/* マルチバースタブ（p47）：宇宙の外の、冷たい青と泡の光 */
+.mv-panel { --mv: #9fdcff; --neg: #ff9a8a; --pos: #8ac8ff; background: radial-gradient(ellipse at 30% 0%, #12284a 0%, #0a0f26 50%, #05051a 85%); }
+.mv-big { color: var(--mv); text-shadow: 0 0 20px rgba(159, 220, 255, 0.5); }
+.mv-panel .dk-fuse { border-color: var(--mv); }
+.mv-frac { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.mv-frac input { flex: 1; accent-color: var(--mv); }
+.mv-frac span { min-width: 3em; text-align: right; color: var(--mv); }
+.mv-slots { font-size: 13px; color: var(--muted); font-weight: 400; }
+.mv-b { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.mv-b.sel { border-color: var(--mv); box-shadow: 0 0 14px rgba(159, 220, 255, 0.25); }
+.mv-orb { flex: 0 0 auto; width: 18px; height: 18px; margin: 4px 0; border-radius: 50%; transition: width 0.6s, height 0.6s; }
+.mv-b.pos .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--pos) 35%, rgba(138, 200, 255, 0.15) 75%); box-shadow: 0 0 12px rgba(138, 200, 255, 0.6); }
+.mv-b.neg .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--neg) 35%, rgba(255, 154, 138, 0.15) 75%); box-shadow: 0 0 12px rgba(255, 154, 138, 0.6); animation: mvPulse 1.6s ease-in-out infinite; }
+@keyframes mvPulse { 50% { transform: scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .mv-b.neg .mv-orb { animation: none; } }
+.mv-info { flex: 1; min-width: 0; }
+.mv-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mv-head b { color: var(--mv); }
+.mv-b.neg .mv-lam { color: var(--neg); }
+.mv-b.pos .mv-lam { color: var(--pos); }
+.mv-lam { font-size: 13px; }
+.mv-life { margin-left: auto; font-size: 12px; color: var(--muted); }
+.mv-line { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.mv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mv-btns .action { font-size: 12px; padding: 6px 10px; width: auto; margin: 0; }
+.mv-btns .mv-selbtn:disabled { opacity: 1; border-color: var(--mv); color: var(--mv); }
+.mv-pend { border-color: var(--neg) !important; }
+.mv-pend-row { margin-top: 8px; font-size: 13px; }
+button.buy.mvm { background: var(--mv); border-color: var(--mv); color: #0a1830; text-align: center; min-width: 88px; }
+button.buy.mvm small { color: #0a1830; opacity: 0.8; }
+#mvOpenBtn { margin-top: 10px; background: var(--inf); border-color: var(--inf); color: #2a1220; font-weight: 700; }
 .dk-respec button.armed { border-color: var(--dm); color: var(--dm); }
 /* ブラックホール */
 .mass-chip { color: var(--accent); font-weight: 600; }
@@ -920,7 +951,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p46（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button></div>
+<div class="proto-bar">試作版・p47（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1059,7 +1090,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark" data-group="dark" id="darkTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark2" data-group="dark" id="fuseTab" hidden>？？？</button>
   <button class="tab locked" role="tab" aria-selected="false" data-tab="dark3" data-group="dark" id="inflTab" hidden>？？？</button>
-  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" hidden>？？？</button>
+  <button class="tab locked" role="tab" aria-selected="false" data-tab="dark4" data-group="dark" id="mvTab" hidden>？？？</button>
   <button class="tab tab-settings" role="tab" aria-selected="false" data-tab="settings" aria-label="設定">⚙&#xFE0E;</button>
 </nav>
 
@@ -1191,6 +1222,11 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
   <details class="hist" id="inflHist"><summary>最近のインフレーション</summary><div class="hist-body" id="inflHistBody"></div></details>
 </section>
 
+<section class="panel dark-panel mv-panel" id="panel-dark4" hidden>
+  <div class="sn-big num mv-big" id="mvAmount"></div>
+  <div id="mvBody"></div>
+</section>
+
 <section class="panel" id="panel-settings" hidden>
   <div class="book-btns">
     <button class="action book-btn" id="guideBtn">宇宙の手引き</button>
@@ -1268,7 +1304,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p46"></script>
+<script src="game.js?v=p47"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1331,6 +1367,20 @@ document.getElementById("protoInfl").addEventListener("click", () => {
   S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost()); S.dmMade = Math.max(S.dmMade, inflDmCost());
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark3"]').click(); render(); save();
+});
+// マルチバースを試す（試作版だけ）：3つの問題を全部解いて、マルチバースを開く。開いていたら、暗黒エネルギー+100・泡を1つ・泡を1時間ぶん進める
+document.getElementById("protoMv").addEventListener("click", () => {
+  S.fuseSeen = true; S.fuseOpen = true;
+  if (S.crunches < 2) S.crunches = 2;
+  FUSES.slice(0, INFL_FUSES).forEach(f => {
+    S.cards[f.a] = Math.max(1, S.cards[f.a] || 0); S.cards[f.b] = Math.max(1, S.cards[f.b] || 0);
+    S.fuseDone[f.id] = 1; if (!S.fused.includes(f.id)) S.fused.push(f.id);
+  });
+  S.mup[DARK_UNLOCK_IDS[0]] = 1;
+  INFL_LINES.forEach(l => { S.iup[l.id] = INFL_COSTS.length; });
+  if (!mvOpen()) { mvOpenNow(); toast("試作版：3つの問題を解いてマルチバースを開いた（もう一度押すと、暗黒エネルギー+100・泡+1・1時間進める）"); }
+  else { S.mv.de += 100; mvAdd(mvNewBubble()); for (let i = 0; i < 60; i++) tick(60); toast("試作版：暗黒エネルギー+100・泡+1・1時間進めた"); }
+  render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark4"]').click(); render(); save();
 });
 // チュートリアルを最初からもう一度（今の進み具合のまま、試作版だけ）
 document.getElementById("protoTut").addEventListener("click", () => { showTabGroup("matter"); document.querySelector('.tab[data-tab="matter"]').click(); tutStart(0); tutRender(); });
