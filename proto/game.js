@@ -435,59 +435,58 @@ function reheat() {
 function inflStartStardust() {
   if (ilv("hor") >= 4) { S.stardust = Math.max(S.stardust, INFL_START_DUST); }
 }
-// ===== マルチバース（p47・dark4。数字は全部仮） =====
+// ===== マルチバース（p47・p48 でわかりやすく作り直し・dark4。数字は全部仮） =====
 // 企画メモ（Docs）：https://claude.ai/artifact/4VqwLrcuKLigs9Z7LsQCh6
+// 流れはひとつ：泡に暗黒物質を注ぐ → 泡の★が上がる → この宇宙が便利になる（泡が生きている間だけ）。
 // インフレーションの3つの問題を全部解くと、インフレーションタブの一番下の「マルチバースを開く」で開く。開いた直後に泡が1つ。
-// 泡宇宙は、インフレーションでもらった e-fold 1 につき1個生まれる（小数は確率）。泡と暗黒エネルギーはどのリセットでも消えない。留守中も育つ。
-// 泡は新しい通貨「暗黒エネルギー」を届ける。Λ がマイナスの泡は短命で、つぶれるときにまとめて届く。プラスの泡は長命で、定期的に届く。
-// 蛇口：毎秒生まれる暗黒物質のうち、決めた割合が選んだ泡1つに流れる（残りが手持ち）。インフラトンは分ける前の合計（dmMade）で数えるので、インフレーションには響かない。
-// 定数：Λ（最初から見える）・重力（育つ速さ。少し育つと見える）・対称性（仮の名前。本編への便利な効果の種類と強さ。もっと育つと見える）。
-// まだ見えない定数は、注いだ量が多いほど大きくなりやすい（見えた時点で止まる）。
-// 本編への効果は「便利」（倍率ではない）で、対称性が見えている泡が生きている間だけ効く：自動でまとめて作る／持ち越し／始まりが速い
+// 泡は、インフレーションでもらった e-fold 1 につき1個生まれる（小数は確率）。泡と暗黒エネルギーはどのリセットでも消えない。留守中も育つ。
+// 泡は生まれたときから効果の種類が決まっている（★1から効く）。注いだ量で★2・★3に上がる。
+// Λ：マイナスの泡は短命で、つぶれるときに暗黒エネルギーをまとめて届ける。プラスの泡は長命で、定期的に届ける。
+// 蛇口：毎秒生まれる暗黒物質のうち、決めた割合が選んだ泡1つに流れる。インフラトンは分ける前の合計（dmMade）で数えるので響かない。
+// p48 で「見えない定数（重力・対称性）」はなくした（Yaira「わかりにくい」）。古いセーブの rg・rs・bg・bs は使わない。
 const MV_SLOTS = 3, MV_SLOTS_MAX = 8;
-const MV_FED_REF = 1e9;       // 育ち ＝ 重力 × log10(1 ＋ 注いだ暗黒物質 ÷ これ)
-const MV_DE = 0.01;           // 泡1つの暗黒エネルギー 毎秒（育ち0のとき。育ち1で2倍、2で3倍…）
+const MV_STAR_FED = [0, 0, 5e10, 1e12]; // ★2・★3 に要る、注いだ暗黒物質の合計
+const MV_DE_MIN = [0, 1, 2, 4];         // 泡1つの暗黒エネルギー 毎分（★1〜3）
 const MV_NEG_MULT = 2.5;      // Λ がマイナスの泡は多く貯めるが、つぶれるまで届かない
 const MV_PERIOD = 600;        // Λ がプラスの泡が届ける間隔（秒）
-const MV_SEE_G = 1, MV_SEE_S = 2; // 育ちがここまで来ると、重力・対称性が見える
 const MV_FRAC_MAX = 0.9, MV_FRAC_START = 0.5; // 蛇口の割合（上限・最初）
 const MV_KINDS = ["auto", "carry", "fast"];
-const MV_AUTO_SEC = [0, 60, 20, 5];      // 自動でまとめて作る：何秒ごと（対称性の強さ 1〜3）
+const MV_AUTO_SEC = [0, 60, 20, 5];      // 自動でまとめて作る：何秒ごと（★1〜3）
 const MV_CARRY = [0, 0.3, 0.5, 0.8];     // 持ち越し：インフレーションのあと星屑ショップの段がこの割合だけ残る
 const MV_FAST = [0, 1, 2, 3];            // 始まりが速い：インフレーションのあとブラックホールこの回数ぶんを飛ばす
 const MV_FAST_MASS = 5;                  // 飛ばしたブラックホール1回ぶんの質量
 const MV_PEND_MAX = 5;
 const freshMv = () => ({ open: 0, bubbles: [], pend: [], slots: MV_SLOTS, sel: 0, frac: MV_FRAC_START, de: 0, deTotal: 0, born: 0, nextId: 1, autoT: 0 });
 const mvOpen = () => !!(S.mv && S.mv.open);
-const deFmt = x => x < 100 ? (Math.floor(x * 10) / 10).toFixed(1) : fmt(x, true);
+const deFmt = x => x < 1e6 ? String(Math.floor(x + 1e-9)) : fmt(x, true); // 暗黒エネルギーは整数で
+const mvEtaFmt = t => t > 99 * 3600 ? L("とても長い", "a very long time") : fmtDur(t); // 次の★まで（長すぎるときは丸める）
 function mvNewBubble() {
   let lam = Math.round((Math.random() * 2 - 1) * 100) / 100;
   if (Math.abs(lam) < 0.05) lam = lam < 0 ? -0.05 : 0.05;
   const life = lam < 0 ? 1800 + 3600 * (1 + lam) : 4 * 3600 + 20 * 3600 * lam; // マイナス 30〜90分（深いほど短い）／プラス 4〜24時間
-  return { id: S.mv.nextId++, lam, age: 0, life: Math.round(life), fed: 0, acc: 0, rg: Math.random(), rs: Math.random(), kd: Math.floor(Math.random() * MV_KINDS.length), bg: -1, bs: -1, ext: 0, nx: MV_PERIOD };
+  return { id: S.mv.nextId++, lam, age: 0, life: Math.round(life), fed: 0, acc: 0, kd: Math.floor(Math.random() * MV_KINDS.length), star: 1, ext: 0, nx: MV_PERIOD };
 }
-const mvSize = b => Math.log10(1 + Math.max(0, b.fed || 0) / MV_FED_REF);
-const mvBoostNow = b => Math.min(0.4, mvSize(b) * 0.12); // 注いだ量による、まだ見えない定数のかさ上げ
-const mvSeeG = b => b.bg >= 0, mvSeeS = b => b.bs >= 0;
-const mvGrav = b => 0.5 + 1.5 * Math.min(1, b.rg + (mvSeeG(b) ? b.bg : mvBoostNow(b))); // 0.5〜2
-const mvTier = b => { const r = b.rs + (mvSeeS(b) ? b.bs : mvBoostNow(b)); return r >= 0.85 ? 3 : r >= 0.5 ? 2 : 1; };
+const mvStar = b => (b.fed || 0) >= MV_STAR_FED[3] ? 3 : (b.fed || 0) >= MV_STAR_FED[2] ? 2 : 1;
 const mvKind = b => MV_KINDS[b.kd] || MV_KINDS[0];
-const mvGrow = b => mvGrav(b) * mvSize(b);
-const mvRate = b => MV_DE * (1 + mvGrow(b)) * (b.lam < 0 ? MV_NEG_MULT : 1);
+const mvRate = b => MV_DE_MIN[mvStar(b)] / 60 * (b.lam < 0 ? MV_NEG_MULT : 1); // 毎秒
 const mvSel = () => mvOpen() ? S.mv.bubbles.find(b => b.id === S.mv.sel) : undefined;
 const mvFrac = () => Math.min(MV_FRAC_MAX, Math.max(0, +S.mv.frac || 0));
-// 一番強い効果（対称性が見えている、生きている泡の中で）
+const mvPourRate = () => mvSel() ? dmRate() * mvFrac() : 0;
+// 次の★まで：[今の★の下限, 次の★に要る量]（★3 なら null）
+const mvNextStar = b => { const s = mvStar(b); return s >= 3 ? null : [MV_STAR_FED[s], MV_STAR_FED[s + 1]]; };
+// 一番強い効果（生きている泡の中で）
 function mvBest(kind) {
   if (!mvOpen()) return 0;
   let t = 0;
-  S.mv.bubbles.forEach(b => { if (mvSeeS(b) && mvKind(b) === kind) t = Math.max(t, mvTier(b)); });
+  S.mv.bubbles.forEach(b => { if (mvKind(b) === kind) t = Math.max(t, mvStar(b)); });
   return t;
 }
 const MV_KIND_NAME = { auto: L("自動でまとめて作る", "Auto-build"), carry: L("持ち越し", "Carry-over"), fast: L("始まりが速い", "Quick start") };
+const MV_KIND_ICON = { auto: "⚙", carry: "⇢", fast: "»" };
 function mvKindText(kind, t) {
-  if (kind === "auto") return L(`暗黒の構造を${MV_AUTO_SEC[t]}秒ごとに自動でまとめて作る`, `Builds dark structures automatically every ${MV_AUTO_SEC[t]}s`);
+  if (kind === "auto") return L(`暗黒の構造を${MV_AUTO_SEC[t]}秒ごとに自動でまとめて作る`, `Builds dark structures for you every ${MV_AUTO_SEC[t]}s`);
   if (kind === "carry") return L(`インフレーションのあと、星屑ショップの段が${Math.round(MV_CARRY[t] * 100)}％残る`, `After inflation, ${Math.round(MV_CARRY[t] * 100)}% of your Stardust shop levels stay`);
-  return L(`インフレーションのあと、ブラックホール${MV_FAST[t]}回ぶんを飛ばして始まる（質量 +${MV_FAST[t] * MV_FAST_MASS}）`, `After inflation, start ${MV_FAST[t]} black ${MV_FAST[t] === 1 ? "hole" : "holes"} ahead (+${MV_FAST[t] * MV_FAST_MASS} mass)`);
+  return L(`インフレーションのあと、ブラックホール${MV_FAST[t]}回ぶん先から始まる（質量 +${MV_FAST[t] * MV_FAST_MASS}）`, `After inflation, start ${MV_FAST[t]} black ${MV_FAST[t] === 1 ? "hole" : "holes"} ahead (+${MV_FAST[t] * MV_FAST_MASS} mass)`);
 }
 const mvStars = t => "★".repeat(t) + "☆".repeat(3 - t);
 // 生まれた暗黒物質のうち、蛇口のぶんを選んだ泡に注ぐ。注いだ量を返す（tick から）
@@ -499,10 +498,11 @@ function mvPour(made) {
   return p;
 }
 let mvAway = null; // 留守中の計算のあいだ、届いた量とつぶれた数をまとめる
+let mvBumpT = -1e9; // 暗黒エネルギーが届いた時刻（数字を光らせる）
 function mvGive(x) {
   if (!(x > 0)) return;
   S.mv.de += x; S.mv.deTotal += x;
-  if (mvAway) mvAway.de += x;
+  if (mvAway) mvAway.de += x; else mvBumpT = performance.now();
 }
 // 生きている泡のうち、寿命が一番残っている泡に蛇口を移す（注いでいた泡が消えたとき）
 function mvAutoSel() {
@@ -527,9 +527,12 @@ function mvTick(dt) {
     const live = Math.max(0, Math.min(dt, b.life - b.age));
     b.acc += mvRate(b) * live;
     b.age += dt;
-    const gr = mvGrow(b);
-    if (!mvSeeG(b) && gr >= MV_SEE_G) b.bg = mvBoostNow(b);
-    if (!mvSeeS(b) && mvGrow(b) >= MV_SEE_S) b.bs = mvBoostNow(b);
+    const st = mvStar(b);
+    if (st > (b.star || 1)) {
+      b.star = st;
+      if (mvAway) mvAway.up++;
+      else toast(L(`泡 #${b.id} が ${mvStars(st)} になった！ ${MV_KIND_NAME[mvKind(b)]}：${mvKindText(mvKind(b), st)}`, `Bubble #${b.id} reached ${mvStars(st)}! ${MV_KIND_NAME[mvKind(b)]}: ${mvKindText(mvKind(b), st)}`));
+    }
     if (b.age >= b.life) { mvGive(b.acc); b.acc = 0; gone.push(b); return; }
     if (b.lam > 0 && b.age >= b.nx) { mvGive(b.acc); b.acc = 0; while (b.nx <= b.age) b.nx += MV_PERIOD; }
   });
@@ -537,12 +540,12 @@ function mvTick(dt) {
     mv.bubbles = mv.bubbles.filter(b => !gone.includes(b));
     if (mvAway) mvAway.gone += gone.length;
     else gone.forEach(b => toast(b.lam < 0
-      ? L(`泡 #${b.id} がつぶれた。暗黒エネルギーがまとめて届いた（枠が1つ空いた）`, `Bubble #${b.id} collapsed and delivered its dark energy all at once (a slot opened up)`)
-      : L(`泡 #${b.id} が冷えきって消えた（枠が1つ空いた）`, `Bubble #${b.id} went cold and faded (a slot opened up)`)));
+      ? L(`泡 #${b.id} がつぶれて、暗黒エネルギーがまとめて届いた（枠が1つ空いた）`, `Bubble #${b.id} collapsed and sent all its dark energy at once (a slot opened up)`)
+      : L(`泡 #${b.id} が寿命を終えて消えた（枠が1つ空いた）`, `Bubble #${b.id} reached the end of its life (a slot opened up)`)));
     if (!mvSel()) mvAutoSel();
     mvFillFromPend();
   }
-  // 自動でまとめて作る（対称性）
+  // 自動でまとめて作る
   const t = mvBest("auto");
   if (t && darkOpen()) {
     mv.autoT += dt;
@@ -564,7 +567,7 @@ function mvAfterInfl(pre, g) {
   if (pre.fast > 0) {
     S.blackholes += pre.fast; S.bhSeen = true;
     S.mass += pre.fast * MV_FAST_MASS; S.massTotal += pre.fast * MV_FAST_MASS;
-    lines.push(L(`ブラックホール${pre.fast}回ぶんを飛ばした`, `Skipped ${pre.fast} black ${pre.fast === 1 ? "hole" : "holes"}`));
+    lines.push(L(`ブラックホール${pre.fast}回ぶん先から始まった`, `Started ${pre.fast} black ${pre.fast === 1 ? "hole" : "holes"} ahead`));
   }
   S.mv.pend = []; // 前のインフレーションで待っていた泡は消える
   const n = Math.floor(g) + (Math.random() < g - Math.floor(g) ? 1 : 0);
@@ -601,7 +604,7 @@ function mvBuySpawn() {
   const b = mvNewBubble();
   mvAdd(b);
   sfx("shop");
-  toast(L(`泡 #${b.id} が生まれた（Λ ${mvLamText(b.lam)}）`, `Bubble #${b.id} was born (Λ ${mvLamText(b.lam)})`));
+  toast(L(`泡 #${b.id} が生まれた（${MV_KIND_NAME[mvKind(b)]}）`, `Bubble #${b.id} was born (${MV_KIND_NAME[mvKind(b)]})`));
   save();
 }
 function mvBuyExt(id) {
@@ -637,12 +640,18 @@ function mvSwap(id, k) {
   save();
 }
 function mvDecline(k) { S.mv.pend.splice(k, 1); save(); }
-const mvLamText = lam => (lam < 0 ? "−" : "+") + Math.abs(lam).toFixed(2);
+const mvShort = b => b.lam < 0;
 // セーブを読んだとき：形がおかしいところを直す
 function mvSanitize(d) {
   const m = Object.assign(freshMv(), isPlainObj(d) ? d : {});
   const num = (x, def) => Number.isFinite(+x) ? +x : def;
-  const fixB = b => isPlainObj(b) ? Object.assign({ id: 0, lam: 0.5, age: 0, life: 3600, fed: 0, acc: 0, rg: 0.5, rs: 0.5, kd: 0, bg: -1, bs: -1, ext: 0, nx: MV_PERIOD }, b) : null;
+  const fixB = b => {
+    if (!isPlainObj(b)) return null;
+    const o = Object.assign({ id: 0, lam: 0.5, age: 0, life: 3600, fed: 0, acc: 0, kd: 0, star: 1, ext: 0, nx: MV_PERIOD }, b);
+    ["rg", "rs", "bg", "bs"].forEach(k => delete o[k]); // p47 の見えない定数（p48 でなくした）
+    o.star = mvStar(o);
+    return o;
+  };
   m.bubbles = (Array.isArray(m.bubbles) ? m.bubbles : []).map(fixB).filter(Boolean);
   m.pend = (Array.isArray(m.pend) ? m.pend : []).map(fixB).filter(Boolean);
   ["slots", "sel", "frac", "de", "deTotal", "born", "nextId", "autoT"].forEach(k => { m[k] = num(m[k], freshMv()[k]); });
@@ -2095,7 +2104,7 @@ function applyOfflineInner(seconds) {
   const novasBefore = S.supernovas;
   const dmBefore = S.dm;
   awayNova = null;
-  mvAway = mvOpen() ? { de: 0, gone: 0 } : null; // マルチバース：留守中に届いた暗黒エネルギー・つぶれた泡
+  mvAway = mvOpen() ? { de: 0, gone: 0, up: 0 } : null; // マルチバース：留守中に届いた暗黒エネルギー・つぶれた泡
   try { for (let k = 0; k < steps; k++) { tick(dt); autoNova(true); } } finally { var mvGot = mvAway; mvAway = null; }
   if (awayNova) {
     pushHist("nova", { no: S.supernovas, n: awayNova.n, t: Math.round(awayNova.t), g: awayNova.g, away: 1 });
@@ -2104,7 +2113,7 @@ function applyOfflineInner(seconds) {
   const gained = S.dust - before;
   const dmGot = S.dm - dmBefore;
   const dmLine = (dmGot > 0 ? "\n" + L(`暗黒物質 +${dmFmt(dmGot)}`, `+${dmFmt(dmGot)} dark matter`) : "")
-    + (mvGot && (mvGot.de > 0 || mvGot.gone) ? "\n" + L(`暗黒エネルギー +${deFmt(mvGot.de)}`, `+${deFmt(mvGot.de)} dark energy`) + (mvGot.gone ? L(`（消えた泡 ${mvGot.gone}つ）`, ` (${mvGot.gone} ${mvGot.gone === 1 ? "bubble" : "bubbles"} faded)`) : "") : "");
+    + (mvGot && (mvGot.de > 0 || mvGot.gone || mvGot.up) ? "\n" + L(`暗黒エネルギー +${deFmt(mvGot.de)}`, `+${deFmt(mvGot.de)} dark energy`) + (mvGot.gone ? L(`（消えた泡 ${mvGot.gone}つ）`, ` (${mvGot.gone} ${mvGot.gone === 1 ? "bubble" : "bubbles"} faded)`) : "") + (mvGot.up ? L(`（★が上がった ${mvGot.up}回）`, ` (stars went up ${mvGot.up}×)`) : "") : "");
   if (S.supernovas > novasBefore) {
     toast(L(`留守中に超新星爆発が ${S.supernovas - novasBefore} 回起きた`, `${S.supernovas - novasBefore} supernovas happened while you were away`) + dmLine);
     return;
@@ -2550,33 +2559,36 @@ function renderInfl() {
   mb.hidden = !inflSolvedAll() || mvOpen();
   mb.textContent = L("マルチバースを開く", "Open the Multiverse");
 }
-// ===== マルチバースタブ（p47） =====
+// ===== マルチバースタブ（p47・p48 で作り直し） =====
 let mvRelArm = { id: 0, t: -1e9 }; // 手放すのは2回押し
-let mvListKey = "";
+let mvListKey = "", mvMoreId = 0;  // mvMoreId：くわしく開いている泡
 function buildMvUI() {
   const box = $("mvBody");
   box.innerHTML = `
-    <p class="sn-text">${L("インフレーションのたびに、泡宇宙が生まれる。あふれた暗黒物質を泡に注いで育てると、泡は暗黒エネルギーを届けてくれる。育った泡には、この宇宙を便利にする力が見えてくる。", "Every inflation gives birth to bubble universes. Pour your overflowing dark matter into a bubble to grow it, and it will send you dark energy. As a bubble grows, it reveals powers that make this universe more convenient.")}<button class="help-q" data-help="multiverse" aria-label="${L("マルチバースの説明", "About the Multiverse")}">${L("？", "?")}</button></p>
-    <div class="dk-fuse mv-tap">
-      <div class="law-name">${L("蛇口", "Faucet")}</div>
-      <div class="fuse-line" id="mvTapLine"></div>
-      <div class="mv-frac"><input type="range" id="mvFrac" min="0" max="${MV_FRAC_MAX * 100}" step="10" aria-label="${L("泡に注ぐ割合", "Share poured into the bubble")}"><span class="num" id="mvFracVal"></span></div>
-    </div>
+    <p class="sn-text mv-intro">${L("泡宇宙に暗黒物質を注いで育てよう。泡の★が上がるほど、この宇宙が便利になる。", "Pour dark matter into bubble universes to grow them. The more stars a bubble has, the more convenient this universe gets.")}<button class="help-q" data-help="multiverse" aria-label="${L("マルチバースの説明", "About the Multiverse")}">${L("？", "?")}</button></p>
+    <div class="dk-fuse mv-next" id="mvNext"><div class="mv-next-text" id="mvNextText"></div><div class="mv-bar star" id="mvNextBarBox"><i id="mvNextBar"></i></div></div>
+    <div class="mv-frac"><span class="mv-frac-l">${L("注ぐ割合", "Pour")}</span><input type="range" id="mvFrac" min="0" max="${MV_FRAC_MAX * 100}" step="10" aria-label="${L("泡に注ぐ割合", "Share poured into the bubble")}"><span class="num" id="mvFracVal"></span></div>
+    <p class="mv-frac-note" id="mvFracNote"></p>
     <div class="dk-fuse mv-pend" id="mvPend" hidden></div>
     <h2 class="shop-title">${L("泡宇宙", "Bubble universes")} <span class="mv-slots num" id="mvSlots"></span></h2>
     <div id="mvList"></div>
+    <h2 class="shop-title">${L("この宇宙への効果", "Effects on this universe")}</h2>
+    <div class="tier-info" id="mvEffects"></div>
     <h2 class="shop-title">${L("暗黒エネルギーで買う", "Spend dark energy")}</h2>
     <div class="up"><div class="up-name">${L("枠を増やす", "More slots")}</div><div class="up-desc" id="mvSlotDesc"></div>
       <button class="buy mvm" data-act="slot"><span>${L("買う", "Buy")}</span><small class="num" id="mvSlotCost"></small></button></div>
     <div class="up"><div class="up-name">${L("泡を生む", "Spawn a bubble")}</div><div class="up-desc" id="mvSpawnDesc"></div>
-      <button class="buy mvm" data-act="spawn"><span>${L("買う", "Buy")}</span><small class="num" id="mvSpawnCost"></small></button></div>
-    <h2 class="shop-title">${L("この宇宙への効果", "Effects on this universe")}</h2>
-    <div class="tier-info" id="mvEffects"></div>`;
+      <button class="buy mvm" data-act="spawn"><span>${L("買う", "Buy")}</span><small class="num" id="mvSpawnCost"></small></button></div>`;
   $("mvFrac").addEventListener("input", e => { S.mv.frac = Math.min(MV_FRAC_MAX, Math.max(0, +e.target.value / 100)); render(); });
   $("mvFrac").addEventListener("change", () => save());
   box.addEventListener("click", e => {
     const btn = e.target.closest("button[data-act]");
-    if (!btn || btn.disabled) return;
+    if (!btn) {
+      const card = e.target.closest(".mv-b");
+      if (card) { mvMoreId = mvMoreId === +card.dataset.id ? 0 : +card.dataset.id; render(); }
+      return;
+    }
+    if (btn.disabled) return;
     const id = +btn.dataset.id, k = +btn.dataset.k, act = btn.dataset.act;
     if (act === "sel") { S.mv.sel = id; save(); }
     else if (act === "ext") mvBuyExt(id);
@@ -2591,56 +2603,87 @@ function buildMvUI() {
     render();
   });
 }
-const mvOrbPx = b => Math.round(18 + Math.min(42, mvGrow(b) * 8));
+const mvLifeTag = b => mvShort(b) ? L("短命", "Short-lived") : L("長命", "Long-lived");
 function mvCardHtml(b) {
-  return `<div class="mv-b ${b.lam < 0 ? "neg" : "pos"}${b.id === S.mv.sel ? " sel" : ""}" data-id="${b.id}">
+  const k = mvKind(b), more = b.id === mvMoreId;
+  return `<div class="mv-b ${mvShort(b) ? "neg" : "pos"}${b.id === S.mv.sel ? " sel" : ""}${more ? " more" : ""}" data-id="${b.id}">
     <div class="mv-orb" data-f="orb"></div>
     <div class="mv-info">
-      <div class="mv-head"><b>${L(`泡 #${b.id}`, `Bubble #${b.id}`)}</b><span class="mv-lam">Λ ${mvLamText(b.lam)} ${b.lam < 0 ? L("（短命）", "(short-lived)") : L("（長命）", "(long-lived)")}</span><span class="mv-life num" data-f="life"></span></div>
-      <div class="mv-line" data-f="consts"></div>
-      <div class="mv-line" data-f="grow"></div>
-      <div class="mv-line" data-f="de"></div>
-      <div class="mv-btns">
-        <button class="action mv-selbtn" data-act="sel" data-id="${b.id}" type="button"></button>
-        <button class="action" data-act="ext" data-id="${b.id}" type="button">${L("寿命をのばす", "Extend life")} <small class="num" data-f="ext"></small></button>
-        <button class="action mv-rel" data-act="rel" data-id="${b.id}" type="button"></button>
-      </div>
+      <div class="mv-head"><b>${L(`泡 #${b.id}`, `Bubble #${b.id}`)}</b><span class="mv-kind">${MV_KIND_ICON[k]} ${MV_KIND_NAME[k]}</span><span class="mv-star" data-f="star"></span></div>
+      <div class="mv-eff" data-f="eff"></div>
+      <div class="mv-row"><span class="mv-bl">${L("次の★", "Next ★")}</span><div class="mv-bar star"><i data-f="starbar"></i></div><span class="mv-bv num" data-f="starleft"></span></div>
+      <div class="mv-row"><span class="mv-bl">${mvLifeTag(b)}</span><div class="mv-bar life"><i data-f="lifebar"></i></div><span class="mv-bv num" data-f="life"></span></div>
+      <div class="mv-btns"><button class="action mv-selbtn" data-act="sel" data-id="${b.id}" type="button"></button><span class="mv-hint">${more ? L("▲ とじる", "▲ Less") : L("▼ くわしく", "▼ More")}</span></div>
+      ${more ? `<div class="mv-more">
+        <div class="mv-line">Λ ${(b.lam < 0 ? "−" : "+") + Math.abs(b.lam).toFixed(2)}${L("：", ": ")}${mvShort(b) ? L("短命。暗黒エネルギーを多くためて、つぶれるときにまとめて届ける", "Short-lived. Stores lots of dark energy and sends it all when it collapses") : L(`長命。${MV_PERIOD / 60}分ごとに暗黒エネルギーを届ける`, `Long-lived. Sends dark energy every ${MV_PERIOD / 60} minutes`)}</div>
+        <div class="mv-line" data-f="de"></div>
+        <div class="mv-line" data-f="fed"></div>
+        <div class="mv-btns">
+          <button class="action" data-act="ext" data-id="${b.id}" type="button"></button>
+          <button class="action mv-rel" data-act="rel" data-id="${b.id}" type="button"></button>
+        </div>
+      </div>` : ""}
     </div>
   </div>`;
 }
-function mvConstsText(b) {
-  const g = mvSeeG(b) ? `×${mvGrav(b).toFixed(2)}` : L(`？（育ち ${MV_SEE_G} で見える）`, `? (shows at growth ${MV_SEE_G})`);
-  const s = mvSeeS(b) ? `${MV_KIND_NAME[mvKind(b)]} ${mvStars(mvTier(b))}` : L(`？（育ち ${MV_SEE_S} で見える）`, `? (shows at growth ${MV_SEE_S})`);
-  return L(`重力 ${g}・対称性 ${s}`, `Gravity ${g} · Symmetry ${s}`);
+// 次の★まで、今の注ぎ方で何秒か（注いでいなければ Infinity）
+function mvStarEta(b) {
+  const ns = mvNextStar(b);
+  if (!ns) return 0;
+  const r = b.id === S.mv.sel ? mvPourRate() : 0;
+  return r > 0 ? (ns[1] - b.fed) / r : Infinity;
+}
+const mvStarFrac = b => { const ns = mvNextStar(b); return ns ? Math.max(0, Math.min(1, (b.fed - ns[0]) / (ns[1] - ns[0]))) : 1; };
+// 次にやることを1行で
+function mvNextLine() {
+  const mv = S.mv, sel = mvSel();
+  if (mv.pend.length) return { t: L("枠がいっぱいのところに新しい泡が来た。下で入れかえるか、見送ろう", "A new bubble arrived but your slots are full. Swap one out below, or let it go"), b: null };
+  if (!mv.bubbles.length) return { t: L("泡がない。次のインフレーションで生まれる（下の「泡を生む」でも生める）", "No bubbles. New ones are born at your next inflation (or use \"Spawn a bubble\" below)"), b: null };
+  if (!sel) return { t: L("泡の「ここに注ぐ」を押して、育てる泡を選ぼう", "Tap \"Pour here\" on a bubble to choose which one to grow"), b: null };
+  if (mvFrac() <= 0) return { t: L(`泡 #${sel.id} を選んでいるけど、注ぐ割合が0％。つまみを右へ`, `Bubble #${sel.id} is selected, but you're pouring 0%. Slide the bar to the right`), b: null };
+  const ns = mvNextStar(sel);
+  if (!ns) {
+    const other = mv.bubbles.find(b => mvStar(b) < 3);
+    return { t: L(`泡 #${sel.id} は ★★★（いちばん上）。`, `Bubble #${sel.id} is at ★★★ (max). `) + (other ? L(`ほかの泡（#${other.id}）に注ごう`, `Pour into another bubble (#${other.id})`) : L("どの泡も★★★。次の泡が生まれるのを待とう", "Every bubble is maxed. Wait for new ones to be born")), b: null };
+  }
+  const eta = mvStarEta(sel), st = mvStar(sel) + 1;
+  const lifeLeft = sel.life - sel.age;
+  const warn = eta > lifeLeft ? L("（でも先に寿命が来そう）", " (but its life may run out first)") : "";
+  return { t: L(`泡 #${sel.id} に注いでいる → ${mvStars(st)} まで あと約${mvEtaFmt(eta)}${warn}`, `Pouring into Bubble #${sel.id} → ${mvStars(st)} in about ${mvEtaFmt(eta)}${warn}`), b: sel };
 }
 function renderMv() {
   const tab = $("mvTab");
   const open = mvOpen();
   tab.textContent = open ? L("マルチバース", "Multiverse") : L("？？？", "???");
   tab.classList.toggle("locked", !open);
-  tab.classList.toggle("ready", open && (S.mv.pend.length > 0 || (S.mv.slots < MV_SLOTS_MAX && S.mv.de >= mvSlotCost()) || (!mvFull() && S.mv.de >= mvSpawnCost())));
+  tab.classList.toggle("ready", open && (S.mv.pend.length > 0 || !mvSel() || (S.mv.slots < MV_SLOTS_MAX && S.mv.de >= mvSlotCost()) || (!mvFull() && S.mv.de >= mvSpawnCost())));
   if (!open || $("panel-dark4").hidden) return;
   const mv = S.mv;
-  $("mvAmount").textContent = L(`${deFmt(mv.de)} 暗黒エネルギー`, `${deFmt(mv.de)} dark energy`);
-  const sel = mvSel(), dr = dmRate(), f = mvFrac();
-  $("mvTapLine").textContent = sel
-    ? L(`生まれる暗黒物質の ${Math.round(f * 100)}％（毎秒 ${dmFmt(dr * f)}）を 泡 #${sel.id} に注いでいる。インフラトンは注ぐ前の合計で数えるので減らない`, `Pouring ${Math.round(f * 100)}% of new dark matter (${dmFmt(dr * f)} / sec) into Bubble #${sel.id}. Inflaton counts the total before pouring, so it doesn't drop`)
-    : L("注ぐ泡が選ばれていない（泡の「ここに注ぐ」で選ぶ）", "No bubble selected (tap \"Pour here\" on a bubble)");
-  const fr = $("mvFrac");
+  const amt = $("mvAmount");
+  amt.textContent = L(`${deFmt(mv.de)} 暗黒エネルギー`, `${deFmt(mv.de)} dark energy`);
+  amt.classList.toggle("bump", performance.now() - mvBumpT < 900);
+  // 次にやること
+  const nx = mvNextLine();
+  $("mvNextText").textContent = nx.t;
+  $("mvNextBarBox").hidden = !nx.b;
+  if (nx.b) $("mvNextBar").style.width = (mvStarFrac(nx.b) * 100).toFixed(1) + "%";
+  // 蛇口
+  const fr = $("mvFrac"), f = mvFrac();
   if (document.activeElement !== fr) fr.value = Math.round(f * 100);
   $("mvFracVal").textContent = `${Math.round(f * 100)}%`;
-  // 枠がいっぱいのときに来た泡
+  $("mvFracNote").textContent = L(`生まれる暗黒物質のうち ${Math.round(f * 100)}％ が泡へ、残りが手持ちに。インフラトンは減らない`, `${Math.round(f * 100)}% of new dark matter goes to the bubble, the rest to you. Your inflaton isn't affected`);
+  // 泡の札（並び・開いている札が変わったときだけ作り直す）
   const pend = $("mvPend");
   pend.hidden = !mv.pend.length;
-  const key = mv.bubbles.map(b => `${b.id}${mvSeeG(b) ? "g" : ""}${mvSeeS(b) ? "s" : ""}`).join(",") + "|" + mv.sel + "|" + mv.pend.map(b => b.id).join(",") + "|" + LANG;
+  const key = mv.bubbles.map(b => b.id).join(",") + "|" + mv.sel + "|" + mvMoreId + "|" + mv.pend.map(b => b.id).join(",") + "|" + LANG;
   if (key !== mvListKey) {
     mvListKey = key;
-    $("mvList").innerHTML = mv.bubbles.length ? mv.bubbles.map(mvCardHtml).join("") : `<p class="hist-empty">${L("泡がない。次のインフレーションで生まれる（暗黒エネルギーで生むこともできる）", "No bubbles. New ones are born at your next inflation (or spawn one with dark energy)")}</p>`;
-    pend.innerHTML = mv.pend.length ? `<div class="law-name">${L("枠がいっぱい：新しい泡が来た", "Slots full: a new bubble arrived")}</div>
-      <p class="tier-info">${L("入れかえる泡を選ぶ（手放した泡のたまっている暗黒エネルギーは、プラスなら全部・マイナスなら半分届く）。選ばなければ、新しい泡は次のインフレーションで消える。枠が空けば自動で入る。", "Pick a bubble to swap out (its stored dark energy is delivered: all of it for positive Λ, half for negative). If you don't choose, the new bubble disappears at your next inflation. It moves in on its own if a slot opens up.")}</p>` +
-      mv.pend.map((nb, k) => `<div class="mv-pend-row"><b>${L(`泡 #${nb.id}`, `Bubble #${nb.id}`)}</b> Λ ${mvLamText(nb.lam)} ${nb.lam < 0 ? L("（短命）", "(short-lived)") : L("（長命）", "(long-lived)")}
-        <div class="mv-btns">${mv.bubbles.map(b => `<button class="action" data-act="swap" data-id="${b.id}" data-k="${k}" type="button">${L(`#${b.id} と入れかえる`, `Swap with #${b.id}`)}</button>`).join("")}
-        <button class="action" data-act="decline" data-k="${k}" type="button">${L("見送る", "Let it go")}</button></div></div>`).join("") : "";
+    $("mvList").innerHTML = mv.bubbles.length ? mv.bubbles.map(mvCardHtml).join("") : `<p class="hist-empty">${L("泡がない", "No bubbles")}</p>`;
+    pend.innerHTML = mv.pend.length ? `<div class="law-name">${L("新しい泡が来た（枠がいっぱい）", "A new bubble arrived (slots full)")}</div>` +
+      mv.pend.map((nb, k) => `<div class="mv-pend-row"><b>${L(`泡 #${nb.id}`, `Bubble #${nb.id}`)}</b>${L("：", ": ")}${MV_KIND_ICON[mvKind(nb)]} ${MV_KIND_NAME[mvKind(nb)]}${L("・", " · ")}${mvLifeTag(nb)}
+        <div class="mv-btns">${mv.bubbles.map(b => `<button class="action" data-act="swap" data-id="${b.id}" data-k="${k}" type="button">${L(`#${b.id} と入れかえ`, `Swap with #${b.id}`)}</button>`).join("")}
+        <button class="action" data-act="decline" data-k="${k}" type="button">${L("見送る", "Let it go")}</button></div></div>`).join("") +
+      `<p class="tier-info">${L("見送ると、次のインフレーションで消える。枠が空けば自動で入る", "If you let it go, it disappears at your next inflation. It moves in on its own if a slot opens up")}</p>` : "";
   }
   $("mvSlots").textContent = `${mv.bubbles.length} / ${mv.slots}`;
   const armed = performance.now() - mvRelArm.t < 4000;
@@ -2648,32 +2691,39 @@ function renderMv() {
     const b = mv.bubbles.find(x => x.id === +el.dataset.id);
     if (!b) return;
     const q = n => el.querySelector(`[data-f="${n}"]`);
-    const px = mvOrbPx(b);
-    q("orb").style.width = q("orb").style.height = px + "px";
-    q("life").textContent = L(`あと ${fmtDur(b.life - b.age)}`, `${fmtDur(b.life - b.age)} left`);
-    q("consts").textContent = mvConstsText(b);
-    q("grow").textContent = L(`育ち ${mvGrow(b).toFixed(2)}・注いだ暗黒物質 ${dmFmt(b.fed)}`, `Growth ${mvGrow(b).toFixed(2)} · Dark matter poured ${dmFmt(b.fed)}`);
-    q("de").textContent = b.lam < 0
-      ? L(`暗黒エネルギー 毎秒 ${mvRate(b).toFixed(3)}・つぶれるとき +${deFmt(b.acc)}（今たまっている分）`, `Dark energy ${mvRate(b).toFixed(3)} / sec · +${deFmt(b.acc)} when it collapses (stored so far)`)
-      : L(`暗黒エネルギー 毎秒 ${mvRate(b).toFixed(3)}・次に届くまで ${fmtDur(b.nx - b.age)}（+${deFmt(b.acc)}）`, `Dark energy ${mvRate(b).toFixed(3)} / sec · next delivery in ${fmtDur(b.nx - b.age)} (+${deFmt(b.acc)})`);
+    const st = mvStar(b);
+    q("orb").style.width = q("orb").style.height = (16 + st * 10) + "px";
+    q("star").textContent = mvStars(st);
+    q("eff").textContent = mvKindText(mvKind(b), st);
+    q("starbar").style.width = (mvStarFrac(b) * 100).toFixed(1) + "%";
+    const eta = mvStarEta(b);
+    q("starleft").textContent = !mvNextStar(b) ? L("最大", "Max") : eta === Infinity ? L("注いでいない", "Not pouring") : L(`約${mvEtaFmt(eta)}`, `~${mvEtaFmt(eta)}`);
+    q("lifebar").style.width = (Math.max(0, 1 - b.age / b.life) * 100).toFixed(1) + "%";
+    q("life").textContent = L(`あと${fmtDur(b.life - b.age)}`, `${fmtDur(b.life - b.age)} left`);
     const sb = el.querySelector(".mv-selbtn");
     sb.textContent = b.id === mv.sel ? L("注いでいる", "Pouring") : L("ここに注ぐ", "Pour here");
     sb.disabled = b.id === mv.sel;
-    q("ext").textContent = `${deFmt(mvExtCost(b))}`;
-    el.querySelector('[data-act="ext"]').disabled = mv.de < mvExtCost(b);
-    el.querySelector('[data-act="ext"]').title = L(`寿命 +${fmtDur(mvExtSec(b))}`, `+${fmtDur(mvExtSec(b))} life`);
-    el.querySelector(".mv-rel").textContent = armed && mvRelArm.id === b.id ? L("もう一度押すと手放す", "Tap again to let go") : L("手放す", "Let go");
+    if (q("de")) {
+      q("de").textContent = mvShort(b)
+        ? L(`つぶれるときに +${deFmt(b.acc)} 暗黒エネルギー（今たまっている分。毎分 +${fmt(mvRate(b) * 60)}）`, `+${deFmt(b.acc)} dark energy when it collapses (stored so far; +${fmt(mvRate(b) * 60)} / min)`)
+        : L(`次に届くまで ${fmtDur(b.nx - b.age)}（+${deFmt(b.acc)} 暗黒エネルギー。毎分 +${fmt(mvRate(b) * 60)}）`, `Next delivery in ${fmtDur(b.nx - b.age)} (+${deFmt(b.acc)} dark energy; +${fmt(mvRate(b) * 60)} / min)`);
+      q("fed").textContent = L(`注いだ暗黒物質 ${dmFmt(b.fed)}`, `Dark matter poured ${dmFmt(b.fed)}`);
+      const eb = el.querySelector('[data-act="ext"]');
+      eb.textContent = L(`寿命 +${fmtDur(mvExtSec(b))}（${deFmt(mvExtCost(b))}）`, `Life +${fmtDur(mvExtSec(b))} (${deFmt(mvExtCost(b))})`);
+      eb.disabled = mv.de < mvExtCost(b);
+      el.querySelector(".mv-rel").textContent = armed && mvRelArm.id === b.id ? L("もう一度押すと手放す", "Tap again to let go") : L("手放す", "Let go");
+    }
   });
   $("mvSlotDesc").textContent = mv.slots >= MV_SLOTS_MAX ? L(`枠はいっぱいまで増やした（${MV_SLOTS_MAX}）`, `Slots are maxed (${MV_SLOTS_MAX})`) : L(`泡を持てる数 ${mv.slots} → ${mv.slots + 1}`, `Bubbles you can hold ${mv.slots} → ${mv.slots + 1}`);
   $("mvSlotCost").textContent = mv.slots >= MV_SLOTS_MAX ? "—" : deFmt(mvSlotCost());
-  box_disable("slot", mv.slots >= MV_SLOTS_MAX || mv.de < mvSlotCost());
-  $("mvSpawnDesc").textContent = mvFull() ? L("枠が空いていないと生めない", "Needs a free slot") : L("新しい泡を1つ生む（定数はランダム）", "Spawn a new bubble (random constants)");
+  mvDisable("slot", mv.slots >= MV_SLOTS_MAX || mv.de < mvSlotCost());
+  $("mvSpawnDesc").textContent = mvFull() ? L("枠が空いていないと生めない", "Needs a free slot") : L("新しい泡を1つ生む（効果の種類はランダム）", "Spawn a new bubble (random effect)");
   $("mvSpawnCost").textContent = deFmt(mvSpawnCost());
-  box_disable("spawn", mvFull() || mv.de < mvSpawnCost());
-  const eff = MV_KINDS.map(k => { const t = mvBest(k); return t ? `${MV_KIND_NAME[k]} ${mvStars(t)}${L("：", ": ")}${mvKindText(k, t)}` : ""; }).filter(Boolean);
-  $("mvEffects").innerHTML = eff.length ? eff.join("<br>") : L(`まだない。泡が育って対称性が見えると（育ち ${MV_SEE_S}）、その泡が生きている間だけ効く`, `None yet. Once a bubble grows enough to show its symmetry (growth ${MV_SEE_S}), it works while that bubble lives`);
+  mvDisable("spawn", mvFull() || mv.de < mvSpawnCost());
+  const eff = MV_KINDS.map(k => { const t = mvBest(k); return t ? `${MV_KIND_ICON[k]} ${MV_KIND_NAME[k]} ${mvStars(t)}${L("：", ": ")}${mvKindText(k, t)}` : ""; }).filter(Boolean);
+  $("mvEffects").innerHTML = eff.length ? eff.join("<br>") : L("泡がないので、効果もない", "No bubbles, so no effects");
 }
-function box_disable(act, d) { const b = $("mvBody").querySelector(`button[data-act="${act}"]`); if (b) b.disabled = d; }
+function mvDisable(act, d) { const b = $("mvBody").querySelector(`button[data-act="${act}"]`); if (b) b.disabled = d; }
 // 合成タブ
 function renderFuse() {
   const tab = $("fuseTab");
@@ -3372,18 +3422,20 @@ const HELP = [
   { id: "multiverse", title: L("マルチバース", "Multiverse"),
     unlock: () => mvOpen(),
     trigger: () => mvOpen() && !S.choosing,
-    card: L("暗黒側に「マルチバース」タブが開きました！インフレーションのたびに泡宇宙が生まれます。暗黒物質を注いで泡を育てると、暗黒エネルギーが届きます。", "The Multiverse tab is open on the dark side! Every inflation gives birth to bubble universes. Pour dark matter into a bubble to grow it, and it sends you dark energy."),
+    card: L("マルチバースが開きました！泡宇宙に暗黒物質を注いで育てると、泡の★が上がって、この宇宙が便利になります。まずは泡の「ここに注ぐ」を押してみよう。", "The Multiverse is open! Pour dark matter into a bubble universe to raise its stars and make this universe more convenient. Start by tapping \"Pour here\" on a bubble."),
     get body() { return L(`
-<p><b>泡宇宙</b><br>インフレーションでもらった e-fold 1 につき、泡宇宙が1つ生まれます（小数の分は確率で1つ）。泡は最初${MV_SLOTS}つまで持てます。枠がいっぱいのときに生まれた泡は、手放す泡を選んで入れかえることができます。選ばなければ、次のインフレーションで消えます。泡と暗黒エネルギーはどのリセットでも消えず、留守中も育ちます。</p>
-<p><b>Λ（宇宙定数）</b><br>Λ がマイナスの泡は短命（30〜90分）で、つぶれるときに暗黒エネルギーをまとめて届けます（たまる速さは${MV_NEG_MULT}倍）。Λ がプラスの泡は長命（4〜24時間）で、${MV_PERIOD / 60}分ごとに届けます。寿命が来た泡は消えて、枠が空きます。</p>
-<p><b>蛇口</b><br>毎秒生まれる暗黒物質のうち、決めた割合が選んだ泡1つに流れます（残りが手持ちになります）。インフラトンの量は注ぐ前の合計で数えるので、注いでもインフレーションには響きません。注いだ量は桁で効いて、泡が育つほど暗黒エネルギーが多く届きます。</p>
-<p><b>見えない定数</b><br>泡が育つと（育ち${MV_SEE_G}）重力（育つ速さ）が、もっと育つと（育ち${MV_SEE_S}）対称性（この宇宙への効果）が見えてきます。見えるまでにたくさん注いだ泡ほど、定数が大きくなりやすいです。対称性が見えた泡は、生きている間だけこの宇宙を便利にします：<br>・自動でまとめて作る：暗黒の構造を自動でまとめて作る<br>・持ち越し：インフレーションのあと、星屑ショップの段が少し残る<br>・始まりが速い：インフレーションのあと、ブラックホール何回分かを飛ばして始まる</p>
-<p><b>暗黒エネルギー</b><br>枠を増やす・泡を生む・泡の寿命をのばす、に使えます。</p>`, `
-<p><b>Bubble universes</b><br>Each e-fold you get from inflation gives birth to one bubble universe (a fraction gives a chance of one more). You can hold ${MV_SLOTS} bubbles at first. If a bubble is born while your slots are full, you can pick one to swap out; if you don't, it disappears at your next inflation. Bubbles and dark energy survive every reset and keep growing while you're away.</p>
-<p><b>Λ (cosmological constant)</b><br>Bubbles with negative Λ are short-lived (30–90 min) and deliver all their dark energy at once when they collapse (storing it ${MV_NEG_MULT}× faster). Bubbles with positive Λ are long-lived (4–24 h) and deliver every ${MV_PERIOD / 60} minutes. When a bubble's life runs out it fades and frees its slot.</p>
-<p><b>Faucet</b><br>A share you choose of the dark matter made each second flows into one bubble (the rest is yours). Inflaton counts the total before pouring, so pouring never slows your inflations. What you pour works in orders of magnitude: the more a bubble grows, the more dark energy it sends.</p>
-<p><b>Hidden constants</b><br>As a bubble grows (growth ${MV_SEE_G}) its gravity (how fast it grows) shows up, and further on (growth ${MV_SEE_S}) its symmetry (its effect on this universe). The more you pour before they show, the bigger they tend to be. A bubble whose symmetry is showing makes this universe more convenient while it lives:<br>· Auto-build: builds dark structures for you<br>· Carry-over: some Stardust shop levels stay after inflation<br>· Quick start: start a few black holes ahead after inflation</p>
-<p><b>Dark energy</b><br>Spend it on more slots, spawning bubbles, and extending a bubble's life.</p>`); } },
+<p><b>やること</b><br>泡を1つ選んで、暗黒物質を注ぎます。注いだ量で泡の★が上がり（★1→★2→★3）、その泡の効果が強くなります。効果は泡が生きている間だけ効きます。</p>
+<p><b>泡の効果</b><br>泡は生まれたときから効果の種類が決まっていて、★1からもう効いています。<br>・自動でまとめて作る：暗黒の構造を自動でまとめて作る（★1 ${MV_AUTO_SEC[1]}秒／★2 ${MV_AUTO_SEC[2]}秒／★3 ${MV_AUTO_SEC[3]}秒ごと）<br>・持ち越し：インフレーションのあと、星屑ショップの段が残る（${MV_CARRY.slice(1).map(x => Math.round(x * 100) + "％").join("／")}）<br>・始まりが速い：インフレーションのあと、ブラックホール何回ぶんか先から始まる（${MV_FAST.slice(1).join("／")}回）<br>同じ種類の泡が2つあるときは、★の多いほうが効きます。</p>
+<p><b>注ぐ割合</b><br>毎秒生まれる暗黒物質のうち、決めた割合が選んだ泡に流れて、残りが手持ちになります。インフラトンは注ぐ前の合計で数えるので、注いでもインフレーションは遅くなりません。</p>
+<p><b>泡の寿命</b><br>短命の泡（30〜90分）は、つぶれるときに暗黒エネルギーをまとめて届けます。長命の泡（4〜24時間）は、${MV_PERIOD / 60}分ごとに届けます。寿命が来た泡は消えて、枠が空きます。</p>
+<p><b>泡が生まれるとき</b><br>インフレーションでもらった e-fold 1 につき、泡が1つ生まれます。泡は最初${MV_SLOTS}つまで持てます。枠がいっぱいのときに来た泡は、入れかえるか見送るかを選べます。泡と暗黒エネルギーはどのリセットでも消えず、留守中も育ちます。</p>
+<p><b>暗黒エネルギー</b><br>泡が届けてくれる新しい通貨です。枠を増やす・泡を生む・泡の寿命をのばす、に使えます（泡を押すと「くわしく」が開きます）。</p>`, `
+<p><b>What to do</b><br>Pick a bubble and pour dark matter into it. The more you pour, the more stars it gets (★1→★2→★3), and the stronger its effect becomes. Effects only work while the bubble lives.</p>
+<p><b>Bubble effects</b><br>Each bubble's effect is decided when it's born, and it already works at ★1.<br>· Auto-build: builds dark structures for you (★1 every ${MV_AUTO_SEC[1]}s / ★2 ${MV_AUTO_SEC[2]}s / ★3 ${MV_AUTO_SEC[3]}s)<br>· Carry-over: some Stardust shop levels stay after inflation (${MV_CARRY.slice(1).map(x => Math.round(x * 100) + "%").join(" / ")})<br>· Quick start: after inflation, start a few black holes ahead (${MV_FAST.slice(1).join(" / ")})<br>If two bubbles share an effect, the one with more stars counts.</p>
+<p><b>Pour share</b><br>A share you choose of the dark matter made each second flows into the selected bubble; the rest is yours. Inflaton counts the total before pouring, so pouring never slows your inflations.</p>
+<p><b>Bubble life</b><br>Short-lived bubbles (30–90 min) send all their dark energy at once when they collapse. Long-lived bubbles (4–24 h) send it every ${MV_PERIOD / 60} minutes. When a bubble's life runs out it fades and frees its slot.</p>
+<p><b>New bubbles</b><br>Each e-fold you get from inflation gives birth to one bubble. You can hold ${MV_SLOTS} at first. If one arrives while your slots are full, you can swap one out or let it go. Bubbles and dark energy survive every reset and keep growing while you're away.</p>
+<p><b>Dark energy</b><br>A new currency your bubbles send you. Spend it on more slots, spawning bubbles, and extending a bubble's life (tap a bubble to open "More").</p>`); } },
   { id: "laws", title: L("法則カードとガチャ", "Law cards and card draws"),
     unlock: () => S.crunches > 0,
     trigger: () => S.crunches > 0 && !S.choosing,

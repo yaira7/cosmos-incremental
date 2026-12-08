@@ -563,32 +563,50 @@ button.buy.inm small { color: #2a1220; opacity: 0.8; }
 .in-next { margin-top: 6px; }
 .in-limit { text-align: center; color: var(--muted); font-size: 13px; }
 .dk-respec { margin-top: 20px; text-align: center; }
-/* マルチバースタブ（p47）：宇宙の外の、冷たい青と泡の光 */
+/* マルチバースタブ（p47・p48）：宇宙の外の、冷たい青と泡の光 */
 .mv-panel { --mv: #9fdcff; --neg: #ff9a8a; --pos: #8ac8ff; background: radial-gradient(ellipse at 30% 0%, #12284a 0%, #0a0f26 50%, #05051a 85%); }
-.mv-big { color: var(--mv); text-shadow: 0 0 20px rgba(159, 220, 255, 0.5); }
+.mv-big { color: var(--mv); text-shadow: 0 0 20px rgba(159, 220, 255, 0.5); transition: transform 0.2s, text-shadow 0.4s; }
+.mv-big.bump { transform: scale(1.08); text-shadow: 0 0 28px rgba(159, 220, 255, 0.95); }
+.mv-intro { text-align: center; }
 .mv-panel .dk-fuse { border-color: var(--mv); }
-.mv-frac { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.mv-next { background: rgba(159, 220, 255, 0.08); }
+.mv-next-text { font-size: 14px; line-height: 1.6; }
+.mv-next .mv-bar { margin-top: 8px; }
+.mv-frac { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; }
+.mv-frac-l { font-size: 13px; color: var(--muted); }
 .mv-frac input { flex: 1; accent-color: var(--mv); }
-.mv-frac span { min-width: 3em; text-align: right; color: var(--mv); }
+.mv-frac span.num { min-width: 3em; text-align: right; color: var(--mv); }
+.mv-frac-note { font-size: 11px; color: var(--muted); margin: 2px 2px 0; }
 .mv-slots { font-size: 13px; color: var(--muted); font-weight: 400; }
-.mv-b { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.mv-b { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .mv-b.sel { border-color: var(--mv); box-shadow: 0 0 14px rgba(159, 220, 255, 0.25); }
-.mv-orb { flex: 0 0 auto; width: 18px; height: 18px; margin: 4px 0; border-radius: 50%; transition: width 0.6s, height 0.6s; }
+.mv-orb { flex: 0 0 auto; width: 26px; height: 26px; margin: 2px 0; border-radius: 50%; transition: width 0.6s, height 0.6s; }
 .mv-b.pos .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--pos) 35%, rgba(138, 200, 255, 0.15) 75%); box-shadow: 0 0 12px rgba(138, 200, 255, 0.6); }
-.mv-b.neg .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--neg) 35%, rgba(255, 154, 138, 0.15) 75%); box-shadow: 0 0 12px rgba(255, 154, 138, 0.6); animation: mvPulse 1.6s ease-in-out infinite; }
-@keyframes mvPulse { 50% { transform: scale(0.92); } }
-@media (prefers-reduced-motion: reduce) { .mv-b.neg .mv-orb { animation: none; } }
+.mv-b.neg .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--neg) 35%, rgba(255, 154, 138, 0.15) 75%); box-shadow: 0 0 12px rgba(255, 154, 138, 0.6); }
+.mv-b.sel .mv-orb { animation: mvPulse 1.6s ease-in-out infinite; }
+@keyframes mvPulse { 50% { transform: scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .mv-b.sel .mv-orb { animation: none; } }
 .mv-info { flex: 1; min-width: 0; }
 .mv-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .mv-head b { color: var(--mv); }
-.mv-b.neg .mv-lam { color: var(--neg); }
-.mv-b.pos .mv-lam { color: var(--pos); }
-.mv-lam { font-size: 13px; }
-.mv-life { margin-left: auto; font-size: 12px; color: var(--muted); }
-.mv-line { font-size: 12px; color: var(--muted); margin-top: 3px; }
-.mv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mv-kind { font-size: 13px; }
+.mv-star { margin-left: auto; color: #ffd76a; letter-spacing: 1px; }
+.mv-eff { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mv-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.mv-bl { flex: 0 0 3.6em; }
+:root[lang="en"] .mv-bl { flex-basis: 5.8em; }
+.mv-bv { flex: 0 0 auto; min-width: 5.5em; text-align: right; }
+.mv-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.mv-bar i { display: block; height: 100%; width: 0; border-radius: 3px; transition: width 0.3s; }
+.mv-bar.star i { background: #ffd76a; }
+.mv-b.pos .mv-bar.life i { background: var(--pos); }
+.mv-b.neg .mv-bar.life i { background: var(--neg); }
+.mv-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.mv-more { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.mv-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .mv-btns .action { font-size: 12px; padding: 6px 10px; width: auto; margin: 0; }
 .mv-btns .mv-selbtn:disabled { opacity: 1; border-color: var(--mv); color: var(--mv); }
+.mv-hint { margin-left: auto; font-size: 11px; color: var(--muted); }
 .mv-pend { border-color: var(--neg) !important; }
 .mv-pend-row { margin-top: 8px; font-size: 13px; }
 button.buy.mvm { background: var(--mv); border-color: var(--mv); color: #0a1830; text-align: center; min-width: 88px; }
@@ -951,7 +969,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p47（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
+<div class="proto-bar">試作版・p48（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1304,7 +1322,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p47"></script>
+<script src="game.js?v=p48"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
