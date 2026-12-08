@@ -29,6 +29,7 @@ const CHANGELOG = [
     L("合成のレシピを6つ追加（全部で14）：近道・尾を引く星・凍る円盤・静かな塵・重力の井戸・重なる軌道。今まで合成に使われていなかった近い節目・冷えた宇宙・膨らむ宇宙・静かな宇宙・直列の宇宙も材料になる", "Added 6 fusion recipes (14 in all): Shortcut, Trailing Stars, Frozen Disks, Hushed Dust, Gravity Well and Overlapping Orbits. Near Milestones, Cold Universe, Swelling Universe, Silent Universe and Aligned Universe are now fusion materials too"),
     L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が 1e250 に届いたら起こせる。そのインフレーションの間に生まれた暗黒物質の合計がインフラトン（e-fold）に変わる（多いほどたくさんもらえる。+1.37 のように小数でももらえる。暗黒物質を強化に使っても減らない）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches 1e250 dust, you can trigger it: all the dark matter made since the last inflation turns into inflaton (e-fold; more gives more, fractions included, like +1.37, and spending dark matter on upgrades doesn't lower it). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
    ], fixes: [
+    L("設定タブの「開発用スピード」（×10・×100）をなくしました。使っていた人は ×1 に戻ります（今までに進んだ分はそのまま）", "Removed \"Dev speed\" (×10 / ×100) from the Settings tab. If you were using it, the game is back to ×1 (progress you already made stays)"),
     L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
     L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
     L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
@@ -1504,6 +1505,11 @@ function applySave(d) {
       S = Object.assign(freshState(), d);
       if (d.seenVersion === undefined) S.seenVersion = 0; // お知らせ機能より前のセーブ
       clampState(); // 壊れた数（null・NaN・∞）が入っていたら直す
+      // 18-1：開発用スピード（×10・×100）は本編から外した。使っていたセーブは ×1 に戻す（S.speed はセーブの語の並びのために残すが、もう使わない）
+      if (S.speed !== 1) {
+        if ((+S.speed || 1) > 1) migrationNotes.push(L(`開発用スピード（×${+S.speed}）はなくなりました。これからは ×1 で進みます。今までに進んだ分はそのままです。`, `Dev speed (×${+S.speed}) has been removed. The game now runs at ×1. Progress you already made stays as it is.`));
+        S.speed = 1;
+      }
       S.up = Object.assign(freshUp(), d.up || {});
       S.mup = Object.assign(freshMup(), d.mup || {});
       S.dup = Object.assign(freshDup(), d.dup || {});
@@ -1970,8 +1976,6 @@ const HTML_EN = {
   "ビッグクランチのあとに、ガチャと法則を選ぶ画面を出すか。OFFなら前回と同じ法則でそのまま始まる": "Show the card draw and law selection screen after a Big Crunch. When OFF, the new universe starts with the same laws",
   "起こしどきのヒント": "Timing hint",
   "「粘るより超新星爆発を起こした方が速そう」を出すか。ブラックホールを作ると出るようになる": "Show \"Going supernova now looks faster than waiting\". Appears after your first black hole",
-  "開発用スピード": "Dev speed",
-  "バランス確認用。遊んでいる間だけ速くなる": "For balance testing. Only speeds up while the page is open",
   "セーブデータの書き出し・読み込み": "Export / import save",
   "「書き出す」で今のセーブが下の欄に出て、コピーされる。別の端末やページで欄に貼り付けて「読み込む」と続きから遊べる": "\"Export\" puts your save in the box below and copies it. Paste it on another device or page and press \"Import\" to continue from there",
   "書き出す": "Export",
@@ -3697,7 +3701,6 @@ $("novaBtn").addEventListener("click", () => { supernova(); render(); });
 
 function syncSettings() {
   document.querySelectorAll("#notationSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.notation));
-  document.querySelectorAll("#speedSeg button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.v) === S.speed));
   document.querySelectorAll("#hintSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === S.hintOn));
   document.querySelectorAll("#flashSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === (S.flashOn !== false)));
   document.querySelectorAll("#chooseSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === (S.chooseOnCrunch !== false)));
@@ -3706,7 +3709,6 @@ function syncSettings() {
   $("soundVolRow").hidden = !sound.on;
 }
 document.querySelectorAll("#notationSeg button").forEach(b => b.addEventListener("click", () => { S.notation = b.dataset.v; syncSettings(); render(); }));
-document.querySelectorAll("#speedSeg button").forEach(b => b.addEventListener("click", () => { S.speed = Number(b.dataset.v); syncSettings(); }));
 document.querySelectorAll("#hintSeg button").forEach(b => b.addEventListener("click", () => { S.hintOn = b.dataset.v === "on"; syncSettings(); render(); }));
 document.querySelectorAll("#flashSeg button").forEach(b => b.addEventListener("click", () => { S.flashOn = b.dataset.v === "on"; syncSettings(); }));
 document.querySelectorAll("#chooseSeg button").forEach(b => b.addEventListener("click", () => { S.chooseOnCrunch = b.dataset.v === "on"; syncSettings(); }));
@@ -4926,7 +4928,7 @@ function loop(now) {
   const wall = Date.now();
   const gap = (wall - S.last) / 1000;
   if (gap > 5) applyOffline(gap);          // 裏に回っていた分は留守中扱い
-  else if (gap > 0) { S.stats.play += gap; tick(gap * S.speed); autoNova(false); }
+  else if (gap > 0) { S.stats.play += gap; tick(gap); autoNova(false); }
   S.last = wall;
 
   drawUniverse(now);
