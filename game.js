@@ -29,6 +29,10 @@ const CHANGELOG = [
     L("合成のレシピを6つ追加（全部で14）：近道・尾を引く星・凍る円盤・静かな塵・重力の井戸・重なる軌道。今まで合成に使われていなかった近い節目・冷えた宇宙・膨らむ宇宙・静かな宇宙・直列の宇宙も材料になる", "Added 6 fusion recipes (14 in all): Shortcut, Trailing Stars, Frozen Disks, Hushed Dust, Gravity Well and Overlapping Orbits. Near Milestones, Cold Universe, Swelling Universe, Silent Universe and Aligned Universe are now fusion materials too"),
     L("インフレーションを追加。合成を6つ済ませると、暗黒側の3つ目のタブが開く。1回の周回で塵が 1e250 に届いたら起こせる。そのインフレーションの間に生まれた暗黒物質の合計がインフラトン（e-fold）に変わる（多いほどたくさんもらえる。+1.37 のように小数でももらえる。暗黒物質を強化に使っても減らない）。インフラトンで「3つの問題」の強化を買える。かかった時間は「最近のインフレーション」と宇宙の記録に残る", "Added Inflation. After 6 fusions, the 3rd tab on the dark side opens. Once a single run reaches 1e250 dust, you can trigger it: all the dark matter made since the last inflation turns into inflaton (e-fold; more gives more, fractions included, like +1.37, and spending dark matter on upgrades doesn't lower it). Spend inflaton on upgrades for the \"three problems\". How long each took is shown under \"Recent inflations\" and in Records"),
    ], fixes: [
+    L("自動超新星が短い間隔で続いているときは、宇宙の絵が数秒おきに空っぽに戻ってチカチカしないように、超新星の直前の宇宙の絵を出したままにする（寄る動きや節目の波紋も止める）", "When auto-supernovas fire in quick succession, the universe picture now stays on how it looked just before the supernova instead of flickering back to empty every few seconds (zooming and milestone ripples pause too)"),
+    L("塵の下に、前の単位・今の単位・次の単位（K › M › B など）を出すようにした。単位が上がると横にすべる。押すと数字の読み方が開く", "The units before and after your current one (like K › M › B) now show under your dust, sliding along as you move up. Tap them to see how to read the number"),
+    L("設定タブで文字の大きさを選べるようにした（小・中・大・特大。この端末だけの設定）", "You can now pick the text size in Settings (S, M, L, XL; saved on this device only)"),
+    L("設定タブに「法則カード」を追加。持っているカードの効果とレベル、まだ持っていないカードの数がわかる", "Added \"Law cards\" to Settings, listing the cards you own with their levels and effects, plus how many you haven't found yet"),
     L("設定タブの「開発用スピード」（×10・×100）をなくしました。使っていた人は ×1 に戻ります（今までに進んだ分はそのまま）", "Removed \"Dev speed\" (×10 / ×100) from the Settings tab. If you were using it, the game is back to ×1 (progress you already made stays)"),
     L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
     L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
@@ -1060,6 +1064,7 @@ function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); r
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
 function supernova(silent, auto) {
   if (snGain() <= 0) return;
+  if (auto && !silent) noteFastNova(); // 絵を落ち着かせるかどうかの記録（超新星の直前の宇宙を覚えておく）
   let g = rollGain();
   if (S.cometBoost > 0 && g > 0) { g *= 2; S.cometBoost--; }
   // 残光の長さは、終わった周回の長さで決まる（周回が短いほど、残光も短い）
@@ -1408,6 +1413,34 @@ function fmt(n, decimals) {
     return (n / Math.pow(10, g * 3)).toFixed(2) + SUF[g];
   }
   return (n / Math.pow(10, e)).toFixed(2) + "e" + e;
+}
+
+// 略記の何番目の単位か（fmt と同じ繰り上がり。1000未満は0）
+function sufIndex(n) {
+  if (!(n >= 1000) || !isFinite(n)) return 0;
+  let g = Math.floor(Math.floor(Math.log10(n)) / 3);
+  if ((n / Math.pow(10, g * 3)).toFixed(2) === "1000.00") g++;
+  return g;
+}
+// 塵の下の「前の単位 › 今の単位 › 次の単位」（18-2）。今の単位がまん中に来るように帯をすべらせる。
+// 略記を選んでいないとき・Dc を超えて指数で出ているときは出さない
+const UL_LABELS = ["1", ...SUF.slice(1), "e36"];
+let ulLastG = null;
+function renderUnitLadder(n) {
+  const box = $("unitLadder"), g = sufIndex(n);
+  const show = S.notation === "suffix" && isFinite(n) && g < SUF.length;
+  box.hidden = !show;
+  if (!show) { ulLastG = null; return; }
+  if (g === ulLastG) return;
+  const strip = $("ulStrip");
+  if (!strip.childElementCount) strip.innerHTML = UL_LABELS.map(u => `<span class="ul-cell">${u}</span>`).join("");
+  const w = strip.firstElementChild.getBoundingClientRect().width || 38;
+  const first = ulLastG === null; // 開いた直後・表示を切り替えた直後は、すべらせずにそのまま置く
+  if (first) strip.style.transition = "none";
+  strip.style.transform = `translateX(${(1 - g) * w}px)`;
+  [...strip.children].forEach((c, k) => { c.classList.toggle("cur", k === g); c.classList.toggle("nx", k === g + 1); }); // 矢印は今の単位の前後だけ
+  if (first) { void strip.offsetWidth; strip.style.transition = ""; }
+  ulLastG = g;
 }
 
 // ===== セーブ（Claudeのアーティファクト用ストレージ。自分で公開するときはここをlocalStorageに差し替え） =====
@@ -1961,12 +1994,19 @@ const HTML_EN = {
   "宇宙の手引き": "Cosmic guide",
   "宇宙の記録": "Records",
   "宇宙の図鑑": "Cosmic catalog",
+  "法則カード": "Law cards",
   "更新履歴": "Changelog",
   "数字の表記": "Number format",
   "略記は K / M / B…、指数は 1.23e45": "Short is K / M / B…, scientific is 1.23e45",
   "一覧": "list",
   "略記": "Short",
   "指数": "Scientific",
+  "文字の大きさ": "Text size",
+  "画面の文字の大きさ。この端末だけの設定": "How big the text is. Saved on this device only",
+  "小": "S",
+  "中": "M",
+  "大": "L",
+  "特大": "XL",
   "効果音": "Sound effects",
   "超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定": "Play sounds for supernovas, shooting stars, and so on. Saved on this device only",
   "音の大きさ": "Volume",
@@ -3365,6 +3405,8 @@ function render() {
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
+  renderUnitLadder(S.dust);
+  $("lawBookBtn").hidden = !(S.crunches > 0 || Object.keys(S.cards || {}).length > 0);
   const ag = afterglowMult(0);
   const extras = [];
   if (ag > 1) extras.push(L(`残光 ×${ag.toFixed(1)} あと${Math.ceil(S.afterglow)}秒`, `afterglow ×${ag.toFixed(1)}, ${Math.ceil(S.afterglow)}s left`));
@@ -3624,6 +3666,7 @@ if (window.ResizeObserver) new ResizeObserver(syncTopHeight).observe(document.qu
 
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
 $("dust").addEventListener("click", () => tapNum(L("今の塵", "Dust now"), S.dust));
+$("unitLadder").addEventListener("click", () => tapNum(L("今の塵", "Dust now"), S.dust));
 document.addEventListener("click", e => {
   const q = e.target.closest("[data-help]");
   if (q && !q.disabled) { helpFromGuide = !!q.dataset.fromGuide; openHelp(q.dataset.help, false); }
@@ -3699,7 +3742,19 @@ $("anPlus").addEventListener("click", () => { S.autoNovaAt += 1; render(); });
 $("anToggle").addEventListener("click", () => { S.autoNovaOn = !S.autoNovaOn; render(); });
 $("novaBtn").addEventListener("click", () => { supernova(); render(); });
 
+// 文字の大きさ（18-2）。CSS の font-size はすべて var(--fs) を掛けてあるので、ここを変えるだけで全部の文字が変わる。
+// セーブには入れず、この端末だけの設定（効果音と同じ）
+const FONT_KEY = "cosmos-fontsize";
+const FONT_SIZES = ["0.9", "1", "1.15", "1.3"];
+let fontSize = "1";
+try { const v = localStorage.getItem(FONT_KEY); if (FONT_SIZES.includes(v)) fontSize = v; } catch (e) {}
+function applyFontSize() {
+  document.documentElement.style.setProperty("--fs", fontSize);
+  ulLastG = null; // 略記の並びの幅が変わるので置き直す
+}
+applyFontSize();
 function syncSettings() {
+  document.querySelectorAll("#fontSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === fontSize));
   document.querySelectorAll("#notationSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.notation));
   document.querySelectorAll("#hintSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === S.hintOn));
   document.querySelectorAll("#flashSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === (S.flashOn !== false)));
@@ -3709,6 +3764,11 @@ function syncSettings() {
   $("soundVolRow").hidden = !sound.on;
 }
 document.querySelectorAll("#notationSeg button").forEach(b => b.addEventListener("click", () => { S.notation = b.dataset.v; syncSettings(); render(); }));
+document.querySelectorAll("#fontSeg button").forEach(b => b.addEventListener("click", () => {
+  fontSize = b.dataset.v;
+  try { localStorage.setItem(FONT_KEY, fontSize); } catch (e) {}
+  applyFontSize(); syncSettings(); render(); resize();
+}));
 document.querySelectorAll("#hintSeg button").forEach(b => b.addEventListener("click", () => { S.hintOn = b.dataset.v === "on"; syncSettings(); render(); }));
 document.querySelectorAll("#flashSeg button").forEach(b => b.addEventListener("click", () => { S.flashOn = b.dataset.v === "on"; syncSettings(); }));
 document.querySelectorAll("#chooseSeg button").forEach(b => b.addEventListener("click", () => { S.chooseOnCrunch = b.dataset.v === "on"; syncSettings(); }));
@@ -4320,6 +4380,46 @@ function openObsBook() {
   $("helpModal").hidden = false;
 }
 $("obsBtn").addEventListener("click", openObsBook);
+// ===== 法則カードの一覧（設定タブから・18-2） =====
+// 持っているカードは今のレベルの効果、まだのカードは「？？？」（ネタバレしない）。合成カードは合成したら出る
+function openLawBook() {
+  helpOpen = "laws";
+  const owned = LAWS.filter(l => cardLv(l.id) > 0).length;
+  $("helpTitle").textContent = L(`法則カード（${owned} / ${LAWS.length}）`, `Law cards (${owned} / ${LAWS.length})`);
+  $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
+  const body = $("helpBody");
+  body.hidden = false;
+  body.innerHTML = `<p class="stat-note" style="margin-top:0">${L("ビッグクランチでもらえる宇宙の種でガチャを引くと手に入る。同じカードが出るとレベルが上がる（最大Lv " + LAW_MAX + "）。合成カードは暗黒側の合成で作る。", "Get them by spending universe seeds (from Big Crunches) on the gacha. Duplicates raise the level (up to Lv " + LAW_MAX + "). Fused cards are made with Fusion on the dark side.")}</p>`;
+  for (const rar of Object.keys(RARITY)) {
+    const ls = LAWS.filter(l => l.rar === rar);
+    if (!ls.length) continue;
+    const h = document.createElement("p");
+    h.className = "law-book-h";
+    const have = ls.filter(l => cardLv(l.id) > 0).length;
+    h.textContent = L(`${RARITY[rar].name}（${have} / ${ls.length}）`, `${RARITY[rar].name} (${have} / ${ls.length})`);
+    body.append(h);
+    for (const l of ls) {
+      const lv = cardLv(l.id), row = document.createElement("div");
+      if (lv > 0) {
+        row.className = `law rar-${l.rar}` + ((S.laws || []).includes(l.id) ? " on" : "");
+        const b = lawCardBody(l, lv);
+        if ((S.laws || []).includes(l.id)) {
+          const n = document.createElement("div");
+          n.className = "law-note";
+          n.textContent = L("今の宇宙に組み込んでいる", "Equipped in this universe");
+          b.append(n);
+        }
+        row.append(b);
+      } else {
+        row.className = `law rar-${l.rar} locked`;
+        row.innerHTML = `<div class="law-body"><div class="law-head"><span class="law-name">${L("？？？", "???")}</span><span class="law-meta">${RARITY[l.rar].name}</span></div></div>`;
+      }
+      body.append(row);
+    }
+  }
+  $("helpModal").hidden = false;
+}
+$("lawBookBtn").addEventListener("click", openLawBook);
 $("helpBody").addEventListener("click", e => {
   const b = e.target.closest("[data-obs]");
   if (b) showObs(b.dataset.obs, { fresh: false });
@@ -4472,10 +4572,27 @@ function currentStage() {
 }
 const msN = i => msInfo(S.bought[i]).n;
 
+// 自動超新星が短い間隔で続くと、宇宙の絵が「空っぽ→岩→惑星→恒星→銀河」を数秒おきにくり返してチカチカするので（18-2）、
+// その間は絵を落ち着かせる：超新星の直前の宇宙をそのまま描き、寄る動き・弾み・節目の波紋を止める。
+// 間隔が CALM_GAP_MS より長くなるか、自動超新星が止まって CALM_GAP_MS たてば、いつもの絵に戻る
+const CALM_GAP_MS = 10000;
+let fastNovaT0 = -1e9, fastNovaT1 = -1e9, calmSnap = null;
+function noteFastNova() {
+  fastNovaT0 = fastNovaT1; fastNovaT1 = performance.now();
+  calmSnap = { amt: S.amt.slice(), bought: S.bought.slice() };
+}
+const calmNow = now => !!calmSnap && fastNovaT1 - fastNovaT0 < CALM_GAP_MS && now - fastNovaT1 < CALM_GAP_MS;
 function drawUniverse(now) {
+  if (!calmNow(now)) { drawUniverseAt(now, false); return; }
+  const keep = S;
+  S = Object.assign({}, S, calmSnap);
+  try { drawUniverseAt(now, true); } finally { S = keep; }
+}
+function drawUniverseAt(now, calm) {
   const t = now / 1000;
   ctx.clearRect(0, 0, W, H);
   const real = currentStage();
+  if (calm) shownStage = real;
   while (shownStage !== real) {
     // 超新星で戻るとき・最初に表示するときは、すぐ切り替える
     if (real < shownStage || shownStage === 0) { shownStage = real; obsHoldLeft = null; break; }
@@ -4485,7 +4602,7 @@ function drawUniverse(now) {
   const stage = shownStage;
   // 新しい段に入ったとき、寄った状態から引いていく
   let zoom = 1;
-  if (!reduceMotion) {
+  if (!reduceMotion && !calm) {
     const p = Math.min(1, (now - zoomStart) / 1600);
     zoom = 1 + 1.4 * Math.pow(1 - p, 3);
     // 買ったときに少し弾む
@@ -4494,7 +4611,7 @@ function drawUniverse(now) {
   const R = Math.min(W, H) * 0.46;
   // 星雲：銀河の奥に色つきのガスの雲。星雲を増やすほど大きく濃く、節目ごとに色が増える
   if (stage === 4 && S.bought[4] > 0) drawNebula(t, R, zoom, now); else hideNebula();
-  drawScene(t, stage, zoom, R, now, true);
+  drawScene(t, stage, zoom, R, now, !calm);
   // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
   drawRemnant(t, Math.min(W, H) * 0.46);
   drawObsMarks(t);
