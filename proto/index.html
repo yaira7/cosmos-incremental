@@ -971,7 +971,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p49（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
+<div class="proto-bar">試作版・p49-1（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1324,7 +1324,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p49"></script>
+<script src="game.js?v=p49-1"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
@@ -1374,6 +1374,22 @@ const sfxBtns = PROTO_SFX.map(([name, label, note, arg]) => {
 });
 let sfxAllTimer = null;
 document.getElementById("protoSfx").addEventListener("click", () => { document.getElementById("protoSfxModal").hidden = false; });
+// 試作版だけ：「〜を試す」で後半から始めるときに、そこまで来た人なら持っているはずの最低限をそろえる（まっさらのセーブから押しても遊べるように）
+// ・ビッグクランチ5回（暗黒の構造4つが全部解放・法則の枠4つ）・星雲を見た
+// ・自動形成 Lv5（星雲まで）・自動超新星・自動形成の記憶・中間と外側の円盤・暗黒の解放4つ
+// ・チュートリアルと、下の層の説明カードは出さない（keepHelp の説明カードだけは出す）
+function protoLateGame(keepHelp) {
+  S.tut = -1;
+  S.novaSeen = true; S.bhSeen = true; S.crunchSeen = true; S.nebulaSeen = true;
+  if (S.crunches < 5) S.crunches = 5;
+  if (S.supernovas < 1) S.supernovas = 1;
+  S.up.auto = Math.max(lvl("auto"), 5); S.autoOn = true;
+  ["autoNova", "keepAuto", "ring1", "ring2", ...DARK_UNLOCK_IDS].forEach(id => { S.mup[id] = Math.max(1, mlvl(id)); });
+  S.fuseSeen = true; S.fuseOpen = true;
+  if (!S.helpSeen) S.helpSeen = {};
+  for (const h of HELP) if (h.trigger && h.id !== keepHelp && h.trigger()) S.helpSeen[h.id] = 1;
+  buildTiers();
+}
 // インフレーションを試す（試作版だけ）：合成 INFL_FUSES 個・この周回の塵（INFL_DUST）・暗黒物質100万を用意する。もう一度押すと、インフラトン+20
 document.getElementById("protoInfl").addEventListener("click", () => {
   S.fuseSeen = true; S.fuseOpen = true;
@@ -1386,6 +1402,7 @@ document.getElementById("protoInfl").addEventListener("click", () => {
   else toast(`試作版：合成${INFL_FUSES}つ・塵${fmt(INFL_DUST)}・暗黒物質を用意した（もう一度押すとインフラトン+20）`);
   S.runPeak = INFL_DUST; S.dust = INFL_DUST; S.dm = Math.max(S.dm, inflDmCost()); S.dmMade = Math.max(S.dmMade, inflDmCost());
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
+  protoLateGame("inflation");
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark3"]').click(); render(); save();
 });
 // マルチバースを試す（試作版だけ）：3つの問題を全部解いて、マルチバースを開く。開いていたら、暗黒エネルギー+100・泡を1つ・泡を1時間ぶん進める
@@ -1398,6 +1415,8 @@ document.getElementById("protoMv").addEventListener("click", () => {
   });
   S.mup[DARK_UNLOCK_IDS[0]] = 1;
   INFL_LINES.forEach(l => { S.iup[l.id] = INFL_COSTS.length; });
+  if (!(S.inflations > 0)) S.inflations = 1; // 3つの問題を解いた人はインフレーションを起こしたことがある
+  protoLateGame("multiverse");
   if (!mvOpen()) { mvOpenNow(); toast("試作版：3つの問題を解いてマルチバースを開いた（もう一度押すと、暗黒エネルギー+100・泡+1・1時間進める）"); }
   else { S.mv.de += 100; mvAdd(mvNewBubble()); for (let i = 0; i < 60; i++) tick(60); toast("試作版：暗黒エネルギー+100・泡+1・1時間進めた"); }
   render(); showTabGroup("dark"); document.querySelector('.tab[data-tab="dark4"]').click(); render(); save();
