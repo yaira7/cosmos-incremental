@@ -20,8 +20,12 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 18; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 19; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 19, date: "12/16", items: [
+    L("セーブの書き出しの文字列をさらに短くしました（「COSMOS4:」から始まります。前より2割ほど短くなります）。前に書き出した文字列も、今まで通り読み込むことができます", "Made the exported save text even shorter (it now starts with \"COSMOS4:\" and is about 20% shorter). Older exported text still loads as before"),
+   ], fixes: [
+   ] },
   { v: 18, date: "12/5", items: [
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
     L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵の条件（1e250）は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach the dust requirement (1e250), it stays met until your next inflation"),
@@ -32,7 +36,6 @@ const CHANGELOG = [
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("マルチバースを追加（試作版）。インフレーションの3つの問題を全部解くと、暗黒側の4つ目のタブが開く。インフレーションのたびに泡宇宙が生まれ、暗黒物質を注いで育てると暗黒エネルギーが届く。注いでいる泡の効果がこの宇宙に効く。泡を割ると、その場で大きい効果が1回だけ出る", "Added the Multiverse (prototype). Solve all three inflation problems to open the 4th tab on the dark side. Every inflation gives birth to bubble universes; pour dark matter into them to get dark energy. The bubble you pour into lends its effect to this universe. Pop a bubble for a big one-time boost"),
    ], fixes: [
-    L("セーブの書き出しの文字列をさらに短くした（「COSMOS4:」から始まる。前より2割ほど短い）。前に書き出した文字列も、今まで通り読み込める（試作版）", "Made the exported save text even shorter (starts with \"COSMOS4:\", about 20% shorter). Older exported text still loads as before (prototype)"),
     L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
     L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
     L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),

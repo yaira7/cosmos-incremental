@@ -20,8 +20,12 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 
 // ===== バージョンと更新履歴 =====
 // 更新したら GAME_VERSION を1つ増やし、version.json の数字も同じにして、CHANGELOG の先頭に追記する
-const GAME_VERSION = 18; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
+const GAME_VERSION = 19; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
+  { v: 19, date: "12/16", items: [
+    L("セーブの書き出しの文字列をさらに短くしました（「COSMOS4:」から始まります。前より2割ほど短くなります）。前に書き出した文字列も、今まで通り読み込むことができます", "Made the exported save text even shorter (it now starts with \"COSMOS4:\" and is about 20% shorter). Older exported text still loads as before"),
+   ], fixes: [
+   ] },
   { v: 18, date: "12/5", items: [
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
     L("宇宙の網：インフレーションのタブが開いたあとは、超新星を起こすと、その周回で構造がどこまで育ったかが宇宙の網に刻まれる。一番広く張った網で暗黒物質の倍率が上がる（インフレーションで戻る）。超新星タブに「暗黒物質 ×◯ → ×◯」と出る。塵の条件（1e250）は、一度届けば次のインフレーションまで残る", "Cosmic Web: once the Inflation tab is open, each supernova weaves how far your structures grew that run into the Cosmic Web. Your widest web raises dark matter production (it resets on inflation). The Supernova tab shows \"Dark matter ×X → ×Y\". Once you reach the dust requirement (1e250), it stays met until your next inflation"),
@@ -1830,6 +1834,7 @@ function lzwDecode(s) {
 const saveCheck = str => { let h = 0x811c9dc5; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return B32[(h >>> 5) & 31] + B32[h & 31]; };
 const bytesToStr = b => { let s = ""; for (const x of b) s += String.fromCharCode(x); return s; };
 const strToBytes = s => Uint8Array.from(s, c => c.charCodeAt(0));
+// 書き出し（COSMOS4）。COSMOS3 の読み込み（unpackSave）は前の書き出しのために残してある
 function packSave() {
   const t = JSON.parse(JSON.stringify(S));
   delete t.last; // 読み込んだときに今の時刻になる
@@ -1838,9 +1843,9 @@ function packSave() {
   const d = saveDiff(t, f);
   d.seenVersion = S.seenVersion; // 省くと「読み込んだ版の数字」になって、お知らせが出なくなるので必ず書く
   if (d.obs) d.obs = d.obs.map(toCode).join(",");
-  const json = JSON.stringify(packRows(renameKeys(d, toCode)), roundNum);
-  const body = lzwEncode(bytesToStr(new TextEncoder().encode(json)));
-  return SAVE_PREFIX3 + body + saveCheck(body);
+  const json = JSON.stringify(rowsDelta(packRows(codeTree(d)), false), roundNum);
+  const body = b32encode(deflateRaw(new TextEncoder().encode(json)));
+  return SAVE_PREFIX4 + body + saveCheck(body);
 }
 function unpackSave(text) {
   const t = text.toLowerCase().replace(/o/g, "0").replace(/[il]/g, "1");
@@ -1856,7 +1861,6 @@ function unpackSave(text) {
   return saveFill(JSON.parse(JSON.stringify(freshState())), d);
 }
 // ===== COSMOS4（COSMOS3 をさらに短くしたもの） =====
-// ※本編は今は読むだけ（試作版 p50-1 から書き出すと COSMOS4 になるので、それを本編に持ってこられるように）。書き出しは COSMOS3 のまま
 // COSMOS3 との違い：
 //  ① 項目名だけでなく、値の文字（カードの名前など）も SAVE_WORDS の記号にする
 //     表にない文字はそのまま。たまたま記号と同じ形の文字・「~」で始まる文字だけ「~」を付ける
