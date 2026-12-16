@@ -580,6 +580,7 @@ button.buy.inm small { color: #2a1220; opacity: 0.8; }
 .mv-slots { font-size: 13px; color: var(--muted); font-weight: 400; }
 .mv-b { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .mv-b.sel { border-color: var(--mv); box-shadow: 0 0 14px rgba(159, 220, 255, 0.25); }
+.mv-b.on .mv-eff { color: var(--mv); }
 .mv-orb { flex: 0 0 auto; width: 26px; height: 26px; margin: 2px 0; border-radius: 50%; transition: width 0.6s, height 0.6s; }
 .mv-b.pos .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--pos) 35%, rgba(138, 200, 255, 0.15) 75%); box-shadow: 0 0 12px rgba(138, 200, 255, 0.6); }
 .mv-b.neg .mv-orb { background: radial-gradient(circle at 35% 30%, #fff 0%, var(--neg) 35%, rgba(255, 154, 138, 0.15) 75%); box-shadow: 0 0 12px rgba(255, 154, 138, 0.6); }
@@ -971,7 +972,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p49-1（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
+<div class="proto-bar">試作版・p50（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1324,7 +1325,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p49-1"></script>
+<script src="game.js?v=p50"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
