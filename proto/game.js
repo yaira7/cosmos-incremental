@@ -32,6 +32,7 @@ const CHANGELOG = [
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("マルチバースを追加（試作版）。インフレーションの3つの問題を全部解くと、暗黒側の4つ目のタブが開く。インフレーションのたびに泡宇宙が生まれ、暗黒物質を注いで育てると暗黒エネルギーが届く。注いでいる泡の効果がこの宇宙に効く。泡を割ると、その場で大きい効果が1回だけ出る", "Added the Multiverse (prototype). Solve all three inflation problems to open the 4th tab on the dark side. Every inflation gives birth to bubble universes; pour dark matter into them to get dark energy. The bubble you pour into lends its effect to this universe. Pop a bubble for a big one-time boost"),
    ], fixes: [
+    L("セーブの書き出しの文字列をさらに短くした（「COSMOS4:」から始まる。前より2割ほど短い）。前に書き出した文字列も、今まで通り読み込める（試作版）", "Made the exported save text even shorter (starts with \"COSMOS4:\", about 20% shorter). Older exported text still loads as before (prototype)"),
     L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
     L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
     L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
@@ -1952,7 +1953,7 @@ function b32decode(str) {
   }
   return new Uint8Array(out);
 }
-// ===== 書き出しを短くする（「COSMOS3:」から始まる） =====
+// ===== 書き出しを短くする（「COSMOS3:」から始まる。今の書き出しは下の COSMOS4 でさらに短くしたもの） =====
 // 1. 最初のままの項目は書かない（読み込むときに初期値で埋め直す）
 // 2. 項目名を短い記号にする（SAVE_WORDS の何番目か）
 // 3. 同じ形の記録が並ぶところ（履歴）は、項目名を1回だけ書く
@@ -2092,6 +2093,7 @@ function lzwDecode(s) {
 const saveCheck = str => { let h = 0x811c9dc5; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return B32[(h >>> 5) & 31] + B32[h & 31]; };
 const bytesToStr = b => { let s = ""; for (const x of b) s += String.fromCharCode(x); return s; };
 const strToBytes = s => Uint8Array.from(s, c => c.charCodeAt(0));
+// 書き出し（COSMOS4）。COSMOS3 の読み込み（unpackSave）は前の書き出しのために残してある
 function packSave() {
   const t = JSON.parse(JSON.stringify(S));
   delete t.last; // 読み込んだときに今の時刻になる
@@ -2100,9 +2102,9 @@ function packSave() {
   const d = saveDiff(t, f);
   d.seenVersion = S.seenVersion; // 省くと「読み込んだ版の数字」になって、お知らせが出なくなるので必ず書く
   if (d.obs) d.obs = d.obs.map(toCode).join(",");
-  const json = JSON.stringify(packRows(renameKeys(d, toCode)), roundNum);
-  const body = lzwEncode(bytesToStr(new TextEncoder().encode(json)));
-  return SAVE_PREFIX3 + body + saveCheck(body);
+  const json = JSON.stringify(rowsDelta(packRows(codeTree(d)), false), roundNum);
+  const body = b32encode(deflateRaw(new TextEncoder().encode(json)));
+  return SAVE_PREFIX4 + body + saveCheck(body);
 }
 function unpackSave(text) {
   const t = text.toLowerCase().replace(/o/g, "0").replace(/[il]/g, "1");
@@ -2117,29 +2119,243 @@ function unpackSave(text) {
   }
   return saveFill(JSON.parse(JSON.stringify(freshState())), d);
 }
-function exportSave() {
-  clampState();
-  return packSave();
+// ===== COSMOS4（COSMOS3 をさらに短くしたもの） =====
+// COSMOS3 との違い：
+//  ① 項目名だけでなく、値の文字（カードの名前など）も SAVE_WORDS の記号にする
+//     表にない文字はそのまま。たまたま記号と同じ形の文字・「~」で始まる文字だけ「~」を付ける
+//  ② 履歴の番号（no）は、1つ目だけそのまま書いて、あとは前との差にする（10076,10075,10074 → 10076,1,1）
+//  ③ LZW のかわりに deflate（zip と同じ縮め方）で縮める。下の deflateRaw / inflateRaw は外の道具を使わない自前のもの
+//  base32・確かめ用の2文字は COSMOS3 と同じ（大文字・小文字や 0/O・1/l を取り違えても読める）
+const SAVE_PREFIX4 = "COSMOS4:";
+const valToCode = v => typeof v !== "string" ? v
+  : WORD_TO_CODE.has(v) ? WORD_TO_CODE.get(v)
+  : (CODE_TO_WORD.has(v) || v[0] === "~") ? "~" + v : v;
+const valFromCode = v => typeof v !== "string" ? v
+  : v[0] === "~" ? v.slice(1) : (CODE_TO_WORD.get(v) || v);
+const codeTree = v => Array.isArray(v) ? v.map(codeTree)
+  : isPlainObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [toCode(k), codeTree(x)])) : valToCode(v);
+const decodeTree = v => Array.isArray(v) ? v.map(decodeTree)
+  : isPlainObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fromCode(k), decodeTree(x)])) : valFromCode(v);
+// 履歴の番号の列を「前との差」にする／戻す（列の全部が整数のときだけ。読むときも同じ条件で戻す）
+function rowsDelta(v, back) {
+  if (Array.isArray(v)) { v.forEach(x => rowsDelta(x, back)); return v; }
+  if (!isPlainObj(v)) return v;
+  if (Array.isArray(v["@"]) && Array.isArray(v.r)) {
+    const j = v["@"].indexOf(WORD_TO_CODE.get("no"));
+    if (j >= 0 && v.r.every(row => Number.isInteger(row[j]))) {
+      if (back) for (let i = 1; i < v.r.length; i++) v.r[i][j] = v.r[i - 1][j] - v.r[i][j];
+      else for (let i = v.r.length - 1; i > 0; i--) v.r[i][j] = v.r[i - 1][j] - v.r[i][j];
+    }
+    v.r.forEach(row => rowsDelta(row, back));
+    return v;
+  }
+  for (const k in v) rowsDelta(v[k], back);
+  return v;
 }
-function importSave(text) {
-  // 途中に改行や空白が入っても読めるようにする
+
+// --- deflate（生の deflate・RFC 1951） ---
+const DF_LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+const DF_LEXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const DF_DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+const DF_DEXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const DF_CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+// 出てくる回数から、長さが limit 以下のハフマン符号の長さを作る
+function dfLengths(freq, limit) {
+  let f = freq.slice();
+  for (;;) {
+    const len = new Array(f.length).fill(0);
+    const nodes = []; // [回数, 葉の番号 or -1, 子1, 子2]
+    f.forEach((x, i) => { if (x > 0) nodes.push({ w: x, s: i }); });
+    if (nodes.length === 0) return len;
+    if (nodes.length === 1) { len[nodes[0].s] = 1; return len; }
+    let q = nodes.slice().sort((a, b) => a.w - b.w);
+    while (q.length > 1) {
+      const a = q.shift(), b = q.shift();
+      const n = { w: a.w + b.w, a, b };
+      let i = 0; while (i < q.length && q[i].w <= n.w) i++;
+      q.splice(i, 0, n);
+    }
+    let max = 0;
+    const walk = (n, d) => { if (n.s !== undefined) { len[n.s] = d; if (d > max) max = d; } else { walk(n.a, d + 1); walk(n.b, d + 1); } };
+    walk(q[0], 0);
+    if (max <= limit) return len;
+    f = f.map(x => x > 0 ? (x >> 1) + 1 : 0); // 長すぎたら回数をならしてやり直す
+  }
+}
+// 長さから符号を作る（deflate は符号を逆向きに書くので、ひっくり返しておく）
+function dfCodes(len) {
+  const max = Math.max(0, ...len), count = new Array(max + 1).fill(0), next = new Array(max + 2).fill(0);
+  for (const l of len) if (l) count[l]++;
+  for (let b = 1, c = 0; b <= max; b++) { c = (c + count[b - 1]) << 1; next[b] = c; }
+  return len.map(l => { if (!l) return 0; let c = next[l]++, r = 0; for (let i = 0; i < l; i++) { r = (r << 1) | (c & 1); c >>= 1; } return r; });
+}
+function deflateRaw(data) {
+  const n = data.length, out = []; let acc = 0, nb = 0;
+  const bits = (v, k) => { acc |= v << nb; nb += k; while (nb >= 8) { out.push(acc & 255); acc >>>= 8; nb -= 8; } };
+  // 1. 前に出てきた同じ並びを探す（データが小さいので、前を全部見る）
+  const head = new Map(), prev = new Int32Array(n).fill(-1);
+  const key = i => data[i] | (data[i + 1] << 8) | (data[i + 2] << 16);
+  let ins = 0; // ここより前の位置は登録済み
+  const upTo = i => { for (; ins < i; ins++) if (ins + 2 < n) { const k = key(ins); prev[ins] = head.has(k) ? head.get(k) : -1; head.set(k, ins); } };
+  const best = i => {
+    upTo(i);
+    let bl = 0, bd = 0;
+    if (i + 2 >= n) return [0, 0];
+    for (let p = head.has(key(i)) ? head.get(key(i)) : -1, tries = 0; p >= 0 && i - p <= 32768 && tries < 4096; p = prev[p], tries++) {
+      let l = 0; while (l < 258 && i + l < n && data[p + l] === data[i + l]) l++;
+      if (l > bl) { bl = l; bd = i - p; if (l === 258) break; }
+    }
+    return bl >= 3 ? [bl, bd] : [0, 0];
+  };
+  const syms = []; // [文字] か [長さ, 距離]
+  for (let i = 0; i < n;) {
+    const [l, d] = best(i);
+    if (l && l < 32 && i + 1 < n && best(i + 1)[0] > l) { syms.push([data[i]]); i++; continue; } // 1つ先の方が長く取れるなら、今は1文字だけ
+    if (l) { syms.push([l, d]); i += l; } else { syms.push([data[i]]); i++; }
+  }
+  // 2. 記号に直して回数を数える
+  const lsym = l => { let s = 0; while (s < 28 && DF_LBASE[s + 1] <= l) s++; return s; };
+  const dsym = d => { let s = 0; while (s < 29 && DF_DBASE[s + 1] <= d) s++; return s; };
+  const lf = new Array(286).fill(0), df = new Array(30).fill(0);
+  const coded = syms.map(s => {
+    if (s.length === 1) { lf[s[0]]++; return s; }
+    const a = lsym(s[0]), b = dsym(s[1]); lf[257 + a]++; df[b]++; return [s[0], s[1], a, b];
+  });
+  lf[256]++;
+  if (!df.some(x => x)) df[0] = 1;
+  const ll = dfLengths(lf, 15), dl = dfLengths(df, 15);
+  if (ll.filter(x => x).length === 1) ll[ll[0] ? 1 : 0] = 1;
+  const lc = dfCodes(ll), dc = dfCodes(dl);
+  let hlit = 286; while (hlit > 257 && !ll[hlit - 1]) hlit--;
+  let hdist = 30; while (hdist > 1 && !dl[hdist - 1]) hdist--;
+  // 3. 符号の長さの表を、くり返しをまとめて書く（16・17・18）
+  const all = ll.slice(0, hlit).concat(dl.slice(0, hdist)), rle = [];
+  for (let i = 0; i < all.length;) {
+    const v = all[i]; let r = 1; while (i + r < all.length && all[i + r] === v) r++;
+    if (v === 0 && r >= 3) { const k = Math.min(r, 138); rle.push(k >= 11 ? [18, k - 11, 7] : [17, k - 3, 3]); i += k; }
+    else if (v !== 0 && r >= 4) { rle.push([v]); const k = Math.min(r - 1, 6); rle.push([16, k - 3, 2]); i += 1 + k; }
+    else { rle.push([v]); i++; }
+  }
+  const cf = new Array(19).fill(0); for (const x of rle) cf[x[0]]++;
+  const cl = dfLengths(cf, 7), cc = dfCodes(cl);
+  let hclen = 19; while (hclen > 4 && !cl[DF_CLORD[hclen - 1]]) hclen--;
+  // 4. 書く（最後のブロック・動的ハフマン）
+  bits(1, 1); bits(2, 2);
+  bits(hlit - 257, 5); bits(hdist - 1, 5); bits(hclen - 4, 4);
+  for (let i = 0; i < hclen; i++) bits(cl[DF_CLORD[i]], 3);
+  for (const x of rle) { bits(cc[x[0]], cl[x[0]]); if (x.length > 1) bits(x[1], x[2]); }
+  for (const s of coded) {
+    if (s.length === 1) { bits(lc[s[0]], ll[s[0]]); continue; }
+    const [l, d, a, b] = s;
+    bits(lc[257 + a], ll[257 + a]); if (DF_LEXT[a]) bits(l - DF_LBASE[a], DF_LEXT[a]);
+    bits(dc[b], dl[b]); if (DF_DEXT[b]) bits(d - DF_DBASE[b], DF_DEXT[b]);
+  }
+  bits(lc[256], ll[256]);
+  if (nb > 0) out.push(acc & 255);
+  return new Uint8Array(out);
+}
+function inflateRaw(src) {
+  let pos = 0, acc = 0, nb = 0; const out = [];
+  const bits = k => { while (nb < k) { if (pos >= src.length) throw new Error("inflate"); acc |= src[pos++] << nb; nb += 8; } const v = acc & ((1 << k) - 1); acc >>>= k; nb -= k; return v; };
+  const table = len => { // 長さから「長さごとの数」と「並び」を作る（puff と同じ読み方）
+    const count = new Array(16).fill(0), offs = new Array(16).fill(0), sym = [];
+    for (const l of len) count[l]++;
+    count[0] = 0; for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    len.forEach((l, s) => { if (l) sym[offs[l]++] = s; });
+    return { count, sym };
+  };
+  const decode = h => {
+    let code = 0, first = 0, index = 0;
+    for (let l = 1; l < 16; l++) {
+      code |= bits(1); const c = h.count[l];
+      if (code - c < first) return h.sym[index + (code - first)];
+      index += c; first = (first + c) << 1; code <<= 1;
+    }
+    throw new Error("inflate");
+  };
+  let fixedL = null, fixedD = null, last = 0;
+  do {
+    last = bits(1); const type = bits(2);
+    if (type === 0) {
+      acc = 0; nb = 0;
+      const len = src[pos] | (src[pos + 1] << 8); pos += 4;
+      for (let i = 0; i < len; i++) out.push(src[pos++]);
+      continue;
+    }
+    let L, D;
+    if (type === 1) {
+      if (!fixedL) {
+        const l = []; for (let i = 0; i < 288; i++) l.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+        fixedL = table(l); fixedD = table(new Array(30).fill(5));
+      }
+      L = fixedL; D = fixedD;
+    } else if (type === 2) {
+      const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+      const cl = new Array(19).fill(0); for (let i = 0; i < hclen; i++) cl[DF_CLORD[i]] = bits(3);
+      const C = table(cl), lens = [];
+      while (lens.length < hlit + hdist) {
+        const s = decode(C);
+        if (s < 16) lens.push(s);
+        else if (s === 16) { if (!lens.length) throw new Error("inflate"); const p = lens[lens.length - 1]; for (let r = 3 + bits(2); r > 0; r--) lens.push(p); }
+        else for (let r = s === 17 ? 3 + bits(3) : 11 + bits(7); r > 0; r--) lens.push(0);
+      }
+      L = table(lens.slice(0, hlit)); D = table(lens.slice(hlit, hlit + hdist));
+    } else throw new Error("inflate");
+    for (;;) {
+      const s = decode(L);
+      if (s < 256) out.push(s);
+      else if (s === 256) break;
+      else {
+        const a = s - 257; if (a >= 29) throw new Error("inflate");
+        const l = DF_LBASE[a] + bits(DF_LEXT[a]);
+        const b = decode(D); if (b >= 30) throw new Error("inflate");
+        const d = DF_DBASE[b] + bits(DF_DEXT[b]);
+        if (d > out.length) throw new Error("inflate");
+        for (let i = 0; i < l; i++) out.push(out[out.length - d]);
+      }
+    }
+  } while (!last);
+  return new Uint8Array(out);
+}
+function unpackSave4(text) {
+  const t = text.toLowerCase().replace(/o/g, "0").replace(/[il]/g, "1");
+  const body = t.slice(0, -2);
+  if (t.length < 3 || saveCheck(body) !== t.slice(-2)) throw new Error("check");
+  const json = new TextDecoder().decode(inflateRaw(b32decode(body)));
+  const d = decodeTree(unpackRows(rowsDelta(JSON.parse(json), true)));
+  if (typeof d.obs === "string") {
+    const now = Date.now(), o = {};
+    for (const c of d.obs.split(",")) if (c) o[fromCode(c)] = now;
+    d.obs = o;
+  }
+  return saveFill(JSON.parse(JSON.stringify(freshState())), d);
+}
+// 書き出した文字列（「COSMOS4:」などから全部）を読んで中身にする。時間は進めない
+function readSaveText(text) {
   const t = text.replace(/\s+/g, "");
   const head = t.slice(0, 8).toUpperCase();
-  let d;
-  if (head === SAVE_PREFIX3) {
-    d = unpackSave(t.slice(8));
-  } else if (head === SAVE_PREFIX) {
-    d = JSON.parse(new TextDecoder().decode(b32decode(t.slice(8))));
-  } else if (head === OLD_PREFIX) {
+  if (head === SAVE_PREFIX4) return unpackSave4(t.slice(8));
+  if (head === SAVE_PREFIX3) return unpackSave(t.slice(8));
+  if (head === SAVE_PREFIX) return JSON.parse(new TextDecoder().decode(b32decode(t.slice(8))));
+  if (head === OLD_PREFIX) {
     const body = t.slice(8);
     try {
-      d = JSON.parse(decodeURIComponent(escape(atob(body))));
+      return JSON.parse(decodeURIComponent(escape(atob(body))));
     } catch (e) {
       // 前の形式は大文字・小文字の区別が必要。全部小文字（大文字）になっていたら直せない
       if (body === body.toLowerCase() || body === body.toUpperCase()) throw new Error("case");
       throw e;
     }
-  } else throw new Error("prefix");
+  }
+  throw new Error("prefix");
+}
+function exportSave() {
+  clampState();
+  return packSave();
+}
+function importSave(text) {
+  // 途中に改行や空白が入っても読めるようにする（readSaveText の中で取り除く）
+  const d = readSaveText(text);
   if (typeof d !== "object" || !d || !Array.isArray(d.amt)) throw new Error("shape");
   applySave(d);
   S.last = Date.now(); // 別の端末の留守時間を二重に数えないように
