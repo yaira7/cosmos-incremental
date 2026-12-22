@@ -25,6 +25,7 @@ const CHANGELOG = [
   { v: 19, date: "12/16", items: [
     L("セーブの書き出しの文字列をさらに短くしました（「COSMOS4:」から始まります。前より2割ほど短くなります）。前に書き出した文字列も、今まで通り読み込むことができます", "Made the exported save text even shorter (it now starts with \"COSMOS4:\" and is about 20% shorter). Older exported text still loads as before"),
    ], fixes: [
+    L("設定タブで画面の色を選べるようにした（ダーク・ライト・自動。この端末だけの設定）。はじめて遊ぶ人はダークで始まる", "You can now pick the screen colors in Settings (Dark, Light, or Auto; saved on this device only). New players start in Dark"),
    ] },
   { v: 18, date: "12/5", items: [
     L("暗黒の構造を「入れ子」に：暗黒物質を生むのは小惑星帯だけになり、惑星系は小惑星帯を、星団は惑星系を、銀河団は星団を強める（掛け算で重なる）。構造の値段の上がり方を ×1.1 にして、たくさん作れるようにした。暗黒物質が桁で増えるので、強化・合成・インフレーションの値段も上げた（数字は仮）", "Dark structures are now \"nested\": only asteroid belts make dark matter, while planetary systems boost belts, star clusters boost systems and galaxy clusters boost star clusters (the boosts multiply). Structure prices now go up ×1.1 each, so you can build lots of them. Dark matter now grows by orders of magnitude, so upgrade, fusion and inflation prices went up too (numbers are tentative)"),
@@ -2215,6 +2216,11 @@ const HTML_EN = {
   "宇宙の図鑑": "Cosmic catalog",
   "法則カード": "Law cards",
   "更新履歴": "Changelog",
+  "画面の色": "Screen colors",
+  "自動は端末の設定に合わせる。この端末だけの設定": "Auto follows your device. Saved on this device only",
+  "ダーク": "Dark",
+  "ライト": "Light",
+  "自動": "Auto",
   "数字の表記": "Number format",
   "略記は K / M / B…、指数は 1.23e45": "Short is K / M / B…, scientific is 1.23e45",
   "一覧": "list",
@@ -3972,7 +3978,16 @@ function applyFontSize() {
   ulLastG = null; // 略記の並びの幅が変わるので置き直す
 }
 applyFontSize();
+// 画面の色（19-1）。最初の色は index.html の先頭の小さいスクリプトが決める（はじめての人はダーク、セーブがある人は自動）。
+// セーブには入れず、この端末だけの設定。本編と試作版で同じ設定を使う
+const THEME_KEY = "cosmos-theme";
+let theme = window.cosmosTheme || "auto";
+function applyTheme() {
+  if (theme === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+}
 function syncSettings() {
+  document.querySelectorAll("#themeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === theme));
   document.querySelectorAll("#fontSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === fontSize));
   document.querySelectorAll("#notationSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.notation));
   document.querySelectorAll("#hintSeg button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "on") === S.hintOn));
@@ -3982,6 +3997,11 @@ function syncSettings() {
   $("soundVol").value = Math.round(sound.vol * 100);
   $("soundVolRow").hidden = !sound.on;
 }
+document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("click", () => {
+  theme = b.dataset.v;
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  applyTheme(); syncSettings(); render();
+}));
 document.querySelectorAll("#notationSeg button").forEach(b => b.addEventListener("click", () => { S.notation = b.dataset.v; syncSettings(); render(); }));
 document.querySelectorAll("#fontSeg button").forEach(b => b.addEventListener("click", () => {
   fontSize = b.dataset.v;

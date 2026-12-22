@@ -4,6 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>宇宙インクリメンタル（仮）</title>
+<script>
+// 画面の色（ダーク・ライト・自動）。最初の一瞬だけ違う色が見えないように、CSS より先に決める。
+// はじめての人はダーク。前から遊んでいる人（セーブがある人）は今までどおり「自動」（端末の設定に合わせる）。切り替えは game.js の THEME_KEY のところ
+(function () {
+  var t = "dark";
+  try {
+    var v = localStorage.getItem("cosmos-theme");
+    if (v === "dark" || v === "light" || v === "auto") t = v;
+    else {
+      if (localStorage.getItem("cosmos-save-v2") || localStorage.getItem("cosmos-save-proto")) t = "auto";
+      localStorage.setItem("cosmos-theme", t); // 次に開いたときはセーブがあるので、ここで決めたことを覚えておく
+    }
+  } catch (e) {}
+  if (t !== "auto") document.documentElement.dataset.theme = t;
+  window.cosmosTheme = t;
+})();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -911,7 +928,8 @@ body.has-update .layout { padding-bottom: 80px; }
 .setting p { margin: 0; }
 .setting .desc { font-size: 12px; color: var(--muted); }
 .seg { display: flex; gap: 4px; }
-.seg button { font: inherit; font-size: 13px; padding: 6px 10px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg { flex-shrink: 0; }
+.seg button { white-space: nowrap; font: inherit; font-size: 13px; padding: 6px 10px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .setting.col { flex-direction: column; align-items: stretch; }
 #saveText {
@@ -972,7 +990,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p51（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
+<div class="proto-bar">試作版・p51-1（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1263,6 +1281,14 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
     </div>
   </div>
   <div class="setting">
+    <div><p>画面の色</p><p class="desc">自動は端末の設定に合わせる。この端末だけの設定</p></div>
+    <div class="seg" id="themeSeg">
+      <button data-v="dark">ダーク</button>
+      <button data-v="light">ライト</button>
+      <button data-v="auto">自動</button>
+    </div>
+  </div>
+  <div class="setting">
     <div><p>効果音</p><p class="desc">超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定</p></div>
     <div class="seg" id="soundSeg">
       <button data-v="on">ON</button>
@@ -1325,7 +1351,7 @@ button.danger { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 3
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p51"></script>
+<script src="game.js?v=p51-1"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）

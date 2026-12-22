@@ -4,6 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>宇宙インクリメンタル（仮）</title>
+<script>
+// 画面の色（ダーク・ライト・自動）。最初の一瞬だけ違う色が見えないように、CSS より先に決める。
+// はじめての人はダーク。前から遊んでいる人（セーブがある人）は今までどおり「自動」（端末の設定に合わせる）。切り替えは game.js の THEME_KEY のところ
+(function () {
+  var t = "dark";
+  try {
+    var v = localStorage.getItem("cosmos-theme");
+    if (v === "dark" || v === "light" || v === "auto") t = v;
+    else {
+      if (localStorage.getItem("cosmos-save-v2") || localStorage.getItem("cosmos-save-proto")) t = "auto";
+      localStorage.setItem("cosmos-theme", t); // 次に開いたときはセーブがあるので、ここで決めたことを覚えておく
+    }
+  } catch (e) {}
+  if (t !== "auto") document.documentElement.dataset.theme = t;
+  window.cosmosTheme = t;
+})();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -852,7 +869,8 @@ body.has-update .layout { padding-bottom: 80px; }
 .setting p { margin: 0; }
 .setting .desc { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
 .seg { display: flex; gap: 4px; }
-.seg button { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6px 10px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg { flex-shrink: 0; }
+.seg button { white-space: nowrap; font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6px 10px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .setting.col { flex-direction: column; align-items: stretch; }
 #saveText {
@@ -1190,6 +1208,14 @@ button.danger { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6p
     </div>
   </div>
   <div class="setting">
+    <div><p>画面の色</p><p class="desc">自動は端末の設定に合わせる。この端末だけの設定</p></div>
+    <div class="seg" id="themeSeg">
+      <button data-v="dark">ダーク</button>
+      <button data-v="light">ライト</button>
+      <button data-v="auto">自動</button>
+    </div>
+  </div>
+  <div class="setting">
     <div><p>文字の大きさ</p><p class="desc">画面の文字の大きさ。この端末だけの設定</p></div>
     <div class="seg" id="fontSeg">
       <button data-v="0.9">小</button>
@@ -1251,6 +1277,6 @@ button.danger { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6p
 <div class="toast" id="toast"></div>
 <div class="align-banner" id="alignBanner" aria-live="polite"><span class="ab-main">直列</span><span class="ab-sub" id="alignBannerSub"></span></div>
 
-<script src="game.js?v=19"></script>
+<script src="game.js?v=19-1"></script>
 </body>
 </html>
