@@ -290,6 +290,12 @@ button.obs-item:active { background: var(--bg); }
 /* 演出の重ね絵（p52）：飛び散る粒・増えたものへ飛んでいく粒・衝撃波。押せない（下の画面をそのまま押せる） */
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 14; }
 /* ビッグクランチの演出があるときは、法則を選ぶ画面を演出のあとにふわっと出す */
+/* 派手のとき：粒が届いた表示がぽんと弾む・上の数字の表示も揺れる（p52-1） */
+.fx-bump { animation: fxBump 0.28s ease-out; }
+@keyframes fxBump { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+header.top.fx-quake { animation: fxQuake 0.45s linear; }
+@keyframes fxQuake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-4px, 2px); } 30% { transform: translate(4px, -2px); } 45% { transform: translate(-3px, -1px); } 60% { transform: translate(3px, 1px); } 80% { transform: translate(-1px, 1px); } }
+@media (prefers-reduced-motion: reduce) { .fx-bump, header.top.fx-quake { animation: none; } }
 .chooser.fx-late { animation: chooserIn 0.5s ease-out 2s both; }
 @keyframes chooserIn { from { opacity: 0; } to { opacity: 1; } }
 #flash {
@@ -1006,7 +1012,7 @@ button.danger { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6p
 </style>
 </head>
 <body>
-<div class="proto-bar">試作版・p52（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
+<div class="proto-bar">試作版・p52-1（本編とセーブは別）<button class="proto-btn" id="protoObsAll" type="button">図鑑を全部開ける</button><button class="proto-btn" id="protoSfx" type="button">効果音を試す</button><button class="proto-btn" id="protoTut" type="button">チュートリアル</button><button class="proto-btn" id="protoInfl" type="button">インフレーションを試す</button><button class="proto-btn" id="protoMv" type="button">マルチバースを試す</button></div>
 <div class="tab-cover" id="tabCover" hidden>
   <div class="tab-cover-box">
     <p class="tab-cover-title">別のタブで開かれています</p>
@@ -1316,6 +1322,14 @@ button.danger { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6p
     </div>
   </div>
   <div class="setting">
+    <div><p>演出の派手さ</p><p class="desc">リセットや流れ星の演出の大きさ。この端末だけの設定</p></div>
+    <div class="seg" id="fxSeg">
+      <button data-v="low">控えめ</button>
+      <button data-v="normal">ふつう</button>
+      <button data-v="high">派手</button>
+    </div>
+  </div>
+  <div class="setting">
     <div><p>効果音</p><p class="desc">超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定</p></div>
     <div class="seg" id="soundSeg">
       <button data-v="on">ON</button>
@@ -1379,7 +1393,7 @@ button.danger { font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 6p
 
 <div id="tutSpot" hidden></div>
 <div id="tutBubble" hidden role="dialog" aria-live="polite"><p id="tutText"></p><div class="tut-btns"><button id="tutSkip" type="button"></button><button id="tutNext" type="button"></button></div></div>
-<script src="game.js?v=p52"></script>
+<script src="game.js?v=p52-1"></script>
 <script>
 // 試作版だけ：図鑑を全部記録済みにする（確かめ用。本編には入れない）
 // 試作版だけ：効果音を1つずつ試す（確かめ用。本編には入れない）
