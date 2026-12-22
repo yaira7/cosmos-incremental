@@ -23,6 +23,7 @@ const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"; // 
 const GAME_VERSION = 19; // 上げるときは version.json と index.html の game.js?v= も同じ数字に（古いgame.jsが使われないように）。小さい修正はバージョンを上げず、game.js?v= だけ 9-1 のように変える
 const CHANGELOG = [
   { v: 19, date: "12/16", items: [
+    L("リセットの演出を追加。超新星（手で起こしたとき）はカメラが引いて宇宙が遠ざかり、ブラックホールは渦を巻いて吸い込まれ、ビッグクランチは1つの点につぶれてからまた爆発し、インフレーションは一気に膨らむ。どれもそのあと新しい宇宙が育っていく。流れ星・彗星・流星群は、つかまえるとはじけて塵の表示へ飛んでいく。背景の星に奥行きをつけた（「動きを減らす」設定の端末では出ない）", "Added reset effects. A supernova you trigger by hand pulls the camera back, a black hole swirls everything in, a Big Crunch squeezes down to a single point before bursting out again, and Inflation balloons outward. After each, the new universe grows back in. Shooting stars, comets and meteor showers now burst when caught and fly into your dust counter. Background stars now have depth (none of this plays on devices set to reduce motion)"),
     L("セーブの書き出しの文字列をさらに短くしました（「COSMOS4:」から始まります。前より2割ほど短くなります）。前に書き出した文字列も、今まで通り読み込むことができます", "Made the exported save text even shorter (it now starts with \"COSMOS4:\" and is about 20% shorter). Older exported text still loads as before"),
    ], fixes: [
     L("設定タブで画面の色を選べるようにした（ダーク・ライト・自動。この端末だけの設定）。はじめて遊ぶ人はダークで始まる", "You can now pick the screen colors in Settings (Dark, Light, or Auto; saved on this device only). New players start in Dark"),
@@ -37,6 +38,10 @@ const CHANGELOG = [
     L("最初のチュートリアルを追加。手引きの「もらえる質量」の「？」から、質量の表が見られるようにした", "Added a first-time tutorial. The \"?\" next to \"Mass you get\" in the guide now opens a mass table"),
     L("マルチバースを追加（試作版）。インフレーションの3つの問題を全部解くと、暗黒側の4つ目のタブが開く。インフレーションのたびに泡宇宙が生まれ、暗黒物質を注いで育てると暗黒エネルギーが届く。注いでいる泡の効果がこの宇宙に効く。泡を割ると、その場で大きい効果が1回だけ出る。枠に空きがあると泡が20分ごとに自然に生まれ、「泡を生む」の値段はインフレーションで元に戻る", "Added the Multiverse (prototype). Solve all three inflation problems to open the 4th tab on the dark side. Every inflation gives birth to bubble universes; pour dark matter into them to get dark energy. The bubble you pour into lends its effect to this universe. Pop a bubble for a big one-time boost. While you have a free slot, a bubble is born on its own every 20 minutes, and the price of spawning resets on inflation"),
    ], fixes: [
+    L("自動超新星が短い間隔で続いているときは、宇宙の絵が数秒おきに空っぽに戻ってチカチカしないように、超新星の直前の宇宙の絵を出したままにする（寄る動きや節目の波紋も止める）", "When auto-supernovas fire in quick succession, the universe picture now stays on how it looked just before the supernova instead of flickering back to empty every few seconds (zooming and milestone ripples pause too)"),
+    L("塵の下に、前の単位・今の単位・次の単位（K › M › B など）を出すようにした。単位が上がると横にすべる。押すと数字の読み方が開く", "The units before and after your current one (like K › M › B) now show under your dust, sliding along as you move up. Tap them to see how to read the number"),
+    L("設定タブで文字の大きさを選べるようにした（小・中・大・特大。この端末だけの設定）", "You can now pick the text size in Settings (S, M, L, XL; saved on this device only)"),
+    L("設定タブに「法則カード」を追加。持っているカードの効果とレベル、まだ持っていないカードの数がわかる", "Added \"Law cards\" to Settings, listing the cards you own with their levels and effects, plus how many you haven't found yet"),
     L("宇宙の手引きの文章を書き直しました。「もらえる質量」「彗星」「暗黒物質」の「？」から詳しい表が見られるようにして、セーブの説明は「セーブ」の項目に分けました", "Rewrote the Guide to the cosmos. The \"?\" next to mass you get, comets and dark matter now opens a detailed table, and saving has its own section"),
     L("星屑ショップと暗黒物質の強化で、手持ちの1%以下の値段で買えるものに「ほぼタダ」の印を付けた。暗黒物質の強化がほぼタダのときは暗黒タブにも点が付く", "Upgrades in the Stardust shop and Dark Matter upgrades now get an \"Almost free\" tag when they cost 1% or less of what you have. The Dark tab also gets a dot when a Dark Matter upgrade is almost free"),
     L("ビッグクランチのあとの法則を選ぶ画面で、合成のレシピ（まだ合成していないもの）を見られるようにした。選んでいる法則でレシピの2枚がそろうと印が付く", "The law picker after a Big Crunch now shows your fusion recipes (the ones not yet fused), marking any whose two cards are both in your picks"),
@@ -1373,6 +1378,9 @@ function keepMeta() { const k = {}; META_KEYS.forEach(key => k[key] = S[key]); r
 // silent: 留守中の計算など、何も出さない / auto: 自動超新星（フラッシュとお知らせは出さず、保存はいつものタイミングで）
 function supernova(silent, auto) {
   if (snGain() <= 0) return;
+  if (auto && !silent) noteFastNova(); // 絵を落ち着かせるかどうかの記録（超新星の直前の宇宙を覚えておく）
+  const fx = !silent && !auto && resetFx("nova"); // 演出（p52）：手で起こした超新星だけ
+  if (auto && !silent) autoNovaFx();
   let g = rollGain();
   if (S.cometBoost > 0 && g > 0) { g *= 2; S.cometBoost--; }
   // 残光の長さは、終わった周回の長さで決まる（周回が短いほど、残光も短い）
@@ -1411,7 +1419,7 @@ function supernova(silent, auto) {
     for (let i = 0; i < 2; i++) S.amt[i] = Math.max(S.amt[i], Math.floor(prevAmt[i] * keepRate));
   }
   reheat(); // 再加熱（インフレーション）
-  if (!silent && !auto) { flash(); save(); }
+  if (!silent && !auto) { if (!fx) flash(); save(); }
 }
 
 // 1分あたりに稼げる星屑（今超新星したら）
@@ -1434,6 +1442,7 @@ function blackhole() {
   const g = massGainFor(S.cycleStardust);
   if (g <= 0) return;
   sfx("bh");
+  const fx = resetFx("bh"); // 演出（p52）：吸い込まれる
   pushHist("bh", { no: S.blackholes + 1, t: Math.round(S.bhTime), novas: S.bhNovas, g: safeNum(g) });
   markFirst("bh");
   countStat("bh");
@@ -1453,7 +1462,7 @@ function blackhole() {
   // 自動形成が消えたときの1行は見落とされないように、説明カードなどが閉じてから出す（最初のブラックホールでは説明カードが出るため）
   if (autoLost > 0) toastWhenFree(`${msg}\n` + L("自動形成もリセットされた。星屑ショップで買い直せるよ", "Auto-form was reset too. You can buy it again in the Stardust shop"), 6000);
   else toast(msg);
-  flash(true);
+  if (!fx) flash(true);
   save();
   buildTiers();
 }
@@ -1485,6 +1494,7 @@ function bigCrunch() {
   if (g <= 0 || !crunchMassOk()) return;
   const choose = S.chooseOnCrunch !== false;
   sfx("crunch");
+  const fx = resetFx("crunch"); // 演出（p52）：1つの点につぶれて、また爆発する
   pushHist("crunch", { no: S.crunches + 1, t: Math.round(S.crunchTime), bhs: S.blackholes, g: safeNum(g) });
   markFirst("crunch");
   resetUniverse({ seeds: S.seeds + g, crunches: S.crunches + 1 });
@@ -1492,10 +1502,14 @@ function bigCrunch() {
   if (newDark) toastWhenFree(L(`質量ショップに「暗黒の解放：${newDark.name}」が並んだ（質量${newDark.mass}）`, `"Unlock Dark: ${newDark.name}" is now in the Mass shop (${newDark.mass} mass)`), 6000);
   if (choose) { S.choosing = true; S.lawDraft = S.laws.slice(); }
   toast(L(`ビッグクランチ！ 宇宙の種 +${fmt(g)}`, `Big Crunch! +${fmt(g)} universe seeds`));
-  flash(true);
+  if (!fx) flash(true);
   save();
   buildTiers();
-  if (choose) openChooser();
+  if (choose) {
+    // 演出があるときは、法則を選ぶ画面を演出のあとにふわっと出す（画面はもう開いていて、押せる。見えるのが遅れるだけ）
+    $("chooser").classList.toggle("fx-late", !!fx);
+    openChooser();
+  }
 }
 // インフレーション：ビッグクランチと同じリセット。暗黒物質の強化は残す（p34-2。強化の値段は指数で上がるので、
 // 買い直しは暗黒物質10万くらい＝代金100万よりずっと軽く、リセットする意味が薄かった。「暗黒の記憶」もやめた）。
@@ -1505,6 +1519,7 @@ function inflation() {
   if (!inflReady()) return;
   const g = inflGain(), paid = S.dmMade; // p45：履歴・トーストは「生まれた量」
   sfx("crunch");
+  const fx = resetFx("infl"); // 演出（p52）：一気に膨らむ
   markFirst("infl");
   countStat("infl");
   // 時間の記録（p34-5）：前のインフレーションから（1回目は遊び始めてから）
@@ -1515,7 +1530,7 @@ function inflation() {
   resetUniverse({ dm: 0, infl: Math.round((S.infl + g) * 100) / 100, inflTotal: Math.round((S.inflTotal + g) * 100) / 100, inflations: S.inflations + 1, inflTime: 0, inflDust: 0, dkRec: 0, dmMade: 0 });
   const mvMsg = mvAfterInfl(mvPre, g);
   toast(L(`インフレーション！ 暗黒物質 ${dmFmt(paid)} が宇宙を一気に膨らませた。インフラトン +${efFmt(g)} e-fold`, `Inflation! ${dmFmt(paid)} dark matter ballooned the universe in an instant. +${efFmt(g)} e-fold of inflaton`) + (mvMsg ? "\n" + mvMsg : ""));
-  flash(true);
+  if (!fx) flash(true);
   save();
   buildTiers();
 }
@@ -1539,9 +1554,10 @@ function buyInfl(id) {
 function rebuildUniverse() {
   if (!draftChanged()) return;
   const laws = currentDraft().slice();
+  const fx = resetFx("rebuild"); // 演出（p52）：ビッグクランチの小さい版
   resetUniverse({ laws, lawDraft: null });
   toast(L("新しい法則で宇宙を作り直した", "Rebuilt the universe with the new laws"));
-  flash(true);
+  if (!fx) flash(true);
   save();
   buildTiers();
 }
@@ -1723,6 +1739,34 @@ function fmt(n, decimals) {
     return (n / Math.pow(10, g * 3)).toFixed(2) + SUF[g];
   }
   return (n / Math.pow(10, e)).toFixed(2) + "e" + e;
+}
+
+// 略記の何番目の単位か（fmt と同じ繰り上がり。1000未満は0）
+function sufIndex(n) {
+  if (!(n >= 1000) || !isFinite(n)) return 0;
+  let g = Math.floor(Math.floor(Math.log10(n)) / 3);
+  if ((n / Math.pow(10, g * 3)).toFixed(2) === "1000.00") g++;
+  return g;
+}
+// 塵の下の「前の単位 › 今の単位 › 次の単位」（18-2）。今の単位がまん中に来るように帯をすべらせる。
+// 略記を選んでいないとき・Dc を超えて指数で出ているときは出さない
+const UL_LABELS = ["1", ...SUF.slice(1), "e36"];
+let ulLastG = null;
+function renderUnitLadder(n) {
+  const box = $("unitLadder"), g = sufIndex(n);
+  const show = S.notation === "suffix" && isFinite(n) && g < SUF.length;
+  box.hidden = !show;
+  if (!show) { ulLastG = null; return; }
+  if (g === ulLastG) return;
+  const strip = $("ulStrip");
+  if (!strip.childElementCount) strip.innerHTML = UL_LABELS.map(u => `<span class="ul-cell">${u}</span>`).join("");
+  const w = strip.firstElementChild.getBoundingClientRect().width || 38;
+  const first = ulLastG === null; // 開いた直後・表示を切り替えた直後は、すべらせずにそのまま置く
+  if (first) strip.style.transition = "none";
+  strip.style.transform = `translateX(${(1 - g) * w}px)`;
+  [...strip.children].forEach((c, k) => { c.classList.toggle("cur", k === g); c.classList.toggle("nx", k === g + 1); }); // 矢印は今の単位の前後だけ
+  if (first) { void strip.offsetWidth; strip.style.transition = ""; }
+  ulLastG = g;
 }
 
 // ===== セーブ（Claudeのアーティファクト用ストレージ。自分で公開するときはここをlocalStorageに差し替え） =====
@@ -2494,6 +2538,7 @@ const HTML_EN = {
   "宇宙の手引き": "Cosmic guide",
   "宇宙の記録": "Records",
   "宇宙の図鑑": "Cosmic catalog",
+  "法則カード": "Law cards",
   "更新履歴": "Changelog",
   "画面の色": "Screen colors",
   "自動は端末の設定に合わせる。この端末だけの設定": "Auto follows your device. Saved on this device only",
@@ -2505,6 +2550,12 @@ const HTML_EN = {
   "一覧": "list",
   "略記": "Short",
   "指数": "Scientific",
+  "文字の大きさ": "Text size",
+  "画面の文字の大きさ。この端末だけの設定": "How big the text is. Saved on this device only",
+  "小": "S",
+  "中": "M",
+  "大": "L",
+  "特大": "XL",
   "効果音": "Sound effects",
   "超新星爆発や流れ星などで音を鳴らすか。この端末だけの設定": "Play sounds for supernovas, shooting stars, and so on. Saved on this device only",
   "音の大きさ": "Volume",
@@ -3457,6 +3508,7 @@ function openChooser() {
 }
 function closeChooser() {
   $("chooser").hidden = true;
+  $("chooser").classList.remove("fx-late");
   document.body.classList.remove("choosing");
 }
 function renderChooser() {
@@ -4109,6 +4161,8 @@ function render() {
   renderHist();
   renderAlignChip();
   $("dust").textContent = fmt(S.dust);
+  renderUnitLadder(S.dust);
+  $("lawBookBtn").hidden = !(S.crunches > 0 || Object.keys(S.cards || {}).length > 0);
   const ag = afterglowMult(0);
   const extras = [];
   if (ag > 1) extras.push(L(`残光 ×${ag.toFixed(1)} あと${Math.ceil(S.afterglow)}秒`, `afterglow ×${ag.toFixed(1)}, ${Math.ceil(S.afterglow)}s left`));
@@ -4369,6 +4423,7 @@ if (window.ResizeObserver) new ResizeObserver(syncTopHeight).observe(document.qu
 
 $("buyMax").addEventListener("click", () => { buyMax(); render(); });
 $("dust").addEventListener("click", () => tapNum(L("今の塵", "Dust now"), S.dust));
+$("unitLadder").addEventListener("click", () => tapNum(L("今の塵", "Dust now"), S.dust));
 document.addEventListener("click", e => {
   const q = e.target.closest("[data-help]");
   if (q && !q.disabled) { helpFromGuide = !!q.dataset.fromGuide; openHelp(q.dataset.help, false); }
@@ -4452,7 +4507,19 @@ function applyTheme() {
   if (theme === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 }
+// 文字の大きさ（18-2）。CSS の font-size はすべて var(--fs) を掛けてあるので、ここを変えるだけで全部の文字が変わる。
+// セーブには入れず、この端末だけの設定（効果音と同じ）
+const FONT_KEY = "cosmos-fontsize";
+const FONT_SIZES = ["0.9", "1", "1.15", "1.3"];
+let fontSize = "1";
+try { const v = localStorage.getItem(FONT_KEY); if (FONT_SIZES.includes(v)) fontSize = v; } catch (e) {}
+function applyFontSize() {
+  document.documentElement.style.setProperty("--fs", fontSize);
+  ulLastG = null; // 略記の並びの幅が変わるので置き直す
+}
+applyFontSize();
 function syncSettings() {
+  document.querySelectorAll("#fontSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === fontSize));
   document.querySelectorAll("#themeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === theme));
   document.querySelectorAll("#notationSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.notation));
   document.querySelectorAll("#speedSeg button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.v) === S.speed));
@@ -4469,6 +4536,11 @@ document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("c
   applyTheme(); syncSettings(); render();
 }));
 document.querySelectorAll("#notationSeg button").forEach(b => b.addEventListener("click", () => { S.notation = b.dataset.v; syncSettings(); render(); }));
+document.querySelectorAll("#fontSeg button").forEach(b => b.addEventListener("click", () => {
+  fontSize = b.dataset.v;
+  try { localStorage.setItem(FONT_KEY, fontSize); } catch (e) {}
+  applyFontSize(); syncSettings(); render(); resize();
+}));
 document.querySelectorAll("#speedSeg button").forEach(b => b.addEventListener("click", () => { S.speed = Number(b.dataset.v); syncSettings(); }));
 document.querySelectorAll("#hintSeg button").forEach(b => b.addEventListener("click", () => { S.hintOn = b.dataset.v === "on"; syncSettings(); render(); }));
 document.querySelectorAll("#flashSeg button").forEach(b => b.addEventListener("click", () => { S.flashOn = b.dataset.v === "on"; syncSettings(); }));
@@ -5187,6 +5259,46 @@ function openObsBook() {
   $("helpModal").hidden = false;
 }
 $("obsBtn").addEventListener("click", openObsBook);
+// ===== 法則カードの一覧（設定タブから・18-2） =====
+// 持っているカードは今のレベルの効果、まだのカードは「？？？」（ネタバレしない）。合成カードは合成したら出る
+function openLawBook() {
+  helpOpen = "laws";
+  const owned = LAWS.filter(l => cardLv(l.id) > 0).length;
+  $("helpTitle").textContent = L(`法則カード（${owned} / ${LAWS.length}）`, `Law cards (${owned} / ${LAWS.length})`);
+  $("helpCard").hidden = true; $("helpMore").hidden = true; $("helpBack").hidden = true;
+  const body = $("helpBody");
+  body.hidden = false;
+  body.innerHTML = `<p class="stat-note" style="margin-top:0">${L("ビッグクランチでもらえる宇宙の種でガチャを引くと手に入る。同じカードが出るとレベルが上がる（最大Lv " + LAW_MAX + "）。合成カードは暗黒側の合成で作る。", "Get them by spending universe seeds (from Big Crunches) on the gacha. Duplicates raise the level (up to Lv " + LAW_MAX + "). Fused cards are made with Fusion on the dark side.")}</p>`;
+  for (const rar of Object.keys(RARITY)) {
+    const ls = LAWS.filter(l => l.rar === rar);
+    if (!ls.length) continue;
+    const h = document.createElement("p");
+    h.className = "law-book-h";
+    const have = ls.filter(l => cardLv(l.id) > 0).length;
+    h.textContent = L(`${RARITY[rar].name}（${have} / ${ls.length}）`, `${RARITY[rar].name} (${have} / ${ls.length})`);
+    body.append(h);
+    for (const l of ls) {
+      const lv = cardLv(l.id), row = document.createElement("div");
+      if (lv > 0) {
+        row.className = `law rar-${l.rar}` + ((S.laws || []).includes(l.id) ? " on" : "");
+        const b = lawCardBody(l, lv);
+        if ((S.laws || []).includes(l.id)) {
+          const n = document.createElement("div");
+          n.className = "law-note";
+          n.textContent = L("今の宇宙に組み込んでいる", "Equipped in this universe");
+          b.append(n);
+        }
+        row.append(b);
+      } else {
+        row.className = `law rar-${l.rar} locked`;
+        row.innerHTML = `<div class="law-body"><div class="law-head"><span class="law-name">${L("？？？", "???")}</span><span class="law-meta">${RARITY[l.rar].name}</span></div></div>`;
+      }
+      body.append(row);
+    }
+  }
+  $("helpModal").hidden = false;
+}
+$("lawBookBtn").addEventListener("click", openLawBook);
 $("helpBody").addEventListener("click", e => {
   const b = e.target.closest("[data-obs]");
   if (b) showObs(b.dataset.obs, { fresh: false });
@@ -5339,10 +5451,311 @@ function currentStage() {
 }
 const msN = i => msInfo(S.bought[i]).n;
 
+// ===== 演出（p52） =====
+// リセット（超新星・ブラックホール・ビッグクランチ・インフレーション・作り直し）と流れ星を捕まえたときの演出。
+// ・宇宙の絵（cv）：リセットの直前の絵を1枚の画像に撮っておき（fxShot）、それを縮める・回す・膨らませる。そのあと新しい宇宙が育つ
+// ・画面全体の重ね絵（#fx）：飛び散る粒・増えたもの（星屑・質量・塵）の表示へ飛んでいく粒・衝撃波の輪
+// ・背景の星（3つの層）：近い層ほど大きく動くので奥行きが出る。カメラが引くと星が中心に集まり、寄ると広がる
+// 明るさ（白く光る）ではなく形と動きで見せる。「動きを減らす」設定の端末では出さない（いつものフラッシュも出ない）。
+// 自動超新星は、続いているとき（落ち着かせるモード）は何も出さず、間があいたときだけ小さな輪
+const fxCv = $("fx"), fctx = fxCv.getContext("2d");
+let FW = 0, FH = 0, fxDirty = false;
+function resizeFx() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  FW = window.innerWidth; FH = window.innerHeight;
+  fxCv.width = FW * dpr; fxCv.height = FH * dpr;
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resizeFx();
+window.addEventListener("resize", resizeFx);
+const fxOn = () => !reduceMotion;
+const FX_DUR = { nova: 1500, bh: 1900, crunch: 2300, infl: 2000, rebuild: 1500 };
+let sceneFx = null;          // { type, start, dur, shot, power, done:{} }
+let shakeAt = -1e9, shakeAmp = 0;
+const parts = [], fxRings = [];
+const ease = { out: p => 1 - Math.pow(1 - p, 3), in: p => p * p * p, inOut: p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2 };
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const seg = (p, a, b) => clamp01((p - a) / (b - a)); // p が a〜b のどこにいるか（0〜1）
+const INF_COLOR = "#ffb38a";
+// 宇宙の絵のまん中（画面の座標）
+function uniCenter() {
+  const r = cv.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 - 10, R: Math.min(r.width, r.height) * 0.46, vis: r.width > 0 && r.bottom > 0 && r.top < FH };
+}
+function elCenter(el) {
+  if (!el || el.hidden) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+}
+function shake(amp) { if (fxOn()) { shakeAt = performance.now(); shakeAmp = Math.max(amp, shakeAmp * 0.5); } }
+// 粒を飛ばす。o：n（数）・speed・colors・size・life（秒）・drag・grav・to（向かう先 {x,y}）・delay（秒）・streak（尾の長さ）・inward（外から中心へ）
+function burst(x, y, o = {}) {
+  if (!fxOn()) return;
+  const n = o.n || 20, now = performance.now();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = (o.speed || 200) * (0.35 + Math.random() * 0.65);
+    const p = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, born: now + (o.delay || 0) * 1000 + (o.stagger || 0) * 1000 * Math.random(),
+      life: (o.life || 1) * (0.6 + Math.random() * 0.5), size: (o.size || 2) * (0.6 + Math.random() * 0.8),
+      color: (o.colors || ["#fff"])[i % (o.colors || ["#fff"]).length], drag: o.drag ?? 2.2, grav: o.grav || 0, streak: o.streak || 0, to: o.to || null };
+    if (o.inward) { // 外の輪から中心へ吸い込まれる
+      const rr = o.inward * (0.9 + Math.random() * 0.7);
+      p.x = x + Math.cos(a) * rr; p.y = y + Math.sin(a) * rr * 0.75; p.to = { x, y, pull: o.pull || 900 };
+      p.vx = -Math.sin(a) * sp * 0.6; p.vy = Math.cos(a) * sp * 0.45; // 渦を巻くように横向きの速さ
+    }
+    parts.push(p);
+  }
+  if (parts.length > 600) parts.splice(0, parts.length - 600);
+}
+// 増えたものの表示へ飛んでいく粒（はじめに少し散ってから吸い寄せられる）
+function flyTo(x, y, target, o = {}) {
+  if (!fxOn() || !target) return;
+  burst(x, y, Object.assign({ n: 10, speed: 160, life: 1.3, drag: 1.5, size: 2.4, streak: 0.03 }, o, { to: { x: target.x, y: target.y, pull: o.pull || 1600, home: true } }));
+}
+function fxRing(x, y, o = {}) {
+  if (!fxOn()) return;
+  fxRings.push({ x, y, r0: o.r0 || 4, r1: o.r1 || 120, born: performance.now() + (o.delay || 0) * 1000, life: o.life || 0.8, color: o.color || "#fff", width: o.width || 3, squash: o.squash ?? 0.7 });
+}
+// 重ね絵を描く（毎フレーム。何もないときは消すだけ）
+let fxLast = 0;
+function drawFx(now) {
+  const dt = Math.min(0.05, (now - (fxLast || now)) / 1000); fxLast = now;
+  if (!parts.length && !fxRings.length) { if (fxDirty) { fctx.clearRect(0, 0, FW, FH); fxDirty = false; } return; }
+  fctx.clearRect(0, 0, FW, FH); fxDirty = true;
+  fctx.globalCompositeOperation = isDark() ? "lighter" : "source-over";
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    if (now < p.born) continue;
+    const age = (now - p.born) / 1000;
+    if (age > p.life) { parts.splice(i, 1); continue; }
+    if (p.to) {
+      const dx = p.to.x - p.x, dy = p.to.y - p.y, d = Math.hypot(dx, dy) || 1;
+      const k = p.to.home ? Math.min(1, age / (p.life * 0.35)) : 1; // 飛んでいく粒は、最初は散ってから
+      p.vx += dx / d * p.to.pull * k * dt; p.vy += dy / d * p.to.pull * k * dt;
+      if (d < 10) { parts.splice(i, 1); continue; }
+    }
+    p.vx *= Math.exp(-p.drag * dt); p.vy *= Math.exp(-p.drag * dt); p.vy += p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = 1 - age / p.life;
+    fctx.globalAlpha = Math.min(1, a * 1.6);
+    if (p.streak) {
+      fctx.strokeStyle = p.color; fctx.lineWidth = p.size; fctx.lineCap = "round";
+      fctx.beginPath(); fctx.moveTo(p.x - p.vx * p.streak, p.y - p.vy * p.streak); fctx.lineTo(p.x, p.y); fctx.stroke();
+    } else {
+      fctx.fillStyle = p.color;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * a), 0, Math.PI * 2); fctx.fill();
+    }
+  }
+  for (let i = fxRings.length - 1; i >= 0; i--) {
+    const r = fxRings[i];
+    if (now < r.born) continue;
+    const q = (now - r.born) / 1000 / r.life;
+    if (q >= 1) { fxRings.splice(i, 1); continue; }
+    const rr = r.r0 + (r.r1 - r.r0) * ease.out(q);
+    fctx.globalAlpha = (1 - q) * 0.9;
+    fctx.strokeStyle = r.color; fctx.lineWidth = r.width * (1 - q * 0.6);
+    fctx.beginPath(); fctx.ellipse(r.x, r.y, rr, rr * r.squash, 0, 0, Math.PI * 2); fctx.stroke();
+  }
+  fctx.globalAlpha = 1; fctx.globalCompositeOperation = "source-over";
+}
+// 背景の星：3つの層。cam が 1 より大きいと寄る（星が外へ広がる）、小さいと引く（中心に集まる）。warp で尾を引く
+const bgStars = [[46, 0.25, 0.8], [30, 0.55, 1.1], [16, 1, 1.6]].flatMap(([n, d, s]) => Array.from({ length: n }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, d, s, ph: Math.random() * 10 })));
+function drawBgStars(t, cam, warp) {
+  const cx = W / 2, cy = H / 2 - 10, span = Math.max(W, H) * 0.62;
+  ctx.fillStyle = ctx.strokeStyle = colors["--speck"];
+  for (const s of bgStars) {
+    const z = Math.pow(cam, s.d); // 近い層ほどカメラの動きを強く受ける
+    let x = ((s.x + t * 0.004 * s.d + 1) % 2 + 2) % 2 - 1; // ゆっくり横に流れる
+    const px = cx + x * span * z, py = cy + s.y * span * 0.75 * z;
+    if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue;
+    ctx.globalAlpha = (0.12 + 0.25 * s.d) * (0.7 + 0.3 * Math.sin(t * 1.1 + s.ph));
+    if (warp > 0.02) {
+      const k = 1 - 1 / (1 + warp * s.d * 3);
+      ctx.lineWidth = s.s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - (px - cx) * k, py - (py - cy) * k); ctx.stroke();
+    } else ctx.fillRect(px, py, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+}
+// 今の宇宙の絵を1枚の画像に撮る（星雲もいっしょに）
+function fxShot(now) {
+  const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
+  const g = c.getContext("2d");
+  if (nebShown) { g.globalAlpha = Number(getComputedStyle(nebCv).opacity) || 0; g.drawImage(nebCv, 0, 0, c.width, c.height); g.globalAlpha = 1; }
+  g.setTransform(cv.width / (W || 1), 0, 0, cv.height / (H || 1), 0, 0);
+  const keepCtx = ctx, keepS = S, calm = calmNow(now);
+  ctx = g;
+  if (calm) S = Object.assign({}, S, calmSnap);
+  try { drawScene(now / 1000, shownStage, 1, Math.min(W, H) * 0.46, now, false); } finally { ctx = keepCtx; S = keepS; }
+  return c;
+}
+// リセットの演出を始める（リセットする前に呼ぶ）。始めたら true（呼んだ側はいつものフラッシュを出さない）
+function resetFx(type) {
+  if (!fxOn() || !W) return false;
+  const now = performance.now();
+  sceneFx = { type, start: now, dur: FX_DUR[type], shot: fxShot(now), power: Math.max(1, calmNow(now) ? currentStage() : shownStage), done: {} };
+  hideNebula();
+  return true;
+}
+const fxColors = () => [colors["--star"], colors["--accent"], colors["--planet"], colors["--rock"]].filter(Boolean);
+// 重ね絵の粒・輪は、演出の決まった時点で1回だけ出す
+function fxOnce(fx, key, at, p, f) { if (p >= at && !fx.done[key]) { fx.done[key] = true; f(); } }
+function fxSpawns(fx, p) {
+  const c = uniCenter(); if (!c.vis) return;
+  const pw = fx.power, cols = fxColors();
+  if (fx.type === "nova") {
+    fxOnce(fx, "boom", 0.12, p, () => {
+      burst(c.x, c.y, { n: 24 + 10 * pw, speed: 260 + 60 * pw, life: 1.1, size: 2.4, colors: cols, streak: 0.05, drag: 2 });
+      fxRing(c.x, c.y, { r1: c.R * (1.2 + 0.15 * pw), color: colors["--accent"], width: 3, life: 0.9 });
+      fxRing(c.x, c.y, { r1: c.R * (0.8 + 0.1 * pw), color: colors["--star"], width: 2, life: 0.7, delay: 0.08 });
+      shake(3 + pw);
+    });
+    fxOnce(fx, "gain", 0.3, p, () => flyTo(c.x, c.y, elCenter($("sdChip")), { n: 8 + 2 * pw, colors: [colors["--accent"]] }));
+  } else if (fx.type === "bh") {
+    fxOnce(fx, "pull", 0, p, () => burst(c.x, c.y, { n: 40 + 10 * pw, inward: c.R * 1.25, pull: 1100, speed: 140, life: 1.25, size: 1.8, colors: cols, streak: 0.04, drag: 0.6, stagger: 0.35 }));
+    fxOnce(fx, "pulse", 0.7, p, () => {
+      fxRing(c.x, c.y, { r0: 6, r1: c.R * 1.5, color: colors["--bh-core"] || colors["--accent"], width: 5, life: 1 });
+      fxRing(c.x, c.y, { r0: 4, r1: c.R * 1.1, color: colors["--accent"], width: 2, life: 0.8, delay: 0.06 });
+      shake(4);
+    });
+    fxOnce(fx, "gain", 0.78, p, () => flyTo(c.x, c.y, elCenter($("massChip")), { n: 10, colors: [colors["--planet"] || colors["--accent"]] }));
+  } else if (fx.type === "crunch" || fx.type === "rebuild") {
+    const big = fx.type === "crunch";
+    fxOnce(fx, "pull", 0, p, () => burst(c.x, c.y, { n: big ? 70 : 35, inward: Math.max(c.R * 1.6, 160), pull: 2600, speed: 60, life: 0.9, size: 1.6, colors: cols, streak: 0.06, drag: 0.3, stagger: 0.25 }));
+    fxOnce(fx, "bang", 0.55, p, () => {
+      burst(c.x, c.y, { n: big ? 140 : 60, speed: big ? 520 : 360, life: big ? 1.6 : 1.1, size: 2.4, colors: cols, streak: 0.05, drag: 1.6 });
+      fxRing(c.x, c.y, { r1: c.R * (big ? 2.4 : 1.6), color: colors["--accent"], width: 4, life: 1.1 });
+      fxRing(c.x, c.y, { r1: c.R * (big ? 1.7 : 1.1), color: colors["--star"], width: 3, life: 0.9, delay: 0.07 });
+      if (big) fxRing(c.x, c.y, { r1: c.R * 1.1, color: colors["--planet"] || colors["--accent"], width: 2, life: 0.8, delay: 0.15 });
+      shake(big ? 8 : 4);
+    });
+  } else if (fx.type === "infl") {
+    fxOnce(fx, "rush", 0.05, p, () => burst(c.x, c.y, { n: 90, speed: 900, life: 0.9, size: 1.6, colors: [INF_COLOR, colors["--star"]], streak: 0.07, drag: 0.2, stagger: 0.4 }));
+    fxOnce(fx, "glow", 0.45, p, () => { fxRing(c.x, c.y, { r1: Math.max(FW, FH), color: INF_COLOR, width: 10, life: 1.1, squash: 0.85 }); shake(3); });
+  }
+}
+// 宇宙の絵の上のリセットの演出。描いたら true
+function drawResetFx(now, t, R) {
+  const fx = sceneFx;
+  if (!fx) return false;
+  const p = (now - fx.start) / fx.dur;
+  if (p >= 1) { sceneFx = null; zoomStart = -1e9; return false; }
+  fxSpawns(fx, p);
+  const cx = W / 2, cy = H / 2 - 10;
+  // 撮っておいた絵を描く（s：大きさ・rot：回転・a：濃さ）
+  const shot = (s, rot, a) => {
+    if (a <= 0.01 || s <= 0.005) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s); ctx.translate(-cx, -cy);
+    ctx.drawImage(fx.shot, 0, 0, W, H); ctx.restore();
+  };
+  // 新しい宇宙が育つ（from の大きさから1へ）
+  const grow = (q, from) => {
+    if (q <= 0) return;
+    const real = currentStage(); shownStage = real;
+    drawScene(t, real, from + (1 - from) * ease.out(q), R, now, false);
+  };
+  const disc = (r, fill, a = 1) => { if (r <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; };
+  const core = (r, color, a) => { // 光の玉（まわりがふわっと消える）
+    if (r <= 0 || a <= 0) return;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  };
+  let cam = 1, warp = 0;
+  if (fx.type === "nova") {
+    const pull = ease.inOut(seg(p, 0.15, 0.75));
+    cam = 1 - 0.45 * pull + 0.45 * ease.out(seg(p, 0.55, 1));
+    drawBgStars(t, cam, 0);
+    shot(1 + 0.05 * seg(p, 0, 0.15) - 0.85 * pull, 0.15 * pull, 1 - seg(p, 0.2, 0.7));
+    core(R * (0.1 + 0.35 * ease.out(seg(p, 0, 0.15))) * (1 - seg(p, 0.15, 0.45)), colors["--star"], 0.9);
+    grow(seg(p, 0.55, 1), 0.25);
+  } else if (fx.type === "bh") {
+    const q = seg(p, 0, 0.72);
+    cam = 1 - 0.3 * ease.in(q) + 0.3 * ease.out(seg(p, 0.75, 1));
+    drawBgStars(t, cam, 0);
+    shot(1 - 0.95 * ease.in(q), 3 * q * q, 1 - 0.7 * q);
+    const dr = R * 0.2 * ease.out(seg(p, 0, 0.5)) * (1 - ease.in(seg(p, 0.72, 0.95)));
+    if (dr > 0) {
+      ctx.strokeStyle = colors["--accent"]; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.ellipse(cx, cy, dr * 1.9, dr * 0.55, -0.2, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      disc(dr, colors["--bh-core"] || "#000");
+    }
+    grow(seg(p, 0.75, 1), 0.2);
+  } else if (fx.type === "crunch" || fx.type === "rebuild") {
+    const q = seg(p, 0, 0.45);
+    cam = p < 0.55 ? 1 - 0.75 * ease.in(q) : 0.25 + 1.05 * ease.out(seg(p, 0.55, 0.75)) - 0.3 * seg(p, 0.75, 1);
+    warp = p < 0.55 ? 0 : 1.5 * (1 - seg(p, 0.55, 0.8));
+    drawBgStars(t, cam, warp);
+    shot(1 - 0.98 * ease.in(q), 1.2 * q * q, 1 - 0.6 * q);
+    if (p >= 0.42 && p < 0.58) disc(2.5 + 3 * Math.abs(Math.sin(now / 45)), colors["--star"]); // 1つの点にまとまる
+    core(R * 0.9 * ease.out(seg(p, 0.55, 0.7)), colors["--star"], 0.6 * (1 - seg(p, 0.6, 0.9)));
+    grow(seg(p, 0.6, 1), 0.1);
+  } else if (fx.type === "infl") {
+    const q = seg(p, 0, 0.5);
+    cam = 1 + 5 * ease.in(q);
+    if (p > 0.5) cam = 0.6 + 0.4 * ease.out(seg(p, 0.55, 1));
+    warp = p < 0.5 ? 2 * q : 0;
+    drawBgStars(t, cam, warp);
+    shot(1 + 7 * ease.in(q), 0, 1 - q);
+    core(Math.max(W, H) * (0.4 + 0.5 * seg(p, 0.35, 0.75)), INF_COLOR, 0.5 * Math.sin(Math.PI * seg(p, 0.35, 0.75))); // 膨らんだ熱がふわっと広がる
+    grow(seg(p, 0.55, 1), 0.55);
+  }
+  if (p > 0.7) drawRemnant(t, Math.min(W, H) * 0.46);
+  return true;
+}
+// 自動超新星（続いていないとき）：小さな輪だけ
+function autoNovaFx() {
+  if (!fxOn() || calmNow(performance.now())) return;
+  const c = uniCenter(); if (!c.vis) return;
+  fxRing(c.x, c.y, { r1: c.R * 0.7, color: colors["--accent"], width: 2, life: 0.7 });
+}
+// 流れ星・彗星・流星群をつかまえたとき：はじけて、塵の表示へ飛んでいく
+function catchFx(el, kind) {
+  const p = elCenter(el); if (!p) return;
+  const tgt = elCenter($("dust"));
+  if (kind === "comet") {
+    burst(p.x, p.y, { n: 34, speed: 280, life: 1, size: 2.2, colors: [colors["--accent"], colors["--star"], "#9fd8ff"], streak: 0.04 });
+    fxRing(p.x, p.y, { r1: 70, color: "#9fd8ff", width: 3, life: 0.7, squash: 1 });
+    fxRing(p.x, p.y, { r1: 45, color: colors["--accent"], width: 2, life: 0.6, squash: 1, delay: 0.08 });
+    flyTo(p.x, p.y, elCenter($("sdChip")) || tgt, { n: 12, colors: ["#9fd8ff", colors["--accent"]] });
+  } else if (kind === "shower") {
+    burst(p.x, p.y, { n: 8, speed: 150, life: 0.6, size: 1.6, colors: [colors["--star"], colors["--accent"]] });
+    flyTo(p.x, p.y, tgt, { n: 3, colors: [colors["--star"]], life: 1 });
+  } else {
+    burst(p.x, p.y, { n: 18, speed: 210, life: 0.8, size: 2, colors: [colors["--star"], colors["--accent"]], streak: 0.03 });
+    fxRing(p.x, p.y, { r1: 50, color: colors["--star"], width: 2, life: 0.6, squash: 1 });
+    flyTo(p.x, p.y, tgt, { n: 8, colors: [colors["--star"]] });
+  }
+}
+
+// 自動超新星が短い間隔で続くと、宇宙の絵が「空っぽ→岩→惑星→恒星→銀河」を数秒おきにくり返してチカチカするので（18-2）、
+// その間は絵を落ち着かせる：超新星の直前の宇宙をそのまま描き、寄る動き・弾み・節目の波紋を止める。
+// 間隔が CALM_GAP_MS より長くなるか、自動超新星が止まって CALM_GAP_MS たてば、いつもの絵に戻る
+const CALM_GAP_MS = 10000;
+let fastNovaT0 = -1e9, fastNovaT1 = -1e9, calmSnap = null;
+function noteFastNova() {
+  fastNovaT0 = fastNovaT1; fastNovaT1 = performance.now();
+  calmSnap = { amt: S.amt.slice(), bought: S.bought.slice() };
+}
+const calmNow = now => !!calmSnap && fastNovaT1 - fastNovaT0 < CALM_GAP_MS && now - fastNovaT1 < CALM_GAP_MS;
 function drawUniverse(now) {
+  if (!calmNow(now)) { drawUniverseAt(now, false); return; }
+  const keep = S;
+  S = Object.assign({}, S, calmSnap);
+  try { drawUniverseAt(now, true); } finally { S = keep; }
+}
+function drawUniverseAt(now, calm) {
   const t = now / 1000;
   ctx.clearRect(0, 0, W, H);
+  // 画面の揺れ（演出・p52）
+  const sh = shakeAmp * Math.exp(-(now - shakeAt) / 180);
+  ctx.save();
+  if (sh > 0.3) ctx.translate((Math.random() - 0.5) * 2 * sh, (Math.random() - 0.5) * 2 * sh);
+  try { drawUniverseIn(now, calm, t); } finally { ctx.restore(); }
+}
+function drawUniverseIn(now, calm, t) {
+  // リセットの演出の間は、そちらを描く（p52）
+  if (sceneFx && drawResetFx(now, t, Math.min(W, H) * 0.46)) return;
   const real = currentStage();
+  if (calm) shownStage = real;
   while (shownStage !== real) {
     // 超新星で戻るとき・最初に表示するときは、すぐ切り替える
     if (real < shownStage || shownStage === 0) { shownStage = real; obsHoldLeft = null; break; }
@@ -5352,16 +5765,17 @@ function drawUniverse(now) {
   const stage = shownStage;
   // 新しい段に入ったとき、寄った状態から引いていく
   let zoom = 1;
-  if (!reduceMotion) {
+  if (!reduceMotion && !calm) {
     const p = Math.min(1, (now - zoomStart) / 1600);
     zoom = 1 + 1.4 * Math.pow(1 - p, 3);
     // 買ったときに少し弾む
     zoom *= 1 + 0.035 * Math.exp(-(now - pulseAt) / 140);
   }
   const R = Math.min(W, H) * 0.46;
+  drawBgStars(t, zoom, 0); // 背景の星（新しい段に寄るときは、近い星ほど大きく広がる）
   // 星雲：銀河の奥に色つきのガスの雲。星雲を増やすほど大きく濃く、節目ごとに色が増える
   if (stage === 4 && S.bought[4] > 0) drawNebula(t, R, zoom, now); else hideNebula();
-  drawScene(t, stage, zoom, R, now, true);
+  drawScene(t, stage, zoom, R, now, !calm);
   // 生まれかけのブラックホール：超新星爆発の名残が、星屑を集めるほど育つ（作るものが先に見えている）
   drawRemnant(t, Math.min(W, H) * 0.46);
   drawObsMarks(t);
@@ -5695,6 +6109,7 @@ function catchStar() {
   const el = $("shootingStar");
   if (!star) return;
   const wasComet = star.comet;
+  catchFx(el, wasComet ? "comet" : "star"); // 演出（p52）
   sfx(wasComet ? "comet" : "catch");
   star = null;
   el.hidden = true;
@@ -5775,6 +6190,7 @@ function updateShower(now) {
 function catchShowerStar(it) {
   if (it.gone || !shower) return;
   it.gone = true;
+  catchFx(it.el, "shower"); // 演出（p52）
   it.el.classList.add("caught");
   setTimeout(() => it.el.remove(), 250);
   const g = dustPerSec() * SHOWER_REWARD;
@@ -5791,7 +6207,7 @@ const showerLeft = () => shower ? Math.max(0, Math.ceil((shower.until - performa
 let lastUI = 0, lastSave = 0;
 function loop(now) {
   if (!tabActive) { requestAnimationFrame(loop); return; }
-  if (S.choosing) { S.last = Date.now(); requestAnimationFrame(loop); return; } // 法則を選んでいる間は時間を止める
+  if (S.choosing) { S.last = Date.now(); if (sceneFx || parts.length) { drawUniverse(now); drawFx(now); } requestAnimationFrame(loop); return; } // 法則を選んでいる間は時間を止める（演出だけは最後まで）
   const wall = Date.now();
   const gap = (wall - S.last) / 1000;
   if (gap > 5) applyOffline(gap);          // 裏に回っていた分は留守中扱い
@@ -5799,6 +6215,7 @@ function loop(now) {
   S.last = wall;
 
   drawUniverse(now);
+  drawFx(now);
   updateStar(now);
   updateShower(now);
   updateVisitor(now);
